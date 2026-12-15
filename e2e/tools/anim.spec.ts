@@ -46,6 +46,8 @@ test(`animation ${name}`, async ({ page, browser }) => {
     await page.evaluate((r) => (window as any).__test.openChest(r), R[rarity]);
   } else if (scene === 'combat' || scene === 'boss') {
     await applyPreset(page, scene === 'boss' ? 'veteran' : 'midgame');
+    // --tips : conseils du tutoriel réactivés (le préréglage les marque comme vus)
+    if (process.env.LR_TIPS) await page.evaluate(() => ((window as any).__test.game.profile.tips = []));
     await enterDungeon(page, Number(process.env.LR_ACT ?? 1));
     if (scene === 'boss') await jumpToBoss(page);
     else await startFirstFight(page);

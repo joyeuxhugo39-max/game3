@@ -40,8 +40,8 @@
 }
 .xp-txt {
   display: block;
-  font-size: 10px;
-  color: var(--ink-faint);
+  font-size: 11px;
+  color: var(--ink-dim);
   margin-top: 2px;
   letter-spacing: 0.04em;
 }

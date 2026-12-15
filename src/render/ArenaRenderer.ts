@@ -27,6 +27,12 @@ const BOSS_Z = 6.1;
 
 const TYPE_COLOR: Record<string, string> = { physical: '#ffd9a0', fire: '#5fe8ff', poison: '#a6ff3d', void: '#ff2d55', frost: '#9fe8ff' };
 const HAZ_COLOR: Record<string, string> = { physical: '#c9b48a', fire: '#4fd2ff', poison: '#8cff3a', void: '#ff2d55' };
+/** Pastille de consigne (PAREZ, ESQUIVEZ) : décalage depuis les pieds du héros, en unités d'échelle du sol. */
+const BADGE_DX = 0.36;
+const BADGE_DY = 0.64;
+/** Nom de l'attaque : au-dessus du nom de l'ennemi (barre de vie à tête - 8, nom à tête - 14). */
+const ATTACK_LABEL_DY = 31;
+
 /** Code couleur des télégraphes (identique dans le tutoriel et l'aide). */
 export const TELE = {
   parry: '#ffcf5a',
@@ -910,8 +916,8 @@ export class ArenaRenderer {
         const a = this.floor(0, z1);
         const b = this.floor(0, z0);
         const g = ctx.createLinearGradient(0, b.y, 0, a.y);
-        g.addColorStop(0, `rgba(${col.r},${col.g},${col.b},0.04)`);
-        g.addColorStop(1, `rgba(${col.r},${col.g},${col.b},${0.18 + k * 0.3})`);
+        g.addColorStop(0, `rgba(${col.r},${col.g},${col.b},0.03)`);
+        g.addColorStop(1, `rgba(${col.r},${col.g},${col.b},${0.08 + k * 0.17})`);
         ctx.fillStyle = g;
         ctx.globalCompositeOperation = 'lighter';
         ctx.fill();
@@ -937,9 +943,10 @@ export class ArenaRenderer {
         ctx.restore();
         // consigne
         const threatened = local && local.lane === l && local.alive;
-        const hp = this.floor(HERO_X[l], HERO_Z + 0.25);
+        // à côté du héros, dans son couloir (côté bouclier), à hauteur d'épaule : ni sur lui ni sur l'ennemi
+        const hp = this.floor(HERO_X[l], HERO_Z);
         const label = c.punish ? 'NE PAREZ PAS' : c.all ? 'PAREZ' : c.parry ? 'PAREZ' : 'ESQUIVEZ';
-        this.badge(ctx, hp.x, hp.y - hp.s * 1.15, c, threatened ? 1 : 0.45, threatened ? label : '', k, time);
+        this.badge(ctx, hp.x - hp.s * BADGE_DX, hp.y - hp.s * BADGE_DY, c, threatened ? 1 : 0.45, threatened ? label : '', k, time);
       }
       // nom de l'attaque au-dessus de l'ennemi
       const head = this.enemyHead(e);
@@ -949,7 +956,7 @@ export class ArenaRenderer {
       ctx.fillStyle = `rgba(${col.r},${col.g},${col.b},0.95)`;
       ctx.shadowColor = 'rgba(0,0,0,0.9)';
       ctx.shadowBlur = 6;
-      ctx.fillText(c.name.toUpperCase(), head.x, head.y - 22);
+      ctx.fillText(c.name.toUpperCase(), head.x, head.y - ATTACK_LABEL_DY);
       ctx.restore();
     }
   }
@@ -1012,6 +1019,11 @@ export class ArenaRenderer {
     if (label) {
       ctx.font = '700 15px Cinzel, serif';
       ctx.textAlign = 'center';
+      // contour sombre : le texte se pose sur le sol teinté du couloir menacé (même couleur)
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = 'rgba(6,4,8,0.9)';
+      ctx.strokeText(label, 0, -28);
       ctx.shadowColor = 'rgba(0,0,0,1)';
       ctx.shadowBlur = 8;
       ctx.fillText(label, 0, -28);
@@ -1048,9 +1060,9 @@ export class ArenaRenderer {
     ctx.shadowColor = '#000';
     ctx.shadowBlur = 8;
     ctx.fillStyle = col;
-    ctx.fillText(c.name.toUpperCase(), head.x, head.y - 40);
+    ctx.fillText(c.name.toUpperCase(), head.x, head.y - ATTACK_LABEL_DY - 18);
     ctx.fillStyle = `rgba(255,236,190,${0.75 + Math.sin(time * 10) * 0.25})`;
-    ctx.fillText(label, head.x, head.y - 22);
+    ctx.fillText(label, head.x, head.y - ATTACK_LABEL_DY);
     ctx.restore();
   }
 

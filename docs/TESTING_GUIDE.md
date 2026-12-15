@@ -77,8 +77,9 @@ Le hook de protection refuse toute écriture directe dans `e2e/__screenshots__/`
 
 ## 5. Inspection des animations
 
-`npm run visual:anim -- --scene <chest|idle|combat|boss> [--rarity mythic] [--act 2] [--fps 15] [--duration 5] [--size 1600x900] [--keys 0.3:KeyE,1.2:Space]`
-(`--keys` : touches pressées à l'instant donné, en secondes de temps de jeu — frappe `KeyE`, parade `Space`, déplacement `KeyA`/`KeyD`.)
+`npm run visual:anim -- --scene <chest|idle|combat|boss> [--rarity mythic] [--act 2] [--fps 15] [--duration 5] [--size 1600x900] [--keys 0.3:KeyE,1.2:Space] [--tips]`
+(`--keys` : touches pressées à l'instant donné, en secondes de temps de jeu — frappe `KeyE`, parade `Space`, déplacement `KeyA`/`KeyD` ;
+`--tips` : conseils du tutoriel réactivés, pour vérifier la place de leur carte.)
 
 Planche de personnage : `npm run visual:sheet [-- --subject hero|skeleton|archer --scale 240 --name hero-v2]` → `artifacts/sheet/<nom>.png`.
 `hero` — ligne 1 : une tenue dans toutes les poses (repos, armé 50/100 %, impact, retour de frappe, parade, coup reçu,

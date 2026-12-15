@@ -1,7 +1,7 @@
 # LOOT RUSH — état du projet
 
 > Mis à jour à chaque fin d'étape. La section **Journal des décisions** fait foi en cas de contradiction.
-> Dernière mise à jour : 15/12/2026 — phase 2, étapes 1 à 6 validées (héros, squelette guerrier, archer, décor de crypte, lumière, animations) ; D10 (pas de version mobile).
+> Dernière mise à jour : 15/12/2026 — phase 2, étapes 1 à 7 validées (héros, squelette guerrier, archer, décor de crypte, lumière, animations, UI de combat) ; D10 (pas de version mobile).
 
 ## 1. Où en est-on ?
 
@@ -9,8 +9,8 @@
 |---|---|
 | 0. Studio : agents, skills, hooks, contrôle visuel, mémoire | **validé** (rapport §7) |
 | 1. Audit complet + plan | **fait** (ce document, §2 à §4) |
-| 2. Scène de référence parfaite (héros, 2 ennemis, 1er donjon, lumière, UI, animations) | **en cours** — étapes 1 (héros), 2 (squelette guerrier), 3 (archer squelette), 4 (décor de crypte), 5 (lumière) et 6 (animations) validées, étape 7 (UI de combat) suivante |
-| 3. Polissage dans l'ordre : héros → animations héros → 1er ennemi → ses animations → environnement → lumière → FX de combat → UI → FX de loot → cohérence | à faire |
+| 2. Scène de référence parfaite (héros, 2 ennemis, 1er donjon, lumière, UI, animations) | **étapes 1 à 7 validées** (héros, squelette guerrier, archer, crypte, lumière, animations, UI de combat) ; critère « 60 i/s » en attente d'une mesure sur GPU réel (P1) |
+| 3. Polissage dans l'ordre : héros → animations héros → 1er ennemi → ses animations → environnement → lumière → FX de combat → UI → FX de loot → cohérence | **suivante** (A5, A3/A6, A7, A8, A9, U3-U5, U8) |
 | 4. Gameplay (5 zones, ≥ 15 types d'ennemis, équilibrage) | à faire |
 | 5. Multijoueur compétitif (profils, comparateur, duels 1v1, classement, saisons) | à faire |
 | 6. Validation finale (release-check) | à faire |
@@ -39,18 +39,19 @@ Répartition d'effort visée : 35 % art · 25 % animations/VFX · 15 % gameplay/
 | A2 | ~~Héros = grande silhouette sombre encapuchonnée, peu lisible ; arme petite~~ **corrigé en P2.1** (`HeroArt.ts`) ; reste A5 | 2-3 | captures donjon |
 | A5 | Héros, finitions : jambes encore tubulaires (mollet, genou peu modelés), mains en boules, casque/capuche sombre peu détaillé à l'échelle du jeu, contre-jour discret | 3 | `artifacts/sheet/hero-v5.png`, revue P2.1 |
 | N1 | ~~Frappe du héros sans anticipation~~ **corrigé en P2.6** : armé sur 0,24 s piloté par `atkIn` (vue du combat), retour en douceur. Reste : la mort du héros est une pose à genoux, sans chute au sol (suffisant pour la phase 2 ; à revoir avec les duels, phase 5) | 5 | `npm run visual:anim -- --scene combat --fps 30` |
-| U6 | La barre de vie du héros passe sur ses bottes (1280×720 et 1600×900) ; la surbrillance du couloir actif est trop lumineuse | 2 (étape 7) | `dungeon-combat` |
-| U7 | Au-dessus des ennemis, l'étiquette d'attaque (« COUP ») est recouverte par le halo de la lame levée ; la bannière « COMBAT / ÉTAGE » couvre l'ennemi central au début du combat | 2 (étape 7) | `npm run visual:anim -- --scene combat` |
+| U6 | ~~La barre de vie du héros passe sur ses bottes ; la surbrillance du couloir actif est trop lumineuse~~ **corrigé en P2.7** (barre à gauche des boutons ; couloir menacé à 0,08-0,25 d'opacité) | 2 | `dungeon-combat` |
+| U7 | ~~Étiquette d'attaque collée au nom de l'ennemi ; bannière « COMBAT / ÉTAGE » sur l'ennemi central~~ **corrigé en P2.7** (étiquette 31 px au-dessus de la tête ; bannière dans la bande du haut) | 2 | `npm run visual:anim -- --scene combat` |
 | A3 | 16 ennemis partagent 5 silhouettes (`skeleton`, `archer`, `brute`, `caster`, `shade`) : l'acte change surtout la teinte. L'archer squelette a sa silhouette propre depuis P2.3, mais Épineux, Arbalétrier noyé et Œil errant réutilisent encore le look `archer` (teinte seule) | 3-4 | `combat/content.ts` |
 | A7 | ~~Capuche de l'archer anthracite sur mur sombre~~ **corrigé en P2.5** (contre-jour de lune). Reste : boucle de la sangle du carquois, petit carré brun sur le sternum | 3 | `artifacts/captures/revue-archer/` |
-| A9 | Boss de l'acte 1 (Gardien des Ossuaires, look `warden`) : formes géométriques (cape en trapèze, côtes en arcs, tête en écu) très en dessous du squelette P2.2 ; à redessiner avec les primitives de `SkeletonArt` | 3 | `dungeon-boss` |
+| A9 | Boss de l'acte 1 (Gardien des Ossuaires, look `warden`) : formes géométriques (cape en trapèze, côtes en arcs, tête en écu) très en dessous du squelette P2.2 ; à redessiner avec les primitives de `SkeletonArt`. Trop grand : la tête sort du cadre et passe sous la barre du gardien (la refonte doit tenir sous la barre, tête vers y ≈ 160 px en 1280×720) | 3 | `dungeon-boss` |
 | A4 | ~~Arène : sol et murs génériques ; pas encore de crypte gothique (colonnes, arches, tombeaux)~~ **corrigé en P2.4** pour l'acte 1 (`CryptDecor.ts`) ; les actes 2 à 4 gardent le mur générique (G1, phase 4) | 2 | captures |
 | A8 | Sol de l'arène : pavés moussus génériques (texture ambientCG), pas les « dalles usées » d'ART_DIRECTION §5 ; la mousse verte sort de la palette. Aucune dalle CC0 convenable trouvée (PavingStones131 : même pavé moussu) — dalles à peindre ou texture à retoucher | 3 | `artifacts/captures/p2-crypte-e/` |
-| U1 | Carte de conseil du tutoriel masque le héros (la placer à droite) | 3 (UI) | captures |
-| U2 | Pastille « PAREZ » au milieu du couloir central | 3 (UI) | captures |
-| U3 | Contraste insuffisant : `.xp-txt` et `.faint` 3,48:1, `.cur-float` 2,63:1 (min 4,5:1) | 3 (UI) | `npm run ui:audit` |
-| U4 | Texte trop petit : libellés et touches du HUD de combat 9 px ; HUD et objectifs 10-11 px | 3 (UI) | `npm run ui:audit` (dungeon-combat) |
+| U1 | ~~Carte de conseil du tutoriel masque le héros~~ **corrigé en P2.7** (colonne de droite, sous les ressources ; notifications en haut à gauche pendant un combat) | 2 | `npm run visual:anim -- --scene combat --tips` |
+| U2 | ~~Pastille « PAREZ » sur l'ennemi central~~ **corrigé en P2.7** (à côté du héros, dans son couloir, contour sombre) | 2 | `dungeon-combat` |
+| U3 | Contraste insuffisant (texte en `--ink-faint`, 3,48:1) : `.faint`, `.pity-line` (hall), `.nl` (libellés de la carte du donjon) ; `.cur-float` 1,45-2,63:1 (min 4,5:1). `.xp-txt` **corrigé en P2.7**. Piste : éclaircir le jeton `--ink-faint` (une ligne, toutes les références changent) | 3 (UI) | `npm run ui:audit` |
+| U4 | Texte trop petit : libellés de la navigation du hall 8 px ; HUD et objectifs 10-11 px. HUD de combat (9 px) **corrigé en P2.7** (12 px) | 3 (UI) | `npm run ui:audit` (hall) |
 | U5 | Cibles : lien « Probabilités » 64×19 px (< 24) ; bouton « Réclamer » recouvre la croix de fermeture (panneau forge) | 3 (UI) | `npm run ui:audit` (panel-forge) |
+| U8 | Hall : la plaque du joueur recouvre la pointe du losange « Sac » de la navigation (≈ 10 px) | 3 (UI) | `hall` |
 | G1 | 4 actes aux noms différents des 5 zones demandées | 4 | voir D2 |
 | G2 | 16 types d'ennemis + 4 boss, mais silhouettes insuffisamment distinctes (cf. A3) ; cible ≥ 15 types **visuellement** distincts | 4 | spec |
 | M1 | Restes du mode coopératif : onglet « Co-op » (`ui/UI.ts`), déblocage et exploits (`game/ProgressionSystem.ts`), `ItemSource 'coop'`, `stats.coopRuns`, relève en coopération (`combat/CombatSim.ts`), lien d'invitation `#room=` qui ouvre le panneau coop (`main.ts`), méta-description de `index.html` | 5 | D1 |
@@ -73,7 +74,8 @@ Objectif : **une** scène de combat (Catacombes, 1er étage) au niveau de qualit
    **Validé le 15/12/2026** (revue ci-dessous) : contre-jour (`ActorArt.paintFigure`), ombres (`ArenaRenderer.drawCastShadows`).
 6. ~~Animations principales : attente, marche latérale, attaque, parade, esquive, touché, mort (héros + 2 ennemis).~~
    **Validé le 15/12/2026** (revue ci-dessous) : armé du héros (`HeroPose.windup`), effondrement des squelettes (`SkeletonArt.fallOf`).
-7. UI de combat retouchée (U1, U2).
+7. ~~UI de combat retouchée (U1, U2).~~
+   **Validé le 15/12/2026** (revue ci-dessous) : U1, U2, U6, U7 et le HUD de combat de U3/U4 corrigés.
 Critères de sortie : captures 1600×900 et 1280×720 validées par `art-director` et `critic` (pas de mobile, D10), séquences d'animation
 inspectées image par image, 60 i/s tenus (skill `performance`), tests verts, références visuelles mises à jour.
 
@@ -199,6 +201,33 @@ Version 1 rejetée : le tas d'os glissait hors du cadre et le crâne roulait tro
 images ; la mort du héros basculait la figure entière hors de son couloir.
 
 Verdict : **VALIDÉ** pour le périmètre de l'étape 6. Reportés : U2 (étape 7), fin de N1 (phase 5).
+
+### Revue P2.7 — UI de combat — 15/12/2026 (skills `perfect-ui`, `game-review`)
+
+Preuves : `npm run ui:audit -- --only dungeon-combat,dungeon-boss` : **7 erreurs → 0** (avertissements restants :
+`.xp-txt` et « ×3 » à 11 px, libellés secondaires) ; `dungeon-map` : 13 → 10 erreurs, toutes de contraste antérieures
+(U3) ; `hall` : 14 erreurs antérieures (U3, U4, U5), aucune nouvelle. Captures avant / après :
+`artifacts/captures/avant-p27/`, `avant-p27-1280/`, `apres-p27/`, `apres-p27-1280/` (combat et gardien) ; séquences
+`artifacts/anim/tuto-p27/` (conseil du tutoriel et bannière, option `--tips` ajoutée à l'outil), `revue-p27/` puis
+`revue-p27b/` (pastilles PAREZ / ESQUIVEZ, couloirs rouges, salve) ; `npm run check` 58/58 ; `npm run test:smoke` 8/8 ;
+`npm run test:visual` : 10 références régénérées après inspection (`hall`, `reveal-*`, `panel-*` : seul le texte d'XP de
+la plaque change ; `dungeon-map` : texte d'XP + écarts d'un niveau de couleur, invisibles ; `dungeon-combat`,
+`dungeon-boss` : nouvelle disposition) puis 12/12.
+
+| Axe | Note | Constats |
+|---|---|---|
+| UI/UX | 8 | bannière de combat dans la bande du haut ; conseil du tutoriel à droite, sous les ressources ; notifications en haut à gauche pendant un combat ; barre de vie à gauche des boutons (le genre l'y attend, elle ne touche plus les bottes) ; libellés et touches à 12 px ; HUD hors combat masqué (plus de boutons fantômes sous le bord ni de focus clavier) |
+| Lisibilité | 8 | pastille de consigne à côté du héros, dans son couloir, lisible sur le sol teinté grâce au contour ; pastilles atténuées dans les autres couloirs menacés ; nom de l'attaque séparé du nom de l'ennemi ; couloir menacé moins éblouissant, bord et balayage intacts |
+| Direction artistique | 8 | palette et couleurs réservées inchangées ; plus aucun cadre sur un ennemi ou le héros. Gardien : tête sous la barre (A9) |
+| Robustesse technique | 8 | tests verts, rendu déterministe ; règles CSS ciblées (`:has`) sans changement de logique |
+| Cohérence documentaire | 8 | ART_DIRECTION §6, TESTING_GUIDE (`--tips`), ce document |
+| Règles du projet | 10 | aucun asset, aucune règle de jeu ; ordinateur seulement (D10) |
+
+Verdict : **VALIDÉ** pour le périmètre de l'étape 7. Reportés : U3, U4 (hall), U5, U8 (phase 3, UI), A9 (phase 3).
+
+**Bilan de la phase 2** : les 7 étapes sont validées ; la scène de combat de l'acte 1 sert d'étalon. Reste au critère
+de sortie la mesure « 60 i/s » sur GPU réel (P1), impossible dans la session (GPU logiciel) : à faire sur la machine du
+propriétaire avant la publication. La phase 3 (polissage) commence.
 
 ## 4. Matrice des capacités de l'environnement (audit vérifié)
 

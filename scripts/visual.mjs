@@ -4,7 +4,7 @@
  *
  *   node scripts/visual.mjs capture [--only a,b] [--label nom] [--size 1600x900] [--mobile]
  *   node scripts/visual.mjs anim --scene chest|idle|combat|boss [--rarity legendary]
- *                              [--fps 15] [--duration 5] [--act 1] [--name nom] [--size 1280x720]
+ *                              [--fps 15] [--duration 5] [--act 1] [--name nom] [--size 1280x720] [--tips]
  *   node scripts/visual.mjs perf [--scenes hall,chest,combat,boss] [--frames 240] [--label nom] [--size 1280x720]
  *   node scripts/visual.mjs ui-audit [--only hall,panel-forge] [--mobile] [--label nom] [--strict]
  *   node scripts/visual.mjs stability [--only hall,reveal-mythic] [--shots 10] [--args "--flag-chromium"]
@@ -44,6 +44,7 @@ switch (cmd) {
     set('LR_DURATION', args.duration);
     set('LR_ACT', args.act);
     set('LR_KEYS', args.keys);
+    set('LR_TIPS', args.tips);
     set('LR_NAME', args.name);
     set('LR_SIZE', args.size);
     break;

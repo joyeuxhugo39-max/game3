@@ -98,7 +98,11 @@ Exigence : un personnage se reconnaît **à sa silhouette seule** (test : rempli
 - Cadres : anthracite + liseré or patiné fin ; coins ornés discrets ; ombres portées douces.
 - Hiérarchie : 1 action principale par écran, visible en 1 seconde ; chiffres importants en or clair.
 - Lisibilité : contraste texte ≥ 4,5:1 ; cible cliquable ≥ 24 px ; lisible dès 1280×720 (pas de mobile, D10) ; rien ne masque le héros
-  ni les télégraphes pendant un combat (défauts U1, U2).
+  ni les télégraphes pendant un combat.
+- Combat (P2.7) : la scène occupe le centre ; l'interface vit dans les marges. Bande du haut : plaque du joueur à
+  gauche, bannière de combat au centre, ressources à droite ; colonne de droite : conseil du tutoriel ; colonne de
+  gauche : notifications ; bas : barre de vie à gauche des boutons. Dans l'arène : nom de l'attaque au-dessus du nom
+  de l'ennemi, consigne (PAREZ / ESQUIVEZ) à côté du héros, dans son couloir, jamais sur un ennemi.
 - Animations d'UI : 120–260 ms, courbes `--ease-out-expo` / `--ease-out-back` ; jamais d'animation bloquante.
 
 ## 7. Animation et VFX (détail : skill `perfect-animation`)

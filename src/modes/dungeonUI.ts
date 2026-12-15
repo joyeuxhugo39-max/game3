@@ -95,7 +95,7 @@ export class CombatHud {
 
   setTitle(text: string, sub = ''): void {
     this.title.replaceChildren(h('div', { class: 't' }, text), sub ? h('div', { class: 's' }, sub) : '');
-    animate(this.title, [{ opacity: 0, transform: 'translate(-50%, -10px)' }, { opacity: 1, transform: 'translate(-50%, 0)', offset: 0.15 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: 3200, fill: 'forwards' });
+    animate(this.title, [{ opacity: 0, transform: 'translate(-50%, -10px)' }, { opacity: 1, transform: 'translate(-50%, 0)', offset: 0.12 }, { opacity: 1, offset: 0.75 }, { opacity: 0, transform: 'translate(-50%, 0)' }], { duration: 2600, fill: 'forwards' });
   }
 
   callout(text: string, kind: 'phase' | 'info' | 'bad' | 'good' = 'info'): void {
@@ -321,6 +321,6 @@ export function lootView(currencies: Partial<Record<CurrencyId, number>>, xp: nu
 /** Carte du tutoriel : apparaît une seule fois par notion. */
 export function tipCard(title: string, text: string, color: string, onOk: () => void): HTMLElement {
   const el = h('div', { class: 'dg-tip panel', style: `--tc:${color}` }, h('b', null, title), h('p', null, text), h('button', { class: 'btn small', onclick: () => onOk() }, 'Compris'));
-  animate(el, [{ opacity: 0, transform: 'translate(-50%, 20px)' }, { opacity: 1, transform: 'translate(-50%, 0)' }], { duration: 300, easing: EASE.outBack });
+  animate(el, [{ opacity: 0, transform: 'translateX(20px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: EASE.outBack });
   return el;
 }

@@ -40,19 +40,27 @@ body.mode-dungeon .hud-right .icon-btn {
   bottom: calc(16px + var(--safe-bottom));
   transform: translateX(-50%);
   display: flex;
-  flex-direction: column;
+  /* barre de vie à gauche des boutons : empilées, elles passaient sur les bottes du héros (U6) */
+  flex-direction: row;
   align-items: center;
-  gap: 10px;
+  gap: 18px;
   pointer-events: auto;
   transition:
     opacity 0.4s,
-    transform 0.5s var(--ease-out-expo);
+    transform 0.5s var(--ease-out-expo),
+    visibility 0s;
 }
 
+/* hors combat : masquée (visibility après le fondu) — ni focus clavier, ni boutons fantômes sous le bord */
 .dg-combat.idle .dg-hud {
   opacity: 0;
   transform: translate(-50%, 30px);
   pointer-events: none;
+  visibility: hidden;
+  transition:
+    opacity 0.4s,
+    transform 0.5s var(--ease-out-expo),
+    visibility 0s 0.5s;
 }
 
 .dg-combat.down .dg-hud {
@@ -61,8 +69,8 @@ body.mode-dungeon .hud-right .icon-btn {
 
 .dg-hp {
   position: relative;
-  width: min(440px, 86vw);
-  height: 18px;
+  width: clamp(220px, 21vw, 330px);
+  height: 20px;
   background: linear-gradient(180deg, #0b0709, #1a0e10);
   border: 1px solid rgba(214, 164, 76, 0.45);
   box-shadow:
@@ -112,7 +120,7 @@ body.mode-dungeon .hud-right .icon-btn {
   display: grid;
   place-items: center;
   font-family: var(--font-title);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.12em;
   color: #fff3e0;
@@ -167,9 +175,9 @@ body.mode-dungeon .hud-right .icon-btn {
 
 .dg-btn .lbl {
   font-family: var(--font-title);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ink-dim);
   position: relative;
@@ -178,10 +186,10 @@ body.mode-dungeon .hud-right .icon-btn {
 
 .dg-btn kbd {
   position: absolute;
-  top: 3px;
+  top: 2px;
   right: 4px;
   font-family: var(--font-title);
-  font-size: 9px;
+  font-size: 12px;
   color: var(--gold);
   opacity: 0.8;
   z-index: 1;
@@ -222,7 +230,7 @@ body.mode-dungeon .hud-right .icon-btn {
 .dg-btn.b-left kbd,
 .dg-btn.b-right kbd {
   position: static;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .dg-btn.b-parry {
@@ -362,7 +370,8 @@ body.mode-dungeon .hud-right .icon-btn {
 /* ---------- Titres et annonces ---------- */
 .dg-title {
   position: absolute;
-  top: 24%;
+  /* bande du haut, entre la plaque du joueur et les ressources : jamais sur un ennemi (U7) */
+  top: calc(14px + var(--safe-top));
   left: 50%;
   transform: translateX(-50%);
   text-align: center;
@@ -389,7 +398,8 @@ body.mode-dungeon .hud-right .icon-btn {
 
 .dg-callouts {
   position: absolute;
-  top: 36%;
+  /* au-dessus des noms des ennemis (36 % tombait sur leur buste) */
+  top: 14%;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -936,10 +946,10 @@ body.mode-dungeon .hud-right .icon-btn {
 /* Conseil de tutoriel */
 .dg-tip {
   position: absolute;
-  left: 50%;
-  bottom: calc(150px + var(--safe-bottom));
-  transform: translateX(-50%);
-  width: min(460px, 92vw);
+  /* colonne de droite, sous les ressources : ni sur le héros (U1), ni sur l'ennemi de droite */
+  right: 16px;
+  top: calc(64px + var(--safe-top));
+  width: min(340px, 26vw);
   padding: 14px 18px 12px;
   border-color: color-mix(in srgb, var(--tc) 60%, transparent);
   pointer-events: auto;
@@ -1249,4 +1259,17 @@ body.mode-dungeon .hud-right .icon-btn {
     width: 22px;
     height: 22px;
   }
+}
+
+/* En combat : notifications en haut à gauche, sous la plaque du joueur (en bas à gauche, elles couvraient le
+   héros dans le couloir de gauche) ; annonces sous la barre du gardien */
+body:has(.dg-combat:not(.idle)) #ui .toasts {
+  top: calc(112px + var(--safe-top));
+  bottom: auto;
+  left: 16px;
+  flex-direction: column;
+}
+
+.dg-combat:has(.dg-boss:not(.hidden)) .dg-callouts {
+  top: calc(170px + var(--safe-top));
 }
