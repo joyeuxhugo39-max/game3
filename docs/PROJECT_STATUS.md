@@ -1,7 +1,7 @@
 # LOOT RUSH — état du projet
 
 > Mis à jour à chaque fin d'étape. La section **Journal des décisions** fait foi en cas de contradiction.
-> Dernière mise à jour : 15/12/2026 — phase 2, étapes 1 à 7 validées (héros, squelette guerrier, archer, décor de crypte, lumière, animations, UI de combat) ; D10 (pas de version mobile).
+> Dernière mise à jour : 15/12/2026 — phase 2 validée (étapes 1 à 7) ; phase 3 en cours : héros (P3.1), Brute d’ossuaire (P3.2), Nécromancien (P3.3) validés ; D10 (pas de version mobile).
 
 ## 1. Où en est-on ?
 
@@ -10,7 +10,7 @@
 | 0. Studio : agents, skills, hooks, contrôle visuel, mémoire | **validé** (rapport §7) |
 | 1. Audit complet + plan | **fait** (ce document, §2 à §4) |
 | 2. Scène de référence parfaite (héros, 2 ennemis, 1er donjon, lumière, UI, animations) | **étapes 1 à 7 validées** (héros, squelette guerrier, archer, crypte, lumière, animations, UI de combat) ; critère « 60 i/s » en attente d'une mesure sur GPU réel (P1) |
-| 3. Polissage dans l'ordre : héros → animations héros → 1er ennemi → ses animations → environnement → lumière → FX de combat → UI → FX de loot → cohérence | **suivante** (A5, A3/A6, A7, A8, A9, U3-U5, U8) |
+| 3. Polissage dans l'ordre : héros → animations héros → 1er ennemi → ses animations → environnement → lumière → FX de combat → UI → FX de loot → cohérence | **en cours** : P3.1 héros, P3.2 Brute d’ossuaire, P3.3 Nécromancien validés ; suite : Gardien (A9), puis A7, A8, lumière, FX, UI (U3-U5, U8), FX de loot |
 | 4. Gameplay (5 zones, ≥ 15 types d'ennemis, équilibrage) | à faire |
 | 5. Multijoueur compétitif (profils, comparateur, duels 1v1, classement, saisons) | à faire |
 | 6. Validation finale (release-check) | à faire |
@@ -44,7 +44,7 @@ Répartition d'effort visée : 35 % art · 25 % animations/VFX · 15 % gameplay/
 | A3 | 16 ennemis partagent 5 silhouettes (`skeleton`, `archer`, `brute`, `caster`, `shade`) : l'acte change surtout la teinte. L'archer squelette a sa silhouette propre depuis P2.3, mais Épineux, Arbalétrier noyé et Œil errant réutilisent encore le look `archer` (teinte seule) | 3-4 | `combat/content.ts` |
 | A7 | ~~Capuche de l'archer anthracite sur mur sombre~~ **corrigé en P2.5** (contre-jour de lune). Reste : boucle de la sangle du carquois, petit carré brun sur le sternum | 3 | `artifacts/captures/revue-archer/` |
 | A9 | Boss de l'acte 1 (Gardien des Ossuaires, look `warden`) : formes géométriques (cape en trapèze, côtes en arcs, tête en écu) très en dessous du squelette P2.2 ; à redessiner avec les primitives de `SkeletonArt`. Trop grand : la tête sort du cadre et passe sous la barre du gardien (la refonte doit tenir sous la barre, tête vers y ≈ 160 px en 1280×720) | 3 | `dungeon-boss` |
-| A10 | Ennemis de l'acte 1 hors squelette et archer : ~~Brute d’ossuaire (look `brute` : masse en goutte, bras en traits, massue en ellipse)~~ **corrigée en P3.2** (`BruteArt.ts` ; les brutes des actes 2-4 en héritent, teinte seule — cf. A3) ; reste Nécromancien (`caster` : cône), Rejeton (`shade` : ombre floue) très en dessous du squelette P2.2 ; à redessiner avec les primitives de `SkeletonArt` | 3 | `artifacts/sheet/p3-ennemis.png` |
+| A10 | Ennemis de l'acte 1 hors squelette et archer : ~~Brute d’ossuaire (look `brute` : masse en goutte, bras en traits, massue en ellipse)~~ **corrigée en P3.2** (`BruteArt.ts` ; les brutes des actes 2-4 en héritent, teinte seule — cf. A3) ; ~~Nécromancien (`caster` : cône)~~ **corrigé en P3.3** (`NecroArt.ts` ; druidesse, prêtre et Voix du Néant en héritent, teinte seule — cf. A3) ; bestiaire de l'acte 1 complet (reste son boss, A9). Le Rejeton (`shade` : ombre floue) figurait ici par erreur : c'est un ennemi de l'**acte 4** (et l'invocation du Rappel des morts en acte 4) — reporté en phase 4 avec A3 | 3 | `artifacts/sheet/p3-ennemis.png` |
 | A4 | ~~Arène : sol et murs génériques ; pas encore de crypte gothique (colonnes, arches, tombeaux)~~ **corrigé en P2.4** pour l'acte 1 (`CryptDecor.ts`) ; les actes 2 à 4 gardent le mur générique (G1, phase 4) | 2 | captures |
 | A8 | Sol de l'arène : pavés moussus génériques (texture ambientCG), pas les « dalles usées » d'ART_DIRECTION §5 ; la mousse verte sort de la palette. Aucune dalle CC0 convenable trouvée (PavingStones131 : même pavé moussu) — dalles à peindre ou texture à retoucher | 3 | `artifacts/captures/p2-crypte-e/` |
 | U1 | ~~Carte de conseil du tutoriel masque le héros~~ **corrigé en P2.7** (colonne de droite, sous les ressources ; notifications en haut à gauche pendant un combat) | 2 | `npm run visual:anim -- --scene combat --tips` |
@@ -53,11 +53,13 @@ Répartition d'effort visée : 35 % art · 25 % animations/VFX · 15 % gameplay/
 | U4 | Texte trop petit : libellés de la navigation du hall 8 px ; HUD et objectifs 10-11 px. HUD de combat (9 px) **corrigé en P2.7** (12 px) | 3 (UI) | `npm run ui:audit` (hall) |
 | U5 | Cibles : lien « Probabilités » 64×19 px (< 24) ; bouton « Réclamer » recouvre la croix de fermeture (panneau forge) | 3 (UI) | `npm run ui:audit` (panel-forge) |
 | U8 | Hall : la plaque du joueur recouvre la pointe du losange « Sac » de la navigation (≈ 10 px) | 3 (UI) | `hall` |
+| U9 | ~~Deux ennemis dans un même couloir (rangs 1 et 2) : noms, barres et noms d'attaque superposés~~ **corrigé en P3.3** (`labelAnchor` : les étiquettes de l'ennemi de derrière s'empilent au-dessus de celles de l'ennemi de devant) | 3 (UI) | `dungeon-act1` |
+| U10 | ~~Nom d'attaque dessiné avant les acteurs : la lanterne du nécromancien (et la massue levée de la brute) le masquaient~~ **corrigé en P3.3** (`drawCastLabels`, après les acteurs et les barres) | 3 (UI) | `dungeon-act1` |
 | G1 | 4 actes aux noms différents des 5 zones demandées | 4 | voir D2 |
 | G2 | 16 types d'ennemis + 4 boss, mais silhouettes insuffisamment distinctes (cf. A3) ; cible ≥ 15 types **visuellement** distincts | 4 | spec |
 | M1 | Restes du mode coopératif : onglet « Co-op » (`ui/UI.ts`), déblocage et exploits (`game/ProgressionSystem.ts`), `ItemSource 'coop'`, `stats.coopRuns`, relève en coopération (`combat/CombatSim.ts`), lien d'invitation `#room=` qui ouvre le panneau coop (`main.ts`), méta-description de `index.html` | 5 | D1 |
 | P1 | Performance sur GPU réel **non mesurée** : la session n'a qu'un GPU logiciel (image complète ~130 ms, référence `npm run perf --label studio`). À mesurer sur la machine du propriétaire avant publication. Coût CPU d'un dessin (GPU logiciel, `visual:sheet`) : héros 2,08 ms (composition en tampons : contour + contre-jour), squelette 0,39 ms, archer 0,47 ms sans contre-jour ; **3,3 ms et 4,3 ms avec le contre-jour de lune (P2.5)**, composé en tampons comme le héros (image complète de combat inchangée dans le bruit : 131,6 ms). Héros et contre-jour des ennemis sont les premiers candidats à optimiser si le GPU réel le demande ; le contre-jour est déjà coupé en qualité basse | 6 | `npm run perf`, `npm run visual:sheet` |
-| T2 | Test unitaire instable : 1 échec isolé (1/58) le 15/12 à 12:57, **non reproduit** en 115 exécutions (15 complètes, 60 `game`+`combat`, 40 `loot`+`rarity`) ; nom perdu (sortie tronquée). Piste : tests sur `newProfile()` dont les objets de départ ont une graine aléatoire (`secureSeed`). Au prochain échec : relever le nom (la porte pré-commit l'affiche), rendre le test déterministe | 2 | vitest |
+| T2 | ~~Test unitaire instable : 1 échec isolé (1/58) le 15/12 à 12:57, non reproduit ; nom perdu~~ **corrigé en P3.3** : reproduit le 15/12 à 22:42 — `Sauvegarde › détecte la corruption…` remplaçait la **première** occurrence de « 456 » dans la sauvegarde ; quand l'horodatage de l'enveloppe (hors somme de contrôle) en contenait une, la corruption manquait l'or et la sauvegarde principale restait valide. Le test corrompt désormais l'or dans les données et vérifie que la corruption a eu lieu. Le code de sauvegarde n'est pas en cause | 2 | vitest |
 | T1 | `npm audit` signale des avis sur des dépendances de dev ; ne pas forcer de mise à jour majeure (à revoir en phase 6) | 6 | audit |
 
 ## 3. Plan détaillé de la prochaine phase (Phase 2 — scène de référence)
@@ -235,10 +237,11 @@ propriétaire avant la publication. La phase 3 (polissage) commence.
 1. ~~Héros (A5)~~ **validé le 15/12/2026** (revue P3.1 ci-dessous).
 2. Animations du héros : déjà reprises en P2.6 ; reste la chute au sol (N1, phase 5).
 3. Premier ennemi et ses animations, puis le reste du bestiaire de l'acte 1 (A10) : ~~Brute d’ossuaire~~ **validée le
-   15/12/2026** (revue P3.2 ci-dessous) ; Nécromancien, Rejeton ; silhouettes propres pour Goule et Noyé (A6), boucle du
+   15/12/2026** (revue P3.2 ci-dessous) ; ~~Nécromancien~~ **validé le 15/12/2026** (revue P3.3) ; boss de l'acte 1,
+   le Gardien des Ossuaires (A9) ; Rejeton (acte 4) reporté en phase 4 ; silhouettes propres pour Goule et Noyé (A6), boucle du
    carquois de l'archer (A7).
 4. Environnement : dalles usées du sol (A8).
-5. Lumière, FX de combat, UI (U3, U4, U5, U8), FX de loot, cohérence ; gardien de l'acte 1 (A9).
+5. Lumière, FX de combat, UI (U3, U4, U5, U8), FX de loot, cohérence.
 
 ### Revue P3.1 — finitions du héros — 15/12/2026 (skill `game-review`)
 
@@ -281,6 +284,32 @@ changement (aucune des scènes surveillées ne contient de brute) ; `npm run tes
 
 Verdict : **VALIDÉ**. Les brutes des actes 2-4 (Sylvain, Colosse, Dévoreur) héritent de la forme : identité propre à
 donner en phase 4 (A3). Suite : Nécromancien (A10).
+
+### Revue P3.3 — Nécromancien — 15/12/2026 (skills `perfect-animation`, `game-review`)
+
+Preuves : planche d'avant `artifacts/sheet/p3-ennemis.png` (cône et orbe) → `p3-necro-a.png` (premier jet : mort en
+« haut-de-forme » — anneau noir de la capuche écrasée —, manches en blocs, runes en chevrons) → `p3-necro-b.png`
+(manches en cloche, tas d'étoffe, glyphes) → `p3-necro-c.png` (crâne qui roule par-dessus la capuche, pose de lâcher) ;
+en jeu : `artifacts/captures/p3-necro-a/` (nécromancien masqué derrière le guerrier, lanterne sur son nom d'attaque) →
+`p3-necro-b/` (mise en scène corrigée ; étiquettes mêlées dans le couloir double, U9) → `p3-necro-c/` (étiquettes
+empilées) ; séquences `artifacts/anim/p33-act1/` (8 s, 10 i/s : armé à 3,0 s et 7,4 s) et `p33-act1-c/` (20 i/s : le
+trait part de la paume levée, anneau de lâcher et bras projeté pendant le vol, bras tendu jusqu'à l'impact) ;
+`npm run check` 58/58 ; `npm run perf -- --scenes act1,combat` (ancien rendu remis le temps de la mesure « avant »,
+même mise en scène) : act1 p50 132,5 → 127,5 ms, p95 167,9 → 170,3 (+1,4 %) ; banc de la planche : 3,6 ms par dessin ;
+`npm run test:smoke` 8/8 ; `npm run test:visual` 11/12 puis référence `dungeon-combat` régénérée et regardée :
+**1 pixel** (412, 170 ; vert 16 → 17) sous l'ombre du nom d'attaque, désormais composée par-dessus l'acteur.
+
+| Axe | Note | Constats |
+|---|---|---|
+| Lisibilité | 8 | seul ennemi vêtu de l'acte : cône capuche-robe et bâton à lanterne, sans équivalent au test d'aplat ; crâne et yeux lisibles au fond de la capuche à l'échelle du jeu ; armé lisible sur la pose (paume levée) avant le halo ; nom d'attaque jamais masqué (U10) ; étiquettes d'un couloir double séparées (U9) |
+| Direction artistique | 8 | palette tenue : robe à la teinte de l'ennemi, étole rouge sombre, os ivoire patiné, lumière en haut à gauche ; broderie discrète ; la lanterne de côtes porte la couleur de l'ennemi. Reste : robe un peu uniforme de face (peu de volume dans le bas) |
+| Animation | 8 | flottement, manches qui pendent selon le bras, armé → lâcher synchronisé avec le départ du trait → bras tendu → retour ; canalisation (main haute, cercle runique, âmes) ; mort : robe qui se vide, capuche qui bascule, crâne qui roule, bâton qui tombe, flamme qui s'éteint |
+| Robustesse technique | 8 | tests verts ; coût d'image dans le bruit ; T2 (test instable) trouvé et corrigé — horodatage de l'enveloppe, pas le code de sauvegarde |
+| Cohérence documentaire | 8 | ART_DIRECTION §4, TECHNICAL_ARCHITECTURE (`NecroArt`, `necroPalm`, `drawCastLabels`, `labelAnchor`), TESTING_GUIDE (sujet `necro`, mise en scène `dungeon-act1`) ; erreur de classement du Rejeton corrigée (acte 4) |
+| Règles du projet | 10 | aucun asset ajouté ; aucune règle de combat touchée |
+
+Verdict : **VALIDÉ**. Druidesse cendrée, prêtre de la flamme froide et Voix du Néant héritent de la forme (A3, phase 4).
+Suite : boss de l'acte 1, le Gardien des Ossuaires (A9).
 
 ## 4. Matrice des capacités de l'environnement (audit vérifié)
 

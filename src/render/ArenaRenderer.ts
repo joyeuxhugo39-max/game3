@@ -14,6 +14,7 @@ import { hexToRgb, RGB } from '../core/math';
 import { ActorPose, deathDuration, drawEnemy } from './ActorArt';
 import { drawHero, HeroGear } from './HeroArt';
 import { archerMuzzle } from './SkeletonArcher';
+import { necroPalm } from './NecroArt';
 import type { Light } from './Compositor';
 import { PKind, PLayer } from './ParticleSystem';
 import type { Renderer } from './Renderer';
@@ -32,6 +33,8 @@ const BADGE_DX = 0.36;
 const BADGE_DY = 0.64;
 /** Nom de l'attaque : au-dessus du nom de l'ennemi (barre de vie à tête - 8, nom à tête - 14). */
 const ATTACK_LABEL_DY = 31;
+/** Hauteur d'un bloc d'étiquettes (nom d'attaque, nom, barre) : écart minimal entre deux ennemis d'un même couloir. */
+const LABEL_STACK = 46;
 
 /** Code couleur des télégraphes (identique dans le tutoriel et l'aide). */
 export const TELE = {
@@ -222,6 +225,20 @@ export class ArenaRenderer {
     return { x: p.x, y: p.y - p.s * 1.12 * (def?.size ?? 1) };
   }
 
+  /**
+   * Point d'ancrage de la barre, du nom et du nom d'attaque d'un ennemi. Un ennemi du second rang placé derrière
+   * un autre (même couloir) a ses étiquettes empilées au-dessus de celles de l'ennemi de devant, jamais mêlées.
+   */
+  private labelAnchor(e: EnemyView, v: CombatView): { x: number; y: number } {
+    const head = this.enemyHead(e);
+    let top = head.y;
+    for (const f of v.enemies) {
+      if (f === e || !f.alive || f.lane !== e.lane || f.row >= e.row || ENEMIES[f.id]?.boss) continue;
+      top = Math.min(top, this.enemyHead(f).y - LABEL_STACK);
+    }
+    return { x: head.x, y: top };
+  }
+
   private enemyChest(e: EnemyView): { x: number; y: number } {
     const fx = this.enemyFx.get(e.uid);
     const pos = this.enemyPos(e);
@@ -236,6 +253,15 @@ export class ArenaRenderer {
     const p = this.floor(fx.x, fx.z);
     const k = (p.s / 100) * (ENEMIES[e.id]?.size ?? 1);
     const m = archerMuzzle(fx.face);
+    return { x: p.x + m.x * k, y: p.y + m.y * k };
+  }
+
+  /** Paume levée du nécromancien (look `caster`) : départ de ses projectiles. */
+  private enemyPalm(e: EnemyView): { x: number; y: number } {
+    const fx = this.efx(e);
+    const p = this.floor(fx.x, fx.z);
+    const k = (p.s / 100) * (ENEMIES[e.id]?.size ?? 1);
+    const m = necroPalm();
     return { x: p.x + m.x * k, y: p.y + m.y * k };
   }
 
@@ -743,6 +769,7 @@ export class ArenaRenderer {
     this.drawProjectiles(ctx, v);
     ctx.setTransform(m);
     for (const e of enemies) if (e.alive) this.drawEnemyBar(ctx, e, v);
+    this.drawCastLabels(ctx, v, time);
     // héros : les autres d'abord, le joueur local devant
     const heroes = [...v.heroes].sort((a, b) => (a.id === this.localId ? 1 : 0) - (b.id === this.localId ? 1 : 0));
     for (const h of heroes) this.drawHeroActor(ctx, h, v, time);
@@ -884,7 +911,7 @@ export class ArenaRenderer {
       if (!e.alive || !c) continue;
       const pos = this.enemyPos(e);
       if (c.channel) {
-        this.drawChannel(ctx, e, pos, time);
+        this.drawChannel(ctx, e, pos);
         continue;
       }
       const k = clamp01(c.t / c.dur);
@@ -948,15 +975,40 @@ export class ArenaRenderer {
         const label = c.punish ? 'NE PAREZ PAS' : c.all ? 'PAREZ' : c.parry ? 'PAREZ' : 'ESQUIVEZ';
         this.badge(ctx, hp.x - hp.s * BADGE_DX, hp.y - hp.s * BADGE_DY, c, threatened ? 1 : 0.45, threatened ? label : '', k, time);
       }
-      // nom de l'attaque au-dessus de l'ennemi
-      const head = this.enemyHead(e);
+    }
+  }
+
+  /**
+   * Noms des attaques et consignes de canalisation au-dessus des ennemis. Dessinés après les acteurs : une
+   * arme levée, un bâton ou une lanterne ne masque jamais le télégraphe (ART_DIRECTION §7).
+   */
+  private drawCastLabels(ctx: CanvasRenderingContext2D, v: CombatView, time: number): void {
+    for (const e of v.enemies) {
+      const c = e.cast;
+      if (!e.alive || !c) continue;
+      const head = this.labelAnchor(e, v);
       ctx.save();
-      ctx.font = '600 14px Cinzel, serif';
       ctx.textAlign = 'center';
-      ctx.fillStyle = `rgba(${col.r},${col.g},${col.b},0.95)`;
-      ctx.shadowColor = 'rgba(0,0,0,0.9)';
-      ctx.shadowBlur = 6;
-      ctx.fillText(c.name.toUpperCase(), head.x, head.y - ATTACK_LABEL_DY);
+      if (c.channel) {
+        const def = ENEMIES[e.id];
+        const col = def?.accent ?? '#9d7bff';
+        const breakable = c.channel === 'shield' && def?.boss;
+        const label = breakable ? 'BRISEZ LA COURONNE !' : `INTERROMPEZ (${this.skillKey})`;
+        ctx.font = '700 15px Cinzel, serif';
+        ctx.shadowColor = '#000';
+        ctx.shadowBlur = 8;
+        ctx.fillStyle = col;
+        ctx.fillText(c.name.toUpperCase(), head.x, head.y - ATTACK_LABEL_DY - 18);
+        ctx.fillStyle = `rgba(255,236,190,${0.75 + Math.sin(time * 10) * 0.25})`;
+        ctx.fillText(label, head.x, head.y - ATTACK_LABEL_DY);
+      } else {
+        const col = hexToRgb(teleColor(c));
+        ctx.font = '600 14px Cinzel, serif';
+        ctx.fillStyle = `rgba(${col.r},${col.g},${col.b},0.95)`;
+        ctx.shadowColor = 'rgba(0,0,0,0.9)';
+        ctx.shadowBlur = 6;
+        ctx.fillText(c.name.toUpperCase(), head.x, head.y - ATTACK_LABEL_DY);
+      }
       ctx.restore();
     }
   }
@@ -1031,7 +1083,7 @@ export class ArenaRenderer {
     ctx.restore();
   }
 
-  private drawChannel(ctx: CanvasRenderingContext2D, e: EnemyView, pos: { X: number; Z: number }, time: number): void {
+  private drawChannel(ctx: CanvasRenderingContext2D, e: EnemyView, pos: { X: number; Z: number }): void {
     const c = e.cast!;
     const k = clamp01(c.t / c.dur);
     const p = this.floor(pos.X, pos.Z);
@@ -1050,19 +1102,6 @@ export class ArenaRenderer {
     ctx.beginPath();
     ctx.ellipse(p.x, p.y, rx * 0.8, rx * 0.2, 0, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2);
     ctx.stroke();
-    ctx.restore();
-    const head = this.enemyHead(e);
-    const breakable = c.channel === 'shield' && def?.boss;
-    const label = breakable ? 'BRISEZ LA COURONNE !' : `INTERROMPEZ (${this.skillKey})`;
-    ctx.save();
-    ctx.font = '700 15px Cinzel, serif';
-    ctx.textAlign = 'center';
-    ctx.shadowColor = '#000';
-    ctx.shadowBlur = 8;
-    ctx.fillStyle = col;
-    ctx.fillText(c.name.toUpperCase(), head.x, head.y - ATTACK_LABEL_DY - 18);
-    ctx.fillStyle = `rgba(255,236,190,${0.75 + Math.sin(time * 10) * 0.25})`;
-    ctx.fillText(label, head.x, head.y - ATTACK_LABEL_DY);
     ctx.restore();
   }
 
@@ -1125,7 +1164,7 @@ export class ArenaRenderer {
   private drawEnemyBar(ctx: CanvasRenderingContext2D, e: EnemyView, v: CombatView): void {
     const def = ENEMIES[e.id];
     if (!def || def.boss) return;
-    const head = this.enemyHead(e);
+    const head = this.labelAnchor(e, v);
     const w = 74;
     const x = head.x - w / 2;
     const y = head.y - 8;
@@ -1165,7 +1204,7 @@ export class ArenaRenderer {
       if (left > ENEMY_FLIGHT) continue;
       const k = 1 - left / ENEMY_FLIGHT;
       const def = ENEMIES[e.id];
-      const from = def?.look === 'archer' ? this.enemyMuzzle(e) : this.enemyChest(e);
+      const from = def?.look === 'archer' ? this.enemyMuzzle(e) : def?.look === 'caster' ? this.enemyPalm(e) : this.enemyChest(e);
       for (const l of c.lanes) {
         const to = this.floor(HERO_X[l], HERO_Z);
         const tx = to.x;

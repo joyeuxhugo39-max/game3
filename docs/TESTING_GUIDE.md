@@ -60,8 +60,8 @@ Historique : au seuil 0,1 (défaut Playwright), A et B **passaient** (contre-tes
 ### Scènes nommées (`e2e/harness.ts › SCENES`)
 `hall`, `hall-fresh`, `reveal-common|uncommon|rare|epic|legendary|mythic`, `panel-inventory|character|forge|codex|rates|dungeon`,
 `dungeon-map`, `dungeon-combat`, `dungeon-boss` ; outil hors régression : `dungeon-act1` (les quatre ennemis de l'acte 1 dans la
-même image : guerrier, brute, archer, nécromancien — `ACT1_ROSTER`, composé par `stageFight`, qui remplace les ennemis du
-combat en cours). Profils : `fresh`, `midgame` (30 coffres, niveau ~24), `veteran` (4 actes).
+même image — nécromancien, brute et guerrier au premier rang, archer derrière le guerrier (deux ennemis dans un même
+couloir : étiquettes empilées) ; `ACT1_ROSTER`, composé par `stageFight`, qui remplace les ennemis du combat en cours). Profils : `fresh`, `midgame` (30 coffres, niveau ~24), `veteran` (4 actes).
 Ajouter une scène : une entrée dans `SCENES` ; l'ajouter à `REGRESSION_SCENES` (`visual.spec.ts`) si elle doit être surveillée.
 
 **Piège : ne rien modifier sous `src/` pendant une exécution Playwright.** Les tests tournent contre le serveur Vite
@@ -83,16 +83,17 @@ Le hook de protection refuse toute écriture directe dans `e2e/__screenshots__/`
 (`--keys` : touches pressées à l'instant donné, en secondes de temps de jeu — frappe `KeyE`, parade `Space`, déplacement `KeyA`/`KeyD` ;
 `--tips` : conseils du tutoriel réactivés, pour vérifier la place de leur carte.)
 
-Planche de personnage : `npm run visual:sheet [-- --subject hero|skeleton|archer|brute --scale 240 --name hero-v2]` → `artifacts/sheet/<nom>.png`.
+Planche de personnage : `npm run visual:sheet [-- --subject hero|skeleton|archer|brute|necro --scale 240 --name hero-v2]` → `artifacts/sheet/<nom>.png`.
 `hero` — ligne 1 : une tenue dans toutes les poses (repos, armé 50/100 %, impact, retour de frappe, parade, coup reçu,
 pas, à terre 35/100 %) ; ligne 2 : 8 tenues au repos (l'équipement doit changer la silhouette). `skeleton` — ligne 1 : repos, armé 50/100 %, frappe,
 retour, coup reçu, étourdi ; ligne 2 : variantes (goule, noyé) et autres ennemis. `archer` — ligne 1 : cycle de tir
 (repos, carquois, encoche, traction, pleine traction, lâcher, salve, coup reçu) ; ligne 2 : retour, étourdi,
 orientation à droite, demi-tour, variantes de teinte, guerrier pour comparaison. `brute` (taille 1, cellules plus larges) —
 ligne 1 : repos, armé 50/100 %, frappe (avec traînée), retour, coup reçu, étourdi ; ligne 2 : variantes des actes 2 à 4,
-squelette à l'échelle relative du bestiaire, armé 75 %, frappe 0,8, contre-jour. Ligne 3 : la ligne 2 en aplat noir,
-seuil d'opacité à 50 % (halos et ombre douce exclus) — test de silhouette d'ART_DIRECTION §4. Ligne 4 (`skeleton`,
-`archer`) : la mort image par image (0 → 1,35 s, durée réelle `deathDuration`). À regarder avant toute
+squelette à l'échelle relative du bestiaire, armé 75 %, frappe 0,8, contre-jour. `necro` (taille 1,05) — ligne 1 : repos,
+armé 50/100 %, lâcher, canalisation, coup reçu, étourdi ; ligne 2 : variantes des actes 2 à 4, squelette et archer à
+l'échelle, canalisation +0,5 s, contre-jour. Ligne 3 : la ligne 2 en aplat noir,
+seuil d'opacité à 50 % (halos et ombre douce exclus) — test de silhouette d'ART_DIRECTION §4. Ligne 4 (ennemis) : la mort image par image (0 → 1,35 s, durée réelle `deathDuration`). À regarder avant toute
 capture d'arène. L'outil affiche aussi le **coût CPU d'un dessin** du personnage à l'échelle du jeu (page en temps
 réel, médiane de 10 lots de 30 ; ennemis : contre-jour de lune compris, comme en jeu) : à comparer avant / après une
 retouche, sur la même machine.

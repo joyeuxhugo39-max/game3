@@ -10,6 +10,7 @@ import { glowSprite } from './sprites';
 import { clamp01, DEATH_DUR, drawSkeletonWarrior } from './SkeletonArt';
 import { drawSkeletonArcher } from './SkeletonArcher';
 import { drawBrute } from './BruteArt';
+import { drawNecro } from './NecroArt';
 
 export interface ActorPose {
   t: number;
@@ -186,84 +187,6 @@ function paintFigure(
 // ===========================================================================
 // ENNEMIS
 // ===========================================================================
-
-/** Lanceur de sorts : robe en cloche, capuche, orbe. */
-function caster(ctx: CanvasRenderingContext2D, p: ActorPose): void {
-  const c = rgb(p.tint);
-  const float = Math.sin(p.t * 1.8) * 2.5;
-  const sway = Math.sin(p.t * 1.3) * 2;
-  ctx.save();
-  ctx.translate(0, -4 + float);
-  // robe
-  ctx.fillStyle = bodyFill(ctx, -100, 0, c, 1.4);
-  ctx.beginPath();
-  ctx.moveTo(-12, -82);
-  ctx.bezierCurveTo(-20, -50, -28, -20, -26 + sway, 2);
-  ctx.lineTo(-14, -3);
-  ctx.lineTo(-4, 3);
-  ctx.lineTo(6, -2);
-  ctx.lineTo(16, 2);
-  ctx.lineTo(26 - sway, 0);
-  ctx.bezierCurveTo(28, -20, 20, -50, 12, -82);
-  ctx.closePath();
-  ctx.fill();
-  rim(ctx, 'rgba(255,226,190,0.2)');
-  // liseré runique
-  ctx.strokeStyle = css(rgb(p.accent), 0.35);
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(-2, -78);
-  ctx.lineTo(-3, 0);
-  ctx.stroke();
-  // capuche pointue
-  ctx.fillStyle = bodyFill(ctx, -118, -76, c, 1.6);
-  ctx.beginPath();
-  ctx.moveTo(-14, -78);
-  ctx.quadraticCurveTo(-16, -104, 4, -124);
-  ctx.quadraticCurveTo(14, -104, 14, -78);
-  ctx.quadraticCurveTo(0, -72, -14, -78);
-  ctx.fill();
-  rim(ctx);
-  ctx.fillStyle = '#040205';
-  ctx.beginPath();
-  ctx.ellipse(0, -88, 8, 9, 0, 0, Math.PI * 2);
-  ctx.fill();
-  eyes(ctx, 0, -89, 3.3, 1.1, p.accent, 0.8 + p.windup * 0.4);
-  // mains + orbe
-  const power = Math.max(p.windup, p.channel ? 0.6 + Math.sin(p.t * 8) * 0.2 : 0);
-  const ox = 0;
-  const oy = -58 - power * 14;
-  ctx.fillStyle = css(c, 1, 0.8);
-  for (const s of [-1, 1]) {
-    ctx.beginPath();
-    ctx.ellipse(ox + s * (7 - power * 2), oy + 5, 3.5, 2.6, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.fillStyle = css(rgb(p.accent), 0.9, 1.2);
-  ctx.beginPath();
-  ctx.arc(ox, oy, 3.5 + power * 4, 0, Math.PI * 2);
-  ctx.fill();
-  glow(ctx, ox, oy, 18 + power * 34, p.accent, 0.5 + power * 0.8);
-  // runes de canalisation
-  if (p.channel) {
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.strokeStyle = css(rgb(p.accent), 0.55);
-    ctx.lineWidth = 1.2;
-    for (let i = 0; i < 6; i++) {
-      const a = p.t * 1.6 + (i / 6) * Math.PI * 2;
-      const rx = Math.cos(a) * 34;
-      const ry = -40 + Math.sin(a) * 9;
-      ctx.beginPath();
-      ctx.moveTo(rx - 3, ry - 4);
-      ctx.lineTo(rx + 3, ry);
-      ctx.lineTo(rx - 2, ry + 4);
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-  ctx.restore();
-}
 
 /** Ombre : volute de fumée, griffes, yeux fendus. */
 function shade(ctx: CanvasRenderingContext2D, p: ActorPose): void {
@@ -664,7 +587,7 @@ const DRAW: Record<string, (ctx: CanvasRenderingContext2D, p: ActorPose) => void
   skeleton: drawSkeletonWarrior,
   archer: drawSkeletonArcher,
   brute: drawBrute,
-  caster,
+  caster: drawNecro,
   shade,
   warden,
   briarmother,
@@ -676,7 +599,7 @@ const DRAW: Record<string, (ctx: CanvasRenderingContext2D, p: ActorPose) => void
  * Dessine un ennemi. (x, y) = pieds en espace virtuel, s = pixels par mètre.
  */
 /** Looks dont la mort est un effondrement des os (sur `DEATH_DUR`) ; les autres s'enfoncent dans le sol. */
-const COLLAPSE = new Set(['skeleton', 'archer', 'brute']);
+const COLLAPSE = new Set(['skeleton', 'archer', 'brute', 'caster']);
 
 /** Durée de la mort d'un look (s) : `p.dead` va de 0 à 1 sur cette durée. */
 export function deathDuration(look: string): number {

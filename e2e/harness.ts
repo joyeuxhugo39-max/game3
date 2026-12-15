@@ -210,10 +210,10 @@ export async function stageFight(page: Page, spawns: { id: string; lane: number;
 
 /** Bestiaire de l'acte 1 au complet : guerrier, brute, archer, nécromancien. */
 export const ACT1_ROSTER = [
-  { id: 'a1_skel', lane: 0, row: 0 },
+  { id: 'a1_necro', lane: 0, row: 0 },
   { id: 'a1_brute', lane: 1, row: 0 },
+  { id: 'a1_skel', lane: 2, row: 0 },
   { id: 'a1_archer', lane: 2, row: 1 },
-  { id: 'a1_necro', lane: 0, row: 1 },
 ];
 
 /** Avance le combat jusqu'à ce qu'un ennemi prépare une attaque (télégraphe visible). */

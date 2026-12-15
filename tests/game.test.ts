@@ -257,7 +257,11 @@ describe('Sauvegarde', () => {
     (s as unknown as { lastBackup: number }).lastBackup = 0;
     p.currencies.gold = 456;
     s.save(p);
-    store.setItem('lootrush.save', store.getItem('lootrush.save')!.replace('456', '999'));
+    // corrompt l'or dans les données (pas l'horodatage de l'enveloppe, hors somme de contrôle, qui peut contenir « 456 »)
+    const env = JSON.parse(store.getItem('lootrush.save')!) as { data: string };
+    const tampered = env.data.replace(/("gold":)456\b/, '$1999');
+    expect(tampered).not.toBe(env.data);
+    store.setItem('lootrush.save', JSON.stringify({ ...env, data: tampered }));
     const out = s.load();
     expect(out.source).toBe('backup');
     expect(out.profile.currencies.gold).toBe(123);

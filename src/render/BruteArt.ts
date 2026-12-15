@@ -32,6 +32,7 @@ import {
   inkFill,
   lerpC,
   longBone,
+  miniSkull,
   mix,
   mul,
   norm,
@@ -251,51 +252,6 @@ function ironBand(ctx: CanvasRenderingContext2D, a: V, b: V, at: number, half: n
   ctx.beginPath();
   ctx.moveTo(-half + 0.9, -1.05);
   ctx.lineTo(half - 0.9, -1.05);
-  ctx.stroke();
-  ctx.restore();
-}
-
-/** Petit crâne enchâssé (épaule, cage) : voûte, orbites, cavité nasale, dents. Rayon ≈ `r`. */
-function miniSkull(ctx: CanvasRenderingContext2D, c: V, r: number, ang: number, m: BoneMat): void {
-  ctx.save();
-  ctx.translate(c.x, c.y);
-  ctx.rotate(ang);
-  const k = r / 10;
-  ctx.scale(k, k);
-  ctx.beginPath();
-  ctx.moveTo(-6.2, 5.5);
-  ctx.quadraticCurveTo(-9.6, 1, -9.2, -3);
-  ctx.bezierCurveTo(-9.4, -9.5, -5, -11.5, 0, -11.5);
-  ctx.bezierCurveTo(5, -11.5, 9.4, -9.5, 9.2, -3);
-  ctx.quadraticCurveTo(9.6, 1, 6.2, 5.5);
-  ctx.lineTo(4.2, 9);
-  ctx.lineTo(-4.2, 9);
-  ctx.closePath();
-  inkFill(ctx, ballGrad(ctx, v(0, -2), 10, m), 0.9 / k);
-  ctx.fillStyle = m.deep;
-  for (const s of [-1, 1]) {
-    ctx.beginPath();
-    ctx.ellipse(s * 3.8, -1.5, 2.9, 2.6, s * 0.2, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.beginPath();
-  ctx.moveTo(0, 1.8);
-  ctx.lineTo(-1.4, 4.7);
-  ctx.lineTo(1.4, 4.7);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = m.hi;
-  for (let i = -2; i <= 2; i++) {
-    ctx.beginPath();
-    ctx.roundRect(i * 1.6 - 0.6, 6.1, 1.2, 2.3, 0.4);
-    ctx.fill();
-  }
-  ctx.strokeStyle = m.hi;
-  ctx.lineWidth = 0.9;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(-6.4, -4.6);
-  ctx.quadraticCurveTo(-3.8, -6.2, -1.2, -4.4);
   ctx.stroke();
   ctx.restore();
 }

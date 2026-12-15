@@ -1,6 +1,6 @@
 /**
  * Outil (pas un test) : planche de personnage — skill `perfect-animation`, agent `art-director`.
- *   npm run visual:sheet -- [--subject hero|skeleton|archer|brute] [--scale 240] [--name nom]
+ *   npm run visual:sheet -- [--subject hero|skeleton|archer|brute|necro] [--scale 240] [--name nom]
  *
  * Rend le personnage hors combat, en grand, sur fond neutre sombre.
  * hero :
@@ -24,7 +24,7 @@ import { join } from 'node:path';
 import { bootGame } from '../harness';
 
 const subject = process.env.LR_SUBJECT ?? 'hero';
-const tall = subject === 'skeleton' || subject === 'archer' || subject === 'brute';
+const tall = subject === 'skeleton' || subject === 'archer' || subject === 'brute' || subject === 'necro';
 const scale = Number(process.env.LR_SCALE ?? (tall ? 200 : 240));
 const name = process.env.LR_NAME || subject;
 
@@ -88,8 +88,8 @@ test(`planche ${subject}`, async ({ page }) => {
         lots.sort((a, b) => a - b);
         return lots[5];
       };
-      // la brute (massue, bras écartés) est plus large que les autres sujets
-      const cw = Math.round(scale * (subject === 'brute' ? 1.35 : 0.95));
+      // la brute (massue, bras écartés) et le nécromancien (bâton, cercle runique) sont plus larges
+      const cw = Math.round(scale * (subject === 'brute' ? 1.35 : subject === 'necro' ? 1.15 : 0.95));
       const ch = Math.round(scale * (tall ? 1.75 : 1.35));
       const cols = subject === 'hero' ? 10 : 8;
       const head = 34;
@@ -207,6 +207,38 @@ test(`planche ${subject}`, async ({ page }) => {
         row2.forEach(([label, look, size, over], i) => cell(i, 2, label, (ctx, x, y) => actors.drawEnemy(ctx, look, x, y, scale, size, { ...ep, ...over }), true));
         deathRow('brute', 1, ep);
         return { img: c.toDataURL('image/png'), bench: bench((ctx, i) => actors.drawEnemy(ctx, 'brute', 200, 330, 190 * 1.35, 1, { ...ep, t: i * 0.016, windup: (i % 60) / 60, rim: { a: 0.45, x: 0.6 } })) };
+      }
+      if (subject === 'necro') {
+        g.fillText('Nécromancien — poses, canalisation, variantes des actes 2-4, échelle, test de silhouette (taille 1,05)', 12, 24);
+        const ep = { t: 0.35, windup: 0, attack: 0, hurt: 0, stun: false, dead: 0, spawn: 1, channel: false, accent: '#9d7bff', tint: '#2a2433', phase: 0 } as Parameters<typeof actors.drawEnemy>[6];
+        const npos: [string, Partial<typeof ep>][] = [
+          ['repos', {}],
+          ['repos +0,8 s', { t: 1.15 }],
+          // l'arène passe windup = progression² du télégraphe
+          ['armé 50 %', { windup: 0.25 }],
+          ['armé 100 %', { windup: 1 }],
+          // le trait quitte la paume ENEMY_FLIGHT avant l'impact (loose)
+          ['lâcher', { windup: 0.92, loose: 0.35 }],
+          ['canalisation', { channel: true, windup: 0.5, t: 0.9 }],
+          ['coup reçu', { hurt: 0.9 }],
+          ['étourdi', { stun: true, t: 0.6 }],
+        ];
+        // squelette et archer à l'échelle relative du bestiaire (1 contre 1,05)
+        const row2: [string, string, number, Partial<typeof ep>][] = [
+          ['nécromancien', 'caster', 1.05, {}],
+          ['druide (acte 2)', 'caster', 1.05, { tint: '#2a3020', accent: '#a6ff3d' }],
+          ['prêtre (acte 3)', 'caster', 1.05, { tint: '#1d2a33', accent: '#5fe8ff' }],
+          ['voix (acte 4)', 'caster', 1.05, { tint: '#150b18', accent: '#ff3d6e' }],
+          ['squelette (échelle)', 'skeleton', 1, { tint: '#d8d0bc', accent: '#7fd3ff' }],
+          ['archer (échelle)', 'archer', 1, { tint: '#cfc6b0', accent: '#7fd3ff' }],
+          ['canalisation +0,5 s', 'caster', 1.05, { channel: true, windup: 0.8, t: 1.4 }],
+          ['contre-jour', 'caster', 1.05, { rim: { a: 0.45, x: 0.6 } }],
+        ];
+        npos.forEach(([label, over], i) => cell(i, 0, label, (ctx, x, y) => actors.drawEnemy(ctx, 'caster', x, y, scale, 1.05, { ...ep, ...over })));
+        row2.forEach(([label, look, size, over], i) => cell(i, 1, label, (ctx, x, y) => actors.drawEnemy(ctx, look, x, y, scale, size, { ...ep, ...over })));
+        row2.forEach(([label, look, size, over], i) => cell(i, 2, label, (ctx, x, y) => actors.drawEnemy(ctx, look, x, y, scale, size, { ...ep, ...over }), true));
+        deathRow('caster', 1.05, ep);
+        return { img: c.toDataURL('image/png'), bench: bench((ctx, i) => actors.drawEnemy(ctx, 'caster', 200, 330, 190 * 1.05, 1, { ...ep, t: i * 0.016, windup: (i % 60) / 60, rim: { a: 0.45, x: 0.6 } })) };
       }
       if (subject === 'archer') {
         g.fillText('Archer squelette — cycle de tir, orientations, variantes, test de silhouette', 12, 24);

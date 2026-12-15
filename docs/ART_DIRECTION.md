@@ -77,6 +77,19 @@ Exigence : un personnage se reconnaît **à sa silhouette seule** (test : rempli
   couleur de l'ennemi, puis abattue devant lui avec une **traînée** de poussière d'os en croissant effilé (premières
   images du coup seulement). Mort : genoux qui cèdent, assis, buste couché à gauche, crâne qui roule, massue à plat.
   Contrôle : `npm run visual:sheet -- --subject brute`, `npm run visual:capture -- --only dungeon-act1`.
+- **Nécromancien** (`src/render/NecroArt.ts`, primitives de `SkeletonArt`, défaut A10) : seul ennemi **vêtu** de l'acte 1,
+  silhouette en cône — grande capuche, robe évasée au bas déchiqueté qui effleure le sol (il flotte de quelques
+  centimètres), bâton plus haut que lui à gauche. Le mort-vivant se lit dans les ouvertures : crâne au fond de la
+  capuche (bord de capuche qui ombre la voûte, yeux à la couleur de l'ennemi), cage et sternum dans l'échancrure en V,
+  avant-bras en deux os et mains d'os hors des manches. Manches **en cloche** : étroites à l'épaule, larges au revers, le
+  bord inférieur pend en pointe (d'autant plus que le bras se lève). Robe à la teinte de l'ennemi (très sombre, éclaircie
+  vers la torche), étole rouge sombre (`CLOTH`), ceinture de corde avec crâne et os en talismans ; broderie discrète
+  (deux filets et glyphes espacés à l'ourlet, glyphes sur l'étole) à la couleur de l'ennemi. Signature lumineuse : la
+  flamme dans la **lanterne de côtes** au sommet du bâton, toujours visible, avivée par l'armé. Coup : main droite levée,
+  paume ouverte où l'énergie se rassemble (halo et trois éclats qui tournent), puis bras projeté vers la cible avec un
+  anneau de lâcher ; le trait part de la paume (`necroPalm`). Canalisation : main levée haut, cercle runique au sol et
+  âmes qui montent. Mort : la robe se vide et s'étale en tas d'étoffe, la capuche se ferme et bascule sur le côté, le
+  crâne en sort en roulant, le bâton tombe, la flamme s'éteint. Contrôle : `npm run visual:sheet -- --subject necro`.
 - **Héros** : proportions héroïques (≈ 7 têtes), visage ou heaume lisible, matériaux distincts (cuir, bronze, tissu),
   arme à l'échelle réelle, équipement porté visible (casque, armure, bouclier changent l'apparence).
   Mis en œuvre dans `src/render/HeroArt.ts` (squelette 2D articulé, vue de dos de trois quarts) ; règles :
