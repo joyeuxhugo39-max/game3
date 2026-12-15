@@ -1,0 +1,121 @@
+/**
+ * Tests d'interaction : le jeu se lance, réagit aux clics et au clavier,
+ * sauvegarde, et la boucle d'expédition est praticable. Aucune comparaison
+ * d'image ici (voir visual.spec.ts).
+ */
+import { expect, test } from '@playwright/test';
+import { advance, advanceUntil, applyPreset, bootGame, enterDungeon, openChestAndSettle, openPanel, R, startFirstFight } from './harness';
+
+const game = (p: import('@playwright/test').Page) => p.evaluate(() => {
+  const g = (window as any).__test.game;
+  return { opened: g.profile.stats.opened as number, inv: g.profile.inventory.length as number, power: g.stats.power as number, level: g.profile.level as number };
+});
+
+test('démarrage : écran titre, WebGL, aucune erreur', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await expect(page.locator('.boot .logo')).toHaveText(/Loot Rush/i);
+  await page.locator('.boot .btn.primary').click();
+  await expect(page.locator('.boot')).toHaveCount(0, { timeout: 5000 });
+  const gl = await page.evaluate(() => !!document.querySelector('#stage canvas'));
+  expect(gl).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('premier coffre : clic sur OUVRIR → révélation → objet au sac', async ({ page }) => {
+  const { errors } = await bootGame(page);
+  const before = await game(page);
+  await page.locator('.open-btn').click();
+  await advanceUntil(page, () => (window as any).__test.chest.phase === 'revealed', 20, 'révélation');
+  await advance(page, 1);
+  await expect(page.locator('.reveal-box')).not.toBeEmpty();
+  const after = await game(page);
+  expect(after.opened).toBe(before.opened + 1);
+  expect(after.inv).toBe(before.inv + 1);
+  expect(errors).toEqual([]);
+});
+
+test('clavier : Espace ouvre le coffre suivant', async ({ page }) => {
+  await bootGame(page);
+  const before = await game(page);
+  await page.keyboard.press('Space');
+  await advance(page, 0.2);
+  const phase = await page.evaluate(() => (window as any).__test.chest.phase);
+  expect(['opening', 'revealed']).toContain(phase);
+  await advanceUntil(page, () => (window as any).__test.chest.phase === 'revealed', 20, 'révélation');
+  expect((await game(page)).opened).toBe(before.opened + 1);
+});
+
+test('chaque rareté se révèle sans erreur', async ({ page }) => {
+  const { errors } = await bootGame(page);
+  for (const r of [R.common, R.uncommon, R.rare, R.epic, R.legendary, R.mythic]) {
+    await openChestAndSettle(page, r);
+    const rarity = await page.evaluate(() => (window as any).__test.last.item.rarity);
+    expect(rarity).toBe(r);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('inventaire : équiper un objet modifie la puissance', async ({ page }) => {
+  await bootGame(page, { preset: 'midgame' });
+  await openPanel(page, 'inventory');
+  await expect(page.locator('.inv-grid .tile').first()).toBeVisible();
+  const changed = await page.evaluate(() => {
+    const g = (window as any).__test.game;
+    const before = g.stats.power;
+    const eq = g.profile.equipped.weapon;
+    const other = g.profile.inventory.find((it: any) => ['sword', 'dagger', 'axe', 'bow', 'staff'].includes(it.category) && it.id !== eq?.id && it.reqLevel <= g.profile.level);
+    if (!other) return null;
+    g.equip(other.id);
+    return { before, after: g.stats.power };
+  });
+  expect(changed).not.toBeNull();
+  expect(changed!.after).not.toBe(changed!.before);
+});
+
+test('sauvegarde : la progression survit au rechargement', async ({ page }) => {
+  await bootGame(page, { preset: 'midgame' });
+  const before = await game(page);
+  await page.evaluate(() => (window as any).__test.game.save.flush());
+  await page.clock.resume();
+  await page.reload();
+  await page.waitForFunction(() => !!(window as any).__test);
+  const after = await game(page);
+  expect(after.opened).toBe(before.opened);
+  expect(after.level).toBe(before.level);
+});
+
+test('donjon : panneau → carte → combat → abandon → retour au hall', async ({ page }) => {
+  const { errors } = await bootGame(page);
+  await applyPreset(page, 'midgame');
+  await openPanel(page, 'dungeon');
+  await page.locator('.modal .btn.primary.big').click();
+  await expect(page.locator('.dg-map')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('body')).toHaveClass(/mode-dungeon/);
+  await startFirstFight(page);
+  await advance(page, 2);
+  await expect(page.locator('.dg-hud')).toBeVisible();
+  await expect(page.locator('.dg-btn.b-parry')).toBeVisible();
+  // commande de couloir au clavier
+  const lane0 = await page.evaluate(() => (window as any).__test.dungeon.sim.heroes[0].lane);
+  await page.keyboard.press('ArrowLeft');
+  await advance(page, 0.5);
+  const lane1 = await page.evaluate(() => (window as any).__test.dungeon.sim.heroes[0].lane);
+  expect(lane1).toBe(Math.max(0, lane0 - 1));
+  // Échap → confirmation → abandon
+  await page.keyboard.press('Escape');
+  await page.locator('.dg-modal .btn.primary').click();
+  await expect(page.locator('body')).not.toHaveClass(/mode-dungeon/, { timeout: 10_000 });
+  expect(errors).toEqual([]);
+});
+
+test('donjon : la carte se charge pour chaque acte débloqué', async ({ page }) => {
+  await bootGame(page, { preset: 'veteran' });
+  for (const act of [1, 2, 3, 4]) {
+    await enterDungeon(page, act);
+    await expect(page.locator('.dg-node.can')).not.toHaveCount(0);
+    await page.evaluate(() => (window as any).__test.dungeon.leave());
+    await expect(page.locator('body')).not.toHaveClass(/mode-dungeon/, { timeout: 10_000 });
+  }
+});

@@ -1,0 +1,74 @@
+# LOOT RUSH — Direction artistique
+
+> Propriétaire : agent `art-director`. Toute image produite se juge contre ce document, **sur capture réelle**.
+> Style : **Dark Fantasy cinématographique stylisé** — lisible comme un jeu d'action, riche comme une illustration.
+
+## 1. Palette maîtresse
+
+| Rôle | Nom | Valeur | Jeton existant |
+|---|---|---|---|
+| Fond, vide, ombres profondes | Noir profond | `#07060a` | `--bg` |
+| Pierre, panneaux, métal sombre | Anthracite | `#1c1b20` → `#2b2a30` | `--panel-a/b` (approché) |
+| Métal ancien, cadres, ornements | Bronze ancien | `#8a5a2e` → `#b07a3e` | (à créer : `--bronze`) |
+| Accents nobles, titres, liserés | Or patiné | `#d6a44c` / clair `#f6dc98` / sombre `#6b4c1c` | `--gold`, `--gold-hi`, `--gold-lo` |
+| Danger, sang, menace | Rouge sombre | `#8a1424` | `--blood` |
+| Magie, Néant, mystère | Violet mystique | `#3a1d55` (fond) · `#b06bff` (lueur) | `--violet` |
+| Clair de lune, froid, magie arcanique | Bleu froid | `#4a7bff` · `#7fd3ff` | `--electric` (proche) |
+| Texte | Parchemin | `#e9e1d2` / atténué `#a69a88` / discret `#6d6458` | `--ink*` |
+
+Règles : 70 % de valeurs sombres, 25 % de tons moyens désaturés, **5 % d'accents** saturés réservés à ce qui
+compte (loot, télégraphes, PV, interactions). Jamais de blanc pur ni de noir pur en grande surface.
+
+## 2. Langages de couleur réservés (ne jamais réutiliser ailleurs)
+
+- **Raretés** : Commun `#cfc6b4` · Inhabituel `#4fe07a` · Rare `#3d8cff` · Épique `#b552ff` · Légendaire `#ffb21e` · Mythique `#ff2d55`.
+- **Télégraphes de combat** : or `#ffcf5a` parer · rouge `#ff3b30` esquiver · violet `#b06bff` tous couloirs · bleu `#4a7bff` punir.
+- Un élément de décor ne prend jamais une couleur de rareté ni de télégraphe saturée.
+
+## 3. Lumière et atmosphère
+
+- Deux sources dominantes par scène : **chaude** (torches, braseros, `#ff9a3c`) et **froide** (lune, magie, `#7fd3ff`).
+- Ombres de contact sous chaque personnage ; personnages détachés du fond par un contre-jour discret (rim light).
+- Profondeur : brume basse, poussière en suspension, fond plus sombre et moins contrasté que le premier plan.
+- Bloom réservé aux sources émissives (feu, magie, loot) ; jamais sur l'UI textuelle.
+- Chaque zone a sa signature lumineuse (cf. GAME_DESIGN §6) sans casser la palette maîtresse.
+
+## 4. Personnages et créatures — fin des « mannequins »
+
+Exigence : un personnage se reconnaît **à sa silhouette seule** (test : remplir en noir, doit rester identifiable).
+- **Squelette** : crâne avec orbites, pommettes et mâchoire séparée ; colonne vertébrale segmentée ; cage thoracique
+  (côtes courbes, sternum) ; bassin ; clavicules et omoplates ; os longs avec épiphyses (renflements articulaires) ;
+  mains et pieds lisibles ; os ivoire patiné (`#d8d0bc` → ombres brun-gris), fissures, restes d'armure / tissu.
+  Interdit : membres en traits uniformes, articulations absentes, « assemblage de bâtons ».
+- **Héros** : proportions héroïques (≈ 7 têtes), visage ou heaume lisible, matériaux distincts (cuir, bronze, tissu),
+  arme à l'échelle réelle, équipement porté visible (casque, armure, bouclier changent l'apparence).
+- **Ennemis** : chaque type a une silhouette propre (gabarit, posture, arme, accessoire) — pas une recoloration.
+- **Boss** : 2 à 2,5 × la taille du héros, élément de signature (couronne, ronces, trident…), phases visibles.
+- Lisibilité de jeu : l'attaque en préparation se lit sur la **pose** avant le halo de télégraphe.
+
+## 5. Décors
+
+- Catacombes : colonnes, arches gothiques, niches à ossements, tombeaux, dalles usées, toiles, torches murales.
+- Matériaux : pierre (anthracite, joints sombres, usure sur les arêtes), bronze terni, bois noirci, tissus déchirés.
+- Composition : le couloir de combat reste dégagé et contrasté ; le décor encadre, ne concurrence pas.
+
+## 6. Interface
+
+- Typographie : **Cinzel** (titres, capitales espacées), **Spectral** (texte). Pas d'autres familles.
+- Cadres : anthracite + liseré or patiné fin ; coins ornés discrets ; ombres portées douces.
+- Hiérarchie : 1 action principale par écran, visible en 1 seconde ; chiffres importants en or clair.
+- Lisibilité : contraste texte ≥ 4,5:1 ; cible tactile ≥ 44 px ; zone sûre mobile respectée ; rien ne masque le héros
+  ni les télégraphes pendant un combat (défauts U1, U2).
+- Animations d'UI : 120–260 ms, courbes `--ease-out-expo` / `--ease-out-back` ; jamais d'animation bloquante.
+
+## 7. Animation et VFX (détail : skill `perfect-animation`)
+
+- 12 principes : anticipation, follow-through, arcs, timing, exagération maîtrisée, poids.
+- Coups : anticipation lisible (≥ 0,25 s pour un coup normal), impact (hit-stop 40–80 ms, flash, recul), retour.
+- VFX à la couleur de la source (élément, rareté, télégraphe) ; durée de vie courte ; pas de bruit visuel permanent.
+
+## 8. Contrôle
+
+Toute modification visuelle : captures `npm run visual:capture` (1600×900 + mobile), séquences
+`npm run visual:anim`, revue `art-director` puis `critic`. Une critique cite des captures précises et ce document.
+Références autorisées : genres et techniques ; **interdit** : reproduire personnages, logos ou décors d'un jeu existant.

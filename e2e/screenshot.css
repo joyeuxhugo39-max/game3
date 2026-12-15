@@ -1,0 +1,6 @@
+/* Appliqué uniquement aux captures de régression : masque les éléments
+   éphémères pilotés par des minuteries temps réel (annonces, notifications). */
+.toasts,
+.banner {
+  visibility: hidden !important;
+}

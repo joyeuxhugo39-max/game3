@@ -229,6 +229,9 @@ function boot(): void {
 }
 
 chest.phase = 'empty';
+// Tests visuels (?manual, dev uniquement) : pas de boucle temps réel, le temps
+// avance via __test.renderer.advance() — captures image par image déterministes.
+if (import.meta.env.DEV && params.has('manual')) renderer.manual = true;
 renderer.start();
 void materialsReady.finally(boot);
 

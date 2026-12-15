@@ -1,0 +1,140 @@
+# LOOT RUSH — état du projet
+
+> Mis à jour à chaque fin d'étape. La section **Journal des décisions** fait foi en cas de contradiction.
+> Dernière mise à jour : 15/12/2026 — mise en place du studio (mission « environnement de développement »).
+
+## 1. Où en est-on ?
+
+| Phase (MASTER DEVELOPMENT PROMPT) | État |
+|---|---|
+| 0. Studio : agents, skills, hooks, contrôle visuel, mémoire | **validé** (rapport §7) |
+| 1. Audit complet + plan | **fait** (ce document, §2 à §4) |
+| 2. Scène de référence parfaite (héros, 2 ennemis, 1er donjon, lumière, UI, animations) | à faire — prochaine étape |
+| 3. Polissage dans l'ordre : héros → animations héros → 1er ennemi → ses animations → environnement → lumière → FX de combat → UI → FX de loot → cohérence | à faire |
+| 4. Gameplay (5 zones, ≥ 15 types d'ennemis, équilibrage) | à faire |
+| 5. Multijoueur compétitif (profils, comparateur, duels 1v1, classement, saisons) | à faire |
+| 6. Validation finale (release-check) | à faire |
+
+Répartition d'effort visée : 35 % art · 25 % animations/VFX · 15 % gameplay/loot · 10 % UI · 10 % multijoueur · 5 % optimisation.
+
+## 2. Audit du jeu existant (commit 5942d97)
+
+**Ce qui fonctionne (testé)**
+- Boucle coffre : 6 coffres, ouverture en 10 temps, révélation par rareté (6 raretés), sac, équipement, puissance.
+- Loot : `LootEngine` (bases, affixes, 50 uniques, 12 catégories), taux normalisés en arithmétique entière,
+  Protection du Destin (Rare après 40 coffres éligibles sans Rare+, jamais Légendaire/Mythique) — tests 100 000 tirages.
+- Forge (amélioration, recyclage, purification), progression (niveau 60, ilvl 75), codex, exploits, sauvegarde
+  versionnée avec somme de contrôle (localStorage).
+- Combat : `CombatSim` déterministe (sfc32, pas 1/30 s), 3 couloirs, télégraphes, élites (4 modificateurs),
+  4 actes × 5 étages, 4 boss à phases ; arène rendue, HUD de combat, carte d'expédition.
+- Audio 100 % procédural (aucun fichier téléchargé).
+- 58 tests Vitest ; 8 parcours Playwright ; 12 scènes de régression visuelle.
+
+**Défauts connus (à traiter dans l'ordre des phases — ne pas corriger hors phase)**
+
+| # | Défaut | Phase | Source |
+|---|---|---|---|
+| A1 | Squelettes « en bâtons » : pas de crâne détaillé, cage thoracique, vertèbres, bassin, articulations | 2 | captures donjon |
+| A2 | Héros = grande silhouette sombre encapuchonnée, peu lisible ; arme petite | 2-3 | captures donjon |
+| A3 | 16 ennemis partagent 5 silhouettes (`skeleton`, `archer`, `brute`, `caster`, `shade`) : l'acte change surtout la teinte | 3-4 | `combat/content.ts` |
+| A4 | Arène : sol et murs génériques ; pas encore de crypte gothique (colonnes, arches, tombeaux) | 3 | captures |
+| U1 | Carte de conseil du tutoriel masque le héros (la placer à droite) | 3 (UI) | captures |
+| U2 | Pastille « PAREZ » au milieu du couloir central | 3 (UI) | captures |
+| U3 | Contraste insuffisant : `.xp-txt` et `.faint` 3,48:1, `.cur-float` 2,63:1 (min 4,5:1) | 3 (UI) | `npm run ui:audit` |
+| U4 | Texte trop petit : libellés et touches du HUD de combat 9 px ; HUD et objectifs 10-11 px | 3 (UI) | `npm run ui:audit` (dungeon-combat) |
+| U5 | Cibles : lien « Probabilités » 64×19 px (< 24) ; bouton « Réclamer » recouvre la croix de fermeture (panneau forge) | 3 (UI) | `npm run ui:audit` (panel-forge) |
+| G1 | 4 actes aux noms différents des 5 zones demandées | 4 | voir D2 |
+| G2 | 16 types d'ennemis + 4 boss, mais silhouettes insuffisamment distinctes (cf. A3) ; cible ≥ 15 types **visuellement** distincts | 4 | spec |
+| M1 | Restes du mode coopératif : onglet « Co-op » (`ui/UI.ts`), déblocage et exploits (`game/ProgressionSystem.ts`), `ItemSource 'coop'`, `stats.coopRuns`, relève en coopération (`combat/CombatSim.ts`), lien d'invitation `#room=` qui ouvre le panneau coop (`main.ts`), méta-description de `index.html` | 5 | D1 |
+| P1 | Performance sur GPU réel **non mesurée** : la session n'a qu'un GPU logiciel (image complète ~130 ms, référence `npm run perf --label studio`). À mesurer sur la machine du propriétaire avant publication | 6 | `npm run perf` |
+| T2 | Test unitaire instable : 1 échec isolé (1/58) le 15/12 à 12:57, **non reproduit** en 115 exécutions (15 complètes, 60 `game`+`combat`, 40 `loot`+`rarity`) ; nom perdu (sortie tronquée). Piste : tests sur `newProfile()` dont les objets de départ ont une graine aléatoire (`secureSeed`). Au prochain échec : relever le nom (la porte pré-commit l'affiche), rendre le test déterministe | 2 | vitest |
+| T1 | `npm audit` signale des avis sur des dépendances de dev ; ne pas forcer de mise à jour majeure (à revoir en phase 6) | 6 | audit |
+
+## 3. Plan détaillé de la prochaine phase (Phase 2 — scène de référence)
+
+Objectif : **une** scène de combat (Catacombes, 1er étage) au niveau de qualité final, qui servira d'étalon.
+1. Héros : silhouette lisible, matériaux (cuir, métal bronze, tissu), arme à l'échelle, contour de lecture.
+2. Squelette guerrier : anatomie complète (cf. ART_DIRECTION §4), os avec volume et ombrage, patine.
+3. Second ennemi : archer squelette **ou** nécromancien, silhouette différente du premier.
+4. Décor : crypte gothique — colonnes, arches, tombeaux, dalles usées, brume au sol, torches.
+5. Lumière : torches chaudes + clair de lune froid, ombres de contact, halo des télégraphes.
+6. Animations principales : attente, marche latérale, attaque, parade, esquive, touché, mort (héros + 2 ennemis).
+7. UI de combat retouchée (U1, U2).
+Critères de sortie : captures 1600×900 et mobile validées par `art-director` et `critic`, séquences d'animation
+inspectées image par image, 60 i/s tenus (skill `performance`), tests verts, références visuelles mises à jour.
+
+## 4. Matrice des capacités de l'environnement (audit vérifié)
+
+| Capacité | Statut | Vérification |
+|---|---|---|
+| Claude Code 2.1.347, outils Agent / Skill / hooks | **installé** | listés et utilisés dans la session |
+| Sous-agents de projet `.claude/agents/*.md` | **configuré et testé** | voir §7 |
+| Skills de projet `.claude/skills/*/SKILL.md` | **configuré et testé** | voir §7 |
+| Hooks de projet `.claude/settings.json` | **installé et testé** | déclenchés en direct (journal d'audit) |
+| Playwright 1.63.0 + Chromium (pré-installés, `@playwright/test` épinglé 1.63.0) | **installé et testé** | 8 smoke + 12 visuels verts |
+| WebGL dans Chromium sans GPU (SwiftShader) | **fonctionne** (lent) | scènes WebGL capturées |
+| ffmpeg, ImageMagick, Python PIL + numpy | **installé** | séquences MP4/GIF, analyse des diffs |
+| Serveurs MCP (artifacts, Docs, Drive, remote) | présents, **aucun spécifique au jeu** | — |
+| Réseau : registres npm/PyPI/GitHub autorisés ; Cloudflare (API, workers.dev) **non autorisé** | limite | proxy de session |
+| Déploiement Cloudflare Worker + D1 | **intervention manuelle requise** (compte, `wrangler login`, secrets) | phase 5 |
+| Publication GitHub Pages | **intervention manuelle requise** (activer Pages sur le dépôt) | phase 6 |
+| Téléchargement d'assets tiers (ex. Kenney) | **refusé** ; audio et art restent procéduraux | session précédente |
+
+## 5. Studio — état de validation
+
+Voir le rapport final de la mission (fin de ce document, §7) : chaque élément est marqué *installé*,
+*configuré et testé* ou *nécessite une intervention manuelle*.
+
+## 6. Journal des décisions
+
+| Id | Date | Décision | Raison / source |
+|---|---|---|---|
+| D1 | 15/12/2026 | **Aucun mode coopératif.** Le multijoueur est uniquement compétitif (profils, comparateur, duels 1v1 amicaux/classés, classement mondial, saisons). Exclus : donjons coop, loot/inventaires partagés, échanges, guildes, raids, monde ouvert. Le code coop résiduel (M1) sera retiré en phase 5. | MASTER PROMPT §multijoueur ; remplace la section 18 de la spec initiale |
+| D2 | 15/12/2026 | Cible : **5 zones** — Catacombes oubliées, Forêt maudite, Mines abandonnées, Citadelle infernale, Sanctuaire antique. Proposition de migration (à confirmer par `game-designer` en phase 4) : acte 1 « Crypte des Oubliés » → Catacombes oubliées ; acte 2 « Forêt Cendrée » → Forêt maudite ; nouvelle zone 3 Mines abandonnées ; actes 3-4 (Citadelle Engloutie, Abîme du Néant) refondus en Citadelle infernale et Sanctuaire antique, boss réattribués. Sauvegardes : `profile.act` migré par table de correspondance. | MASTER PROMPT §zones |
+| D3 | 15/12/2026 | Réseau : WebRTC DataChannels pour le duel, Cloudflare Worker pour la signalisation et l'API, Cloudflare D1 pour profils/classement. Le serveur **rejoue** le duel avec `CombatSim` (déterministe) à partir des entrées horodatées des deux joueurs avant d'attribuer victoire et MMR ; le client n'envoie jamais de résultat. | MASTER PROMPT §sécurité |
+| D4 | 15/12/2026 | (complétée par D9) Régression visuelle **à 0 pixel** : graine aléatoire fixe, horloge Playwright simulée, animations DOM avancées au même pas que le temps de jeu. Toute différence est un vrai changement. | mesures : bruit ≤ 2 900 px sans horloge simulée, 0 après |
+| D5 | antérieure | Pas de moteur de jeu : Canvas 2D + compositeur WebGL2 maison, coordonnées virtuelles (zone sûre 1000×900). | conservé |
+| D6 | antérieure | Taux : poids cibles normalisés (100,01 % → 100 %) en arithmétique entière, **affichés** au joueur ; 0,5 % reste 0,5 % (aucune garantie après N coffres hormis la Protection du Destin plafonnée au Rare). | spec loot |
+| D7 | antérieure | Audio 100 % procédural. Assets tiers uniquement sous licence vérifiée et créditée en jeu : icônes game-icons.net (CC BY 3.0), textures ambientCG (CC0), polices Cinzel/Spectral (OFL). Aucun nouvel asset sans licence consignée ici. | crédits `ui/panels.ts` |
+| D9 | 15/12/2026 | Complément de D4 : Chromium lancé avec `--disable-partial-raster` et comparaison **exacte** (`threshold: 0`, `maxDiffPixels: 0`). Sans cette option, une page figée alterne entre 2-3 rendus (anticrénelage des bords pivotés/courbes, 4 à 184 px, jusqu'à 21 niveaux) ; avec, 10 captures identiques sur 10 dans chaque scène testée. Le seuil par défaut de Playwright (0,1) est proscrit : il laissait passer un écart de ~80/255 (contre-test raté). | `npm run visual:stability` ; contre-tests TESTING_GUIDE §3 |
+| D8 | 15/12/2026 | Noms de modules demandés (CombatSystem, EnemySystem, PvPManager…) : correspondance documentée dans TECHNICAL_ARCHITECTURE §3 ; les nouveaux modules prennent les noms demandés ; pas de renommage massif de l'existant. | éviter un remaniement risqué |
+
+## 7. Rapport de la mission « studio » (validation du 15/12/2026)
+
+Légende : **installé** = présent et utilisé ; **configuré et testé** = mis en place ici et vérifié par une exécution
+réelle (preuve citée) ; **intervention manuelle** = impossible depuis la session, action humaine décrite.
+
+### Installé (vérifié présent et utilisé)
+- Claude Code (CLI, outils Agent / Skill / hooks), Playwright 1.63.0 + Chromium pré-installé (SwiftShader),
+  ffmpeg, Python PIL, Vitest 3 (+ vite-node transitif). Aucune dépendance ajoutée, aucun outil téléchargé.
+
+### Configuré et testé
+| Élément | Preuve |
+|---|---|
+| Mémoire : `CLAUDE.md` + 5 documents (`docs/`) | relus ; décisions centralisées §6 (D1-D9), contradictions corrigées dans la même modification |
+| 7 sous-agents (`.claude/agents/`) | chacun chargé dans une session neuve (`claude -p --agent <nom>`) : rôle, zone et interdit restitués correctement ; `critic` sans Edit/Write (il garde Bash pour tests et captures : sa lecture seule repose sur ses consignes) |
+| 6 skills (`.claude/skills/`) | listées par une session neuve ; `loot-balance` invoquée par l'outil Skill, contenu restitué exactement |
+| Hook protection des fichiers | 15 cas en tube ; en direct : écriture de `.env.hooktest` refusée |
+| Hook vérification TS après édition | en direct : erreur de type renvoyée (fichier de test supprimé ensuite) ; 4 éditions OK journalisées |
+| Hook garde Bash + porte pré-commit | 27 cas en tube ; commit propre accepté ; clé factice, identifiant de modèle, erreur de type, test rouge → refus ; en direct : `git commit --dry-run` contrôlé |
+| Hook fin de tour | en tube : blocage sur test rouge, garde `stop_hook_active` ; en direct (session du projet) : « OK tsc + vitest » |
+| Régression visuelle (12 scènes, comparaison exacte) | 2 passes propres consécutives 12/12 ; contre-tests détectés : teinte du squelette 28 445 px, `--gold-hi` 894 px, `--gold-hi` à 1 niveau près 408 px ; sonde de stabilité 1 variante / 10 (TESTING_GUIDE §3) |
+| Parcours d'interaction (8) | 8/8 (2,5 min), relancés après le changement d'options Chromium |
+| Outils : capture, anim, ui-audit, perf, stability, loot:report | chacun exécuté au moins une fois ; ui-audit a trouvé U3-U5 ; loot:report « conforme » (pitié : série max 39, 276 promotions) ; perf : référence `studio` enregistrée (voir P1) ; stability : 1 variante sur 4 scènes |
+| Build de production + contrôles de la skill release-check | `npm run build` OK (JS 641 kB, 252 kB gzip) ; `__test` absent des fichiers exécutés ; aucun secret ; chemins relatifs |
+
+### Intervention manuelle requise
+- **Nouvelle session** : agents et skills de projet sont chargés au démarrage d'une session ; dans la session qui les
+  a créés, les outils Agent/Skill ne les listent pas (vérifié). Ils sont disponibles dès la session suivante.
+- **Confirmations « ask »** des hooks (git destructeur, `.claude/settings.json`) : par conception, un humain répond.
+- **Cloudflare** (Worker de signalisation + D1, phase 5) : compte, `wrangler login`, `wrangler secret put` sur la
+  machine du propriétaire — l'API Cloudflare n'est pas joignable depuis la session.
+- **GitHub Pages** : activer Pages (Settings › Pages › GitHub Actions ou branche) sur le dépôt.
+- **Assets tiers** : le téléchargement depuis des sites non autorisés par le proxy est refusé ; tout ajout passe par
+  une licence consignée (D7).
+
+### Limites connues de l'outillage
+- `perf` mesure un Chromium à WebGL logiciel : comparaisons avant/après seulement.
+- Références visuelles propres à la plateforme (`e2e/__screenshots__/linux/`) : un autre système d'exploitation doit
+  générer les siennes.
+- Les hooks n'exécutent pas Playwright (trop lent) : niveaux 3-4 du TESTING_GUIDE restent à lancer explicitement.

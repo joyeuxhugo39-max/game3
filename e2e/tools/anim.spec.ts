@@ -1,0 +1,79 @@
+/**
+ * Outil (pas un test) : décompose une animation image par image.
+ * Produit dans artifacts/anim/<nom>/ :
+ *   - frame_000.png … (une image tous les 1/fps s de temps de jeu),
+ *   - sheet.png : planche contact annotée (temps de chaque image),
+ *   - anim.mp4 et anim.gif si ffmpeg est installé.
+ *
+ * Lancer via `npm run visual:anim -- --scene chest --rarity legendary --fps 15 --duration 5`.
+ * Scènes : chest (ouverture d'un coffre), idle (coffre au repos), combat, boss.
+ * Le temps du jeu et les animations DOM avancent ensemble (advanceSynced).
+ */
+import { test } from '@playwright/test';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { advance, advanceSynced, applyPreset, bootGame, enterDungeon, jumpToBoss, R, RarityName, startFirstFight } from '../harness';
+
+const scene = process.env.LR_SCENE ?? 'chest';
+const rarity = (process.env.LR_RARITY ?? 'legendary') as RarityName;
+const fps = Number(process.env.LR_FPS ?? 15);
+const duration = Number(process.env.LR_DURATION ?? 5);
+const name = process.env.LR_NAME || (scene === 'chest' ? `chest-${rarity}` : scene);
+const outDir = join('artifacts', 'anim', name);
+const [w, h] = (process.env.LR_SIZE ?? '1280x720').split('x').map(Number);
+
+test.use({ viewport: { width: w, height: h } });
+test.setTimeout(600_000);
+
+test(`animation ${name}`, async ({ page, browser }) => {
+  rmSync(outDir, { recursive: true, force: true });
+  mkdirSync(outDir, { recursive: true });
+  const { errors } = await bootGame(page);
+  // Mise en place de la scène (avant la première image)
+  if (scene === 'chest') {
+    if (!(rarity in R)) throw new Error(`rareté inconnue : ${rarity}`);
+    await page.evaluate((r) => (window as any).__test.openChest(r), R[rarity]);
+  } else if (scene === 'combat' || scene === 'boss') {
+    await applyPreset(page, scene === 'boss' ? 'veteran' : 'midgame');
+    await enterDungeon(page, Number(process.env.LR_ACT ?? 1));
+    if (scene === 'boss') await jumpToBoss(page);
+    else await startFirstFight(page);
+    await advance(page, 0.5);
+  }
+  const frames: { file: string; t: number }[] = [];
+  const dt = 1 / fps;
+  const n = Math.max(1, Math.round(duration * fps));
+  for (let i = 0; i < n; i++) {
+    const file = join(outDir, `frame_${String(i).padStart(3, '0')}.png`);
+    await page.screenshot({ path: file });
+    frames.push({ file, t: i * dt });
+    await advanceSynced(page, dt);
+  }
+  // Planche contact (composée dans le navigateur : aucune dépendance image)
+  const cols = 6;
+  const thumbW = 300;
+  const thumbH = Math.round((thumbW * h) / w);
+  const cells = frames
+    .map((f) => `<figure><img src="data:image/png;base64,${readFileSync(f.file).toString('base64')}"><figcaption>${f.t.toFixed(2)} s</figcaption></figure>`)
+    .join('');
+  const sheet = await browser.newPage({ viewport: { width: cols * (thumbW + 6) + 6, height: 200 } });
+  await sheet.setContent(
+    `<style>body{margin:0;background:#0b0a0d;font:12px monospace;color:#d6a44c}
+      main{display:grid;grid-template-columns:repeat(${cols},${thumbW}px);gap:6px;padding:6px}
+      figure{margin:0;position:relative}img{width:${thumbW}px;height:${thumbH}px;display:block}
+      figcaption{position:absolute;left:4px;top:3px;background:#000a;padding:1px 4px}
+      h1{font-size:13px;margin:6px;color:#f6dc98}</style>
+      <h1>${name} — ${fps} img/s de temps de jeu — ${frames.length} images</h1><main>${cells}</main>`,
+  );
+  await sheet.screenshot({ path: join(outDir, 'sheet.png'), fullPage: true });
+  await sheet.close();
+  // Vidéo / GIF si ffmpeg est disponible
+  const ff = spawnSync('ffmpeg', ['-version']);
+  if (ff.status === 0) {
+    spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(fps), '-i', join(outDir, 'frame_%03d.png'), '-pix_fmt', 'yuv420p', '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2', join(outDir, 'anim.mp4')]);
+    spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(fps), '-i', join(outDir, 'frame_%03d.png'), '-vf', 'scale=640:-1:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse', join(outDir, 'anim.gif')]);
+  }
+  if (errors.length) console.warn(errors.join('\n'));
+  console.log(`→ ${outDir}/sheet.png (${frames.length} images)`);
+});

@@ -1,0 +1,251 @@
+/**
+ * Banc d'essai partagé par les tests Playwright et les outils visuels.
+ *
+ * Déterminisme (deux exécutions → la même image) :
+ *  1. Math.random et crypto.getRandomValues sont remplacés par un générateur à
+ *     graine (script injecté avant le chargement) ;
+ *  2. le temps du jeu n'avance que par `advance()` (URL `?manual`) ;
+ *  3. les minuteries de la page (setTimeout, rAF, performance.now) passent par
+ *     l'horloge simulée de Playwright, avancée en même temps que le jeu — sans
+ *     cela, les effets DOM et sonores consomment l'aléa à des instants variables
+ *     et décalent les particules.
+ */
+import { expect, type Page } from '@playwright/test';
+
+export const DEFAULT_SEED = 1337;
+
+/** Raretés (indices de l'enum Rarity). */
+export const R = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4, mythic: 5 } as const;
+export type RarityName = keyof typeof R;
+
+export type Preset = 'fresh' | 'midgame' | 'veteran';
+
+export interface Booted {
+  errors: string[];
+}
+
+/** Script injecté avant le chargement de la page : aléa à graine. */
+function seedRandom(seed: number): void {
+  let s = seed >>> 0;
+  const next = () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  Math.random = next;
+  const fill = <T extends ArrayBufferView | null>(arr: T): T => {
+    if (arr) {
+      const bytes = new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength);
+      for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(next() * 256);
+    }
+    return arr;
+  };
+  Object.defineProperty(crypto, 'getRandomValues', { value: fill, configurable: true });
+}
+
+/** Pages lancées en temps réel (mesures de performance) : pas d'horloge simulée. */
+const realTimePages = new WeakSet<Page>();
+
+/**
+ * Lance le jeu sur une sauvegarde vierge et attend la fin de l'écran titre.
+ * Ensuite, l'horloge de la page est en pause : utiliser `advance()`.
+ * `realTime: true` (outil de performance uniquement) : pas d'horloge simulée, pour que
+ * `performance.now()` mesure le vrai temps ; les images ne sont alors plus reproductibles.
+ */
+export async function bootGame(page: Page, opts: { seed?: number; preset?: Preset; realTime?: boolean } = {}): Promise<Booted> {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(`console: ${m.text()}`);
+  });
+  if (opts.realTime) realTimePages.add(page);
+  else await page.clock.install();
+  await page.addInitScript(seedRandom, opts.seed ?? DEFAULT_SEED);
+  await page.goto('/?autostart&manual');
+  await page.waitForFunction(() => !!(window as any).__test && !document.querySelector('.boot'), null, { timeout: 45_000 });
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  if (!opts.realTime) {
+    const now = await page.evaluate(() => Date.now());
+    await page.clock.pauseAt(now + 1000);
+  }
+  await advance(page, 2.5);
+  if (opts.preset && opts.preset !== 'fresh') await applyPreset(page, opts.preset);
+  return { errors };
+}
+
+/**
+ * Avance le temps du jeu (pas fixe de 1/60 s), les minuteries de la page (horloge
+ * Playwright) ET les animations DOM (WAAPI/CSS) du même délai.
+ *
+ * Les animations DOM suivent normalement l'horloge réelle du document : un `await
+ * el.animate(...).finished` dans le jeu reprendrait à un instant variable du temps
+ * de jeu (image non reproductible). Ici, chaque animation est mise en pause à sa
+ * première apparition puis avancée à la main : tout le rendu dépend uniquement du
+ * temps de jeu simulé.
+ */
+export async function advance(page: Page, seconds: number): Promise<void> {
+  const step = 0.1;
+  for (let left = seconds; left > 1e-6; left -= step) {
+    const d = Math.min(step, left);
+    await page.evaluate((s) => {
+      (window as any).__test.renderer.advance(s);
+      const dt = s * 1000;
+      for (const a of document.getAnimations()) {
+        const any = a as Animation & { __lr?: boolean };
+        if (!any.__lr) {
+          any.__lr = true;
+          a.pause();
+          a.currentTime = 0;
+          continue;
+        }
+        if (a.playState === 'finished') continue;
+        const t = Number(a.currentTime ?? 0) + dt;
+        const end = Number(a.effect?.getComputedTiming().endTime ?? Infinity);
+        if (Number.isFinite(end) && t >= end) a.finish();
+        else a.currentTime = t;
+      }
+    }, d);
+    if (!realTimePages.has(page)) await page.clock.runFor(Math.round(d * 1000));
+  }
+}
+
+/** Avance par pas de 0,1 s jusqu'à ce que `pred` soit vrai (ou échec au bout de `maxSeconds`). */
+export async function advanceUntil(page: Page, pred: () => boolean, maxSeconds = 20, what = 'condition'): Promise<void> {
+  for (let t = 0; t <= maxSeconds; t += 0.1) {
+    if (await page.evaluate(pred)) return;
+    await advance(page, 0.1);
+  }
+  throw new Error(`advanceUntil : ${what} non atteint en ${maxSeconds} s de temps de jeu`);
+}
+
+/** Alias historique : `advance` synchronise désormais toujours les animations DOM. */
+export const advanceSynced = advance;
+
+/**
+ * Profils types :
+ *  - midgame : 30 coffres ouverts, niveau ~24, équipement du meilleur butin ;
+ *  - veteran : midgame + les 4 actes débloqués.
+ * Les conseils de tutoriel du donjon sont marqués comme vus (images stables).
+ */
+export async function applyPreset(page: Page, preset: Preset): Promise<void> {
+  await page.evaluate((preset) => {
+    const t = (window as any).__test;
+    const g = t.game;
+    const seq = [0, 0, 1, 0, 2, 0, 1, 0, 3, 0, 1, 2, 0, 0, 4, 1, 0, 2, 0, 1, 3, 0, 0, 1, 2, 0, 5, 0, 1, 0];
+    for (const r of seq) g.open('ordinary', r);
+    g.grant({ gold: 25000, iron: 400, essence: 120, ember: 30, voidshard: 6 }, 60000, []);
+    const best: Record<string, any> = {};
+    for (const it of g.profile.inventory) if (!best[it.category] || it.rarity > best[it.category].rarity) best[it.category] = it;
+    for (const it of Object.values(best)) if (it.reqLevel <= g.profile.level) g.equip(it.id);
+    g.markAllSeen();
+    for (const id of ['move', 'parry', 'dodge', 'all', 'punish', 'channel', 'skill', 'potion']) g.markTip(id);
+    if (preset === 'veteran') g.profile.act = 4;
+    g.touch();
+  }, preset);
+  await advance(page, 0.5);
+}
+
+/** Ouvre un coffre en forçant la rareté (dev) et attend la révélation complète. */
+export async function openChestAndSettle(page: Page, rarity: number, extra = 1.2): Promise<void> {
+  await page.evaluate((r) => (window as any).__test.openChest(r), rarity);
+  await advanceUntil(page, () => (window as any).__test.chest.phase === 'revealed', 30, 'révélation du coffre');
+  await advance(page, extra);
+  await expect(page.locator('.reveal-box')).not.toBeEmpty();
+}
+
+export async function openPanel(page: Page, id: string): Promise<void> {
+  await page.evaluate((id) => (window as any).__test.ui.openPanel(id), id);
+  await expect(page.locator('.modal')).toBeVisible();
+  await advance(page, 0.3);
+}
+
+export async function closePanel(page: Page): Promise<void> {
+  await page.evaluate(() => (window as any).__test.ui.closePanel());
+}
+
+/** Entre dans le donjon de l'acte donné et attend la carte. */
+export async function enterDungeon(page: Page, act = 1): Promise<void> {
+  await page.evaluate((act) => {
+    void (window as any).__test.dungeon.enter(act);
+  }, act);
+  await expect(page.locator('.dg-map')).toBeVisible({ timeout: 15_000 });
+  await advance(page, 0.5);
+}
+
+/** Choisit le premier nœud accessible et attend le combat. */
+export async function startFirstFight(page: Page): Promise<void> {
+  await page.locator('.dg-node.can').first().click();
+  await advanceUntil(page, () => (window as any).__test.dungeon.phase === 'combat', 10, 'début du combat');
+}
+
+/** Saute directement au gardien (outil de test : ignore les étages intermédiaires). */
+export async function jumpToBoss(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const d = (window as any).__test.dungeon;
+    const run = d.run;
+    const boss = run.map.nodes.find((n: any) => n.kind === 'boss');
+    const prev = run.map.nodes.find((n: any) => n.next.includes(boss.id));
+    d.sim = null;
+    d.phase = 'map';
+    run.at = prev.id;
+    run.cleared.push(prev.id);
+    d.enterNode(boss.id);
+  });
+  // introduction cinématique du gardien (≈ 3,8 s, minuteries de la page)
+  await advanceUntil(page, () => (window as any).__test.dungeon.phase === 'combat', 15, 'fin de l’introduction du gardien');
+}
+
+/** Avance le combat jusqu'à ce qu'un ennemi prépare une attaque (télégraphe visible). */
+export async function advanceUntilTelegraph(page: Page, maxSeconds = 12): Promise<boolean> {
+  try {
+    await advanceUntil(page, () => {
+      const v = (window as any).__test.dungeon.arena.view;
+      return !!v && v.enemies.some((e: any) => e.cast && !e.cast.channel && e.cast.t / e.cast.dur > 0.45);
+    }, maxSeconds, 'télégraphe');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Scènes nommées : état de départ = jeu démarré (bootGame). */
+export const SCENES: Record<string, (page: Page) => Promise<void>> = {
+  hall: async (page) => {
+    await applyPreset(page, 'midgame');
+    await advance(page, 1.5);
+  },
+  'hall-fresh': async (page) => {
+    await advance(page, 1.5);
+  },
+  'reveal-common': async (page) => openChestAndSettle(page, R.common),
+  'reveal-uncommon': async (page) => openChestAndSettle(page, R.uncommon),
+  'reveal-rare': async (page) => openChestAndSettle(page, R.rare),
+  'reveal-epic': async (page) => openChestAndSettle(page, R.epic),
+  'reveal-legendary': async (page) => openChestAndSettle(page, R.legendary),
+  'reveal-mythic': async (page) => openChestAndSettle(page, R.mythic),
+  'panel-inventory': async (page) => (await applyPreset(page, 'midgame'), openPanel(page, 'inventory')),
+  'panel-character': async (page) => (await applyPreset(page, 'midgame'), openPanel(page, 'character')),
+  'panel-forge': async (page) => (await applyPreset(page, 'midgame'), openPanel(page, 'forge')),
+  'panel-codex': async (page) => (await applyPreset(page, 'midgame'), openPanel(page, 'codex')),
+  'panel-rates': async (page) => (await applyPreset(page, 'midgame'), openPanel(page, 'rates')),
+  'panel-dungeon': async (page) => (await applyPreset(page, 'midgame'), openPanel(page, 'dungeon')),
+  'dungeon-map': async (page) => {
+    await applyPreset(page, 'midgame');
+    await enterDungeon(page, 1);
+  },
+  'dungeon-combat': async (page) => {
+    await applyPreset(page, 'midgame');
+    await enterDungeon(page, 1);
+    await startFirstFight(page);
+    await advance(page, 1.0);
+    await advanceUntilTelegraph(page);
+  },
+  'dungeon-boss': async (page) => {
+    await applyPreset(page, 'veteran');
+    await enterDungeon(page, 1);
+    await jumpToBoss(page);
+    await advance(page, 2.0);
+    await advanceUntilTelegraph(page);
+  },
+};

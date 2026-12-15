@@ -1,0 +1,106 @@
+# LOOT RUSH — Architecture technique
+
+> Propriétaires : `gameplay-dev` (client), `network-engineer` (réseau, Worker, D1). Décisions : `PROJECT_STATUS.md` §6.
+
+## 1. Pile et dépendances
+
+| Élément | Version | Rôle | Justification |
+|---|---|---|---|
+| TypeScript (strict, noUnusedLocals/Parameters) | ^5.9 | langage | sûreté de type |
+| Vite | ^6.4 | dev server, build (base relative `./` pour GitHub Pages) | standard, rapide |
+| Vitest | ^3.2 | tests unitaires (`tests/**/*.test.ts`, env node) | intégré à Vite |
+| @playwright/test | **1.63.0 épinglé** | tests E2E et contrôle visuel | correspond aux navigateurs pré-installés (`/opt/pw-browsers`) |
+| @types/node | ^22 | types des scripts | — |
+| vite-node (transitive, via Vitest) | — | exécute les scripts TS (`scripts/loot-report.ts`) | déjà installé par Vitest : **aucune dépendance ajoutée** |
+
+**Aucune dépendance d'exécution.** Toute nouvelle dépendance : justification ici (besoin, alternatives, taille,
+licence, maintenance) et accord explicite. Interdit : `npm audit fix --force`, outils non fiables.
+
+Assets : icônes game-icons.net (CC BY 3.0, crédités en jeu), textures ambientCG (CC0, `public/textures/`),
+polices Cinzel / Spectral (SIL OFL, `src/assets/fonts/`), audio 100 % procédural.
+
+## 2. Arborescence
+
+```
+src/
+  main.ts                 point d'entrée : boot, boucle, raccourcis, crochets de test (__test, dev uniquement)
+  config/gameConfig.ts    TOUTES les tables d'équilibrage (raretés, coffres, monnaies, actes, forge, inventaire)
+  core/                   rng (sfc32 + graines), math, easing, bus d'événements
+  loot/                   RaritySystem (normalisation entière), LootEngine, itemData (bases/affixes), uniques
+  game/                   Game (façade), state (profil + sérialisation), Save, Inventory, Equipment,
+                          Upgrade, Progression, Chest, stats
+  combat/                 CombatSim (simulation déterministe), DungeonRun (carte d'expédition), content (bestiaire)
+  render/                 Renderer (Canvas 2D + boucle), Compositor (WebGL2 : lumières, bloom, ondes, normal maps),
+                          HallScene, ChestRenderer/ChestAnimationController, ArenaRenderer, ActorArt,
+                          ParticleSystem, ItemIcons, sprites, shaders, Camera
+  modes/                  DungeonMode (machine à états du donjon), dungeonUI, adventurePanels
+  ui/                     UI (HUD, navigation, bannières), panels, ItemCard, dom, *.css
+  audio/AudioManager.ts   synthèse procédurale (Web Audio)
+  net/                    (vide) — futur client réseau compétitif
+tests/                    Vitest : rarity, loot (100 000 tirages), game, combat
+e2e/                      Playwright : harness, smoke, visual, tools/ (capture, anim), __screenshots__/
+scripts/visual.mjs        interface en ligne de commande des outils de capture
+worker/                   (prévu) Cloudflare Worker + D1 — phase 5
+.claude/                  studio : settings.json (hooks), hooks/, agents/, skills/
+docs/                     mémoire du projet
+```
+
+## 3. Correspondance avec les modules demandés (D8)
+
+| Module demandé | Implémentation actuelle / prévue |
+|---|---|
+| GameManager | `game/Game.ts` (façade) + `main.ts` (boucle) |
+| LootSystem / RaritySystem | `loot/LootEngine.ts`, `loot/RaritySystem.ts` |
+| InventorySystem / EquipmentSystem / UpgradeSystem | `game/InventorySystem.ts`, `game/EquipmentSystem.ts`, `game/UpgradeSystem.ts` |
+| ProgressionSystem / SaveSystem | `game/ProgressionSystem.ts`, `game/SaveSystem.ts` |
+| CombatSystem | `combat/CombatSim.ts` |
+| EnemySystem | `combat/content.ts` (définitions) + `render/ActorArt.ts` (apparence) |
+| CharacterSystem | `game/stats.ts` + `render/ActorArt.ts` (héros) |
+| DungeonSystem | `combat/DungeonRun.ts` + `modes/DungeonMode.ts` |
+| AnimationSystem / VFXSystem | `render/ChestAnimationController.ts`, `render/ParticleSystem.ts`, `render/Compositor.ts` |
+| AudioManager | `audio/AudioManager.ts` |
+| UIManager | `ui/UI.ts`, `ui/panels.ts` |
+| NetworkManager, MultiplayerManager, PvPManager, MatchmakingManager, LeaderboardManager, PlayerProfileManager | **à créer** dans `src/net/` (client) et `worker/` (serveur), phase 5 |
+
+## 4. Flux principaux
+
+- **Boucle** : `Renderer` (rAF, pas fixe 1/60 s) → `onUpdate(dt)` (main) → modes / scènes → Canvas 2D → `Compositor`
+  WebGL2 (éclairage, bloom). Mode test `?manual` : pas de boucle temps réel, le temps avance par `renderer.advance(s)`.
+- **Coffre** : `Game.open(chestId)` tire et applique immédiatement au profil (sauvegarde sûre même si l'onglet se ferme)
+  → animation en 10 temps → `commitOpen()` émet `opened` → révélation / UI.
+- **Combat** : `CombatSim.step()` à 1/30 s, entrées horodatées, aucune dépendance au rendu ; `ArenaRenderer` lit une vue.
+- **Sauvegarde** : enveloppe `{v, t, sum, data}` (version + somme de contrôle) dans localStorage
+  (`lootrush.save` + 2 copies de secours tournantes `.bak1/.bak2`) ; une principale endommagée est conservée
+  en `.corrupt` et la copie de secours restaurée ; refus d'une sauvegarde d'une version future.
+
+## 5. Réseau compétitif (cible phase 5 — D1, D3)
+
+```
+Client A ──WebRTC DataChannel (entrées de duel, 30 Hz)── Client B
+   │  HTTPS (fetch)                                   │
+   └──────────► Cloudflare Worker (API + signalisation) ◄──┘
+                   │ D1 : players, profiles, matches, ratings, seasons
+```
+- Signalisation (offre/réponse/ICE) via le Worker ; STUN public, TURN facultatif (coût — décision à prendre).
+- Identité : jeton de session émis par le Worker (signé côté serveur) ; **aucun secret dans le frontend**.
+- Résultat : chaque client envoie son journal d'entrées signé par le jeton ; le Worker rejoue `CombatSim`
+  (code partagé, graine fixée par le serveur) ; désaccord → match annulé ; seul le Worker écrit MMR et rangs.
+- Limitation de débit, validation de schéma de toutes les entrées, requêtes D1 paramétrées.
+- GitHub n'héberge que le client statique (Pages) ; aucune donnée de joueur dans le dépôt.
+- Déploiement : `wrangler` sur la machine du propriétaire (compte Cloudflare, secrets via `wrangler secret`) —
+  intervention manuelle, le réseau de la session n'atteint pas l'API Cloudflare.
+
+## 6. Performance (détail : skill `performance`)
+
+Budget : 60 i/s sur portable intégré, ≤ 16,6 ms par image dont ≤ 4 ms de logique ; particules plafonnées ;
+pas d'allocation par image dans les boucles chaudes ; textures ≤ 2048 px ; bundle initial surveillé (`vite build`).
+
+## 7. Outillage du studio
+
+- `.claude/settings.json` : hooks (voir TESTING_GUIDE §6). Scripts Node sans dépendance dans `.claude/hooks/`.
+- `.claude/agents/*.md` : 7 sous-agents ; `.claude/skills/*/SKILL.md` : 6 procédures.
+- `e2e/harness.ts` : démarrage déterministe, scènes nommées, avance du temps synchronisée (moteur + animations DOM).
+- `e2e/tools/` : capture, anim, perf, ui-audit, stability — lancés par `scripts/visual.mjs` (Node, sans dépendance).
+- `scripts/loot-report.ts` : rapport de taux (vite-node). Sorties de tous les outils : `artifacts/` (ignoré par git).
+- Les crochets `__test`, `?manual` et `?force=` ne sont actifs qu'en développement (`import.meta.env.DEV`) ;
+  `?autostart` est actif partout : il équivaut à cliquer « Commencer / Continuer » sur l'écran titre.
