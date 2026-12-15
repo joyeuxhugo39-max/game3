@@ -438,7 +438,7 @@ export class ChestAnimationController {
     const col2 = RARITIES[R].color2;
     const x = this.baseX;
     const y = this.mouthY;
-    const flash = [0.1, 0.16, 0.24, 0.42, 0.85, 1.0][R];
+    const flash = [0.08, 0.14, 0.22, 0.38, 0.7, 0.9][R];
     const trauma = [0.28, 0.34, 0.45, 0.6, 0.8, 1][R];
     const punch = [0.02, 0.028, 0.045, 0.075, 0.11, 0.15][R];
     const count = [26, 50, 90, 160, 280, 420][R];
@@ -451,7 +451,7 @@ export class ChestAnimationController {
     this.lift = 0;
     cam.punch(punch);
     cam.addTrauma(trauma);
-    r.flash(R === Rarity.Mythic ? '#ffd0dc' : R === Rarity.Legendary ? '#fff3d0' : '#ffffff', flash, R >= Rarity.Legendary ? 2.2 : 5);
+    r.flash(R === Rarity.Mythic ? '#ffd0dc' : R === Rarity.Legendary ? '#fff3d0' : '#ffffff', flash, R >= Rarity.Legendary ? 3.2 : 5.5);
     r.shockwave(x, y, 380 + R * 170, 0.45 + R * 0.25, 0.7 + R * 0.12, 30 + R * 8);
     if (R >= Rarity.Mythic) {
       r.after(0.15, () => r.shockwave(x, y, 1300, 1.2, 1.3, 70));
@@ -558,6 +558,7 @@ export class ChestAnimationController {
     this.envVoid += (this.envVoidTarget - this.envVoid) * Math.min(1, dtRaw * (this.envVoidTarget > this.envVoid ? 1.6 : 0.4));
     r.room.darkness = this.darkness;
     r.room.voidAmount = this.envVoid;
+    this.pose.dark = this.darkness * 0.82 + this.envVoid * 0.35;
     r.post.vignette += (0.85 + this.darkness * 0.4 - r.post.vignette) * Math.min(1, dtRaw * 3);
 
     // ressort de squash

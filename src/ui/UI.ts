@@ -1,0 +1,622 @@
+/**
+ * UI — interface DOM superposée à la scène : HUD, navigation (fonctionnalités
+ * révélées progressivement), barre d'ouverture, carte de révélation,
+ * bannières, notifications et panneaux modaux.
+ */
+import { audio } from '../audio/AudioManager';
+import { CHEST_ORDER, CHESTS, ChestId, CURRENCIES, CurrencyId, PITY, RARITIES, Rarity, xpToNext } from '../config/gameConfig';
+import { formatNumber } from '../core/math';
+import type { OpenResult } from '../game/ChestSystem';
+import { chestCost, chestUnlocked } from '../game/ChestSystem';
+import { compare } from '../game/EquipmentSystem';
+import { salvageYield, sellValue } from '../game/InventorySystem';
+import type { Game } from '../game/Game';
+import { activeObjectives, FEATURES } from '../game/ProgressionSystem';
+import type { FeatureId } from '../game/state';
+import type { Item } from '../loot/LootEngine';
+import { animate, clear, costRow, EASE, glyph, h, tweenNumber } from './dom';
+import { itemCard } from './ItemCard';
+
+export interface PanelDef {
+  id: string;
+  title: string;
+  wide?: boolean;
+  render: (body: HTMLElement, ui: UI) => void;
+  onClose?: () => void;
+}
+
+export interface UIHooks {
+  /** Demande d'ouverture (bouton, clavier, clic sur le coffre). */
+  onOpenRequest: () => void;
+  /** L'objet révélé a été traité (équipé, recyclé, gardé…). */
+  onRevealDone: (absorb: boolean) => void;
+  onChestChange: (id: ChestId) => void;
+  /** Position écran (CSS px) d'un élément de navigation, pour l'absorption. */
+}
+
+interface NavDef {
+  id: string;
+  feature: FeatureId;
+  label: string;
+  icon: string;
+  key?: string;
+}
+
+const NAV: NavDef[] = [
+  { id: 'inventory', feature: 'inventory', label: 'Sac', icon: 'swap-bag', key: 'i' },
+  { id: 'character', feature: 'character', label: 'Héros', icon: 'visored-helm', key: 'c' },
+  { id: 'forge', feature: 'forge', label: 'Forge', icon: 'anvil', key: 'f' },
+  { id: 'dungeon', feature: 'dungeon', label: 'Donjons', icon: 'dungeon-gate', key: 'd' },
+  { id: 'coop', feature: 'coop', label: 'Co-op', icon: 'meeple-group' },
+  { id: 'codex', feature: 'codex', label: 'Codex', icon: 'open-book', key: 'k' },
+  { id: 'achievements', feature: 'achievements', label: 'Exploits', icon: 'trophy' },
+];
+
+export class UI {
+  readonly root: HTMLElement;
+  private hud!: HTMLElement;
+  private lvlNum!: HTMLElement;
+  private lvlArc!: SVGCircleElement;
+  private xpFill!: HTMLElement;
+  private xpText!: HTMLElement;
+  private powerEl!: HTMLElement;
+  private curBox!: HTMLElement;
+  private curEls = new Map<CurrencyId, { el: HTMLElement; val: HTMLElement; shown: number }>();
+  private nav!: HTMLElement;
+  private navEls = new Map<string, HTMLElement>();
+  private seenNav = new Set<string>();
+  private bottom!: HTMLElement;
+  private openBtn!: HTMLButtonElement;
+  private openSub!: HTMLElement;
+  private chestName!: HTMLElement;
+  private chestCostEl!: HTMLElement;
+  private pityLine!: HTMLElement;
+  private arrows!: [HTMLButtonElement, HTMLButtonElement];
+  private toasts!: HTMLElement;
+  private objectives!: HTMLElement;
+  private revealBox!: HTMLElement;
+  private hint!: HTMLElement;
+  private modalLayer: HTMLElement | null = null;
+  private currentPanel: PanelDef | null = null;
+  private panels = new Map<string, PanelDef>();
+  private lastPower = 0;
+  selectedChest: ChestId = 'ordinary';
+  revealedItem: Item | null = null;
+  busy = false;
+
+  constructor(
+    host: HTMLElement,
+    readonly game: Game,
+    readonly hooks: UIHooks,
+  ) {
+    this.root = host;
+    this.build();
+    game.events.on('change', () => this.refresh());
+    game.events.on('currency', ({ id, delta }) => this.bumpCurrency(id, delta));
+    game.events.on('levelUp', ({ level }) => this.levelUp(level));
+    game.events.on('unlock', (f) => this.unlockFeature(f.id, f.name, f.hint));
+    game.events.on('achievement', (a) => {
+      audio.notify();
+      this.toast(`Haut fait : ${a.name}`, 'rare', a.desc);
+    });
+    game.events.on('toast', (t) => this.toast(t.text, t.kind, t.sub));
+    this.refresh();
+    window.addEventListener('keydown', (e) => this.onKey(e));
+  }
+
+  registerPanel(p: PanelDef): void {
+    this.panels.set(p.id, p);
+  }
+
+  // =========================================================================
+  // Construction
+  // =========================================================================
+
+  private build(): void {
+    const g = this.game;
+    // --- HUD supérieur ---
+    this.hud = h('div', { class: 'hud-top' });
+    const ring = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    ring.setAttribute('viewBox', '0 0 54 54');
+    ring.innerHTML = `<circle cx="27" cy="27" r="24" fill="rgba(0,0,0,.55)" stroke="rgba(214,164,76,.18)" stroke-width="3"/><circle class="arc" cx="27" cy="27" r="24" fill="none" stroke="url(#lvlg)" stroke-width="3" stroke-linecap="round" stroke-dasharray="150.8" stroke-dashoffset="150.8"/><defs><linearGradient id="lvlg" x1="0" x2="1"><stop offset="0" stop-color="#8a5a1a"/><stop offset="1" stop-color="#ffd98a"/></linearGradient></defs>`;
+    this.lvlArc = ring.querySelector('.arc') as SVGCircleElement;
+    this.lvlNum = h('div', { class: 'num' }, '1');
+    this.powerEl = h('b', null, '0');
+    this.xpFill = h('i');
+    this.xpText = h('span', { class: 'xp-txt' });
+    const plate = h(
+      'div',
+      { class: 'player-plate panel', title: 'Personnage (C)', onclick: () => this.openPanel('character') },
+      h('div', { class: 'lvl-ring' }, ring, this.lvlNum),
+      h('div', { class: 'player-info' }, h('div', { class: 'name' }, g.profile.name), h('div', { class: 'power' }, 'Puissance ', this.powerEl), h('div', { class: 'xpbar' }, this.xpFill), this.xpText),
+    );
+    this.curBox = h('div', { class: 'currencies' });
+    const settingsBtn = h('button', { class: 'icon-btn', title: 'Options', 'aria-label': 'Options', onclick: () => this.openPanel('settings') }, glyph('cog', '#d6a44c'));
+    const right = h('div', { class: 'hud-right' }, h('div', { class: 'hud-row' }, this.curBox, settingsBtn));
+    this.objectives = h('div', { class: 'objectives' });
+    right.append(this.objectives);
+    this.hud.append(plate, right);
+
+    // --- Navigation latérale ---
+    this.nav = h('nav', { class: 'side-nav', 'aria-label': 'Navigation' });
+    for (const n of NAV) {
+      const btn = h(
+        'button',
+        { class: 'nav-btn', title: n.label + (n.key ? ` (${n.key.toUpperCase()})` : ''), 'aria-label': n.label, onclick: () => this.openPanel(n.id) },
+        h('span', { class: 'inner' }, glyph(n.icon, '#e8c47a'), h('span', { class: 'lbl' }, n.label)),
+      );
+      this.navEls.set(n.id, btn);
+      this.nav.append(btn);
+      if (g.profile.unlocks[n.feature]) this.seenNav.add(n.id);
+    }
+
+    // --- Barre inférieure ---
+    this.chestName = h('div', { class: 'n' });
+    this.chestCostEl = h('div', { class: 'c' });
+    const prev = h('button', { class: 'arrow', 'aria-label': 'Coffre précédent', onclick: () => this.cycleChest(-1) }, h('span', null, '‹')) as HTMLButtonElement;
+    const next = h('button', { class: 'arrow', 'aria-label': 'Coffre suivant', onclick: () => this.cycleChest(1) }, h('span', null, '›')) as HTMLButtonElement;
+    this.arrows = [prev, next];
+    this.openSub = h('span', { class: 'sub' });
+    this.openBtn = h('button', { class: 'open-btn', onclick: () => this.hooks.onOpenRequest() }, 'Ouvrir', this.openSub) as HTMLButtonElement;
+    this.pityLine = h('div', { class: 'pity-line' });
+    this.bottom = h(
+      'div',
+      { class: 'bottom-bar' },
+      h('div', { class: 'chest-select' }, prev, h('div', { class: 'chest-name' }, this.chestName, this.chestCostEl), next),
+      h('div', { class: 'open-btn-wrap' }, this.openBtn),
+      h('div', { class: 'bottom-links' }, this.pityLine, h('button', { class: 'link-btn', onclick: () => this.openPanel('rates') }, 'Probabilités')),
+    );
+
+    this.toasts = h('div', { class: 'toasts' });
+    this.revealBox = h('div', { class: 'reveal-box' });
+    this.hint = h('div', { class: 'skip-hint passthrough' });
+    const letterTop = h('div', { class: 'letterbox top passthrough' });
+    const letterBot = h('div', { class: 'letterbox bottom passthrough' });
+    this.root.append(letterTop, letterBot, this.hud, this.nav, this.bottom, this.revealBox, this.hint, this.toasts);
+  }
+
+  // =========================================================================
+  // Rafraîchissement
+  // =========================================================================
+
+  refresh(): void {
+    const p = this.game.profile;
+    const st = this.game.stats;
+    this.lvlNum.textContent = String(p.level);
+    const need = xpToNext(p.level);
+    const frac = p.level >= 60 ? 1 : Math.min(1, p.xp / need);
+    this.lvlArc.style.strokeDashoffset = String(150.8 * (1 - frac));
+    this.xpFill.style.transform = `scaleX(${frac})`;
+    this.xpText.textContent = p.level >= 60 ? 'Niveau max' : `${formatNumber(Math.floor(p.xp))} / ${formatNumber(need)} XP`;
+    if (st.power !== this.lastPower) {
+      if (this.lastPower) {
+        tweenNumber(this.powerEl, this.lastPower, st.power, 700);
+        if (st.power > this.lastPower) animate(this.powerEl, [{ color: '#7dff9e', textShadow: '0 0 12px #3f6' }, { color: '#ffd27a', textShadow: 'none' }], { duration: 1200 });
+      } else this.powerEl.textContent = formatNumber(st.power);
+      this.lastPower = st.power;
+    }
+    this.refreshCurrencies();
+    this.refreshNav();
+    this.refreshChest();
+    this.refreshObjectives();
+    if (this.currentPanel && this.modalLayer) this.renderPanel();
+  }
+
+  private refreshCurrencies(): void {
+    const p = this.game.profile;
+    const order: CurrencyId[] = ['gold', 'iron', 'essence', 'ember', 'voidshard', 'shadowKey', 'cursedSigil', 'legendSeal'];
+    for (const id of order) {
+      const v = p.currencies[id];
+      const visible = id === 'gold' || v > 0 || this.curEls.has(id);
+      if (!visible) continue;
+      let entry = this.curEls.get(id);
+      if (!entry) {
+        const def = CURRENCIES[id];
+        const val = h('span', null, formatNumber(v));
+        const el = h('div', { class: 'cur', title: `${def.name} — ${def.description}`, style: `color:${def.color}` }, glyph(def.icon, def.color), val);
+        // insertion dans l'ordre
+        const after = order.slice(order.indexOf(id) + 1).map((k) => this.curEls.get(k)?.el).find(Boolean);
+        this.curBox.insertBefore(el, after ?? null);
+        if (this.curEls.size > 0) animate(el, [{ opacity: 0, transform: 'scale(0.4)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 500, easing: EASE.outBack });
+        entry = { el, val, shown: v };
+        this.curEls.set(id, entry);
+      }
+      if (entry.shown !== v) {
+        tweenNumber(entry.val, entry.shown, v, 500);
+        entry.shown = v;
+      }
+    }
+  }
+
+  private bumpCurrency(id: CurrencyId, delta: number): void {
+    const e = this.curEls.get(id);
+    if (!e) return;
+    e.el.classList.remove('bump');
+    void e.el.offsetWidth;
+    e.el.classList.add('bump');
+    const f = h('span', { class: `cur-float ${delta > 0 ? 'up' : 'down'}` }, `${delta > 0 ? '+' : '−'}${formatNumber(Math.abs(delta))}`);
+    e.el.append(f);
+    animate(f, [{ opacity: 0, transform: 'translate(-50%, 4px)' }, { opacity: 1, transform: 'translate(-50%, 18px)', offset: 0.2 }, { opacity: 0, transform: 'translate(-50%, 34px)' }], { duration: 1300, easing: 'ease-out' }).then(() => f.remove());
+    if (delta > 0 && id === 'gold') audio.coins(Math.min(12, delta));
+  }
+
+  private refreshNav(): void {
+    const p = this.game.profile;
+    let visibleIdx = 0;
+    for (const n of NAV) {
+      const el = this.navEls.get(n.id)!;
+      const on = !!p.unlocks[n.feature];
+      el.style.display = on ? '' : 'none';
+      if (on) visibleIdx++;
+      if (n.id === 'inventory') {
+        const news = p.inventory.filter((i) => i.isNew).length;
+        let badge = el.querySelector('.badge');
+        if (news > 0) {
+          if (!badge) {
+            badge = h('span', { class: 'badge' });
+            el.append(badge);
+          }
+          badge.textContent = String(news);
+        } else badge?.remove();
+        el.classList.toggle('full', p.inventory.length >= p.invSlots);
+      }
+    }
+    void visibleIdx;
+  }
+
+  private refreshChest(): void {
+    const p = this.game.profile;
+    const avail = CHEST_ORDER.filter((c) => chestUnlocked(p, c));
+    if (!avail.includes(this.selectedChest)) this.selectedChest = 'ordinary';
+    const multi = avail.length > 1;
+    this.arrows.forEach((a) => (a.style.visibility = multi ? 'visible' : 'hidden'));
+    const def = CHESTS[this.selectedChest];
+    this.chestName.textContent = def.name;
+    clear(this.chestCostEl);
+    const cost = chestCost(p, this.selectedChest);
+    if (this.selectedChest === 'boss') this.chestCostEl.append(`${p.bossChests.length} disponible(s)`);
+    else if (Object.keys(cost).length) this.chestCostEl.append(costRow(cost, p.currencies));
+    else this.chestCostEl.append('Gratuit — il en revient toujours un');
+    const can = this.game.canOpen(this.selectedChest);
+    this.openBtn.classList.toggle('disabled', !can.ok);
+    this.openSub.textContent = !can.ok ? can.reason.replace(/\.$/, '') : p.inventory.length >= p.invSlots - 3 ? `Sac : ${p.inventory.length}/${p.invSlots}` : '';
+    // Protection du Destin
+    const pity = p.pity[this.selectedChest];
+    if (def.pityEligible && p.settings.pity && p.stats.opened > 0) {
+      this.pityLine.textContent = `Protection du Destin : ${pity.counter}/${PITY.threshold}`;
+      this.pityLine.title = `Si ${PITY.threshold} coffres d’affilée ne donnent rien de Rare ou mieux, le suivant est promu Rare. Ne garantit jamais d’Épique, de Légendaire ou de Mythique.`;
+    } else this.pityLine.textContent = '';
+  }
+
+  private cycleChest(dir: number): void {
+    if (this.busy || this.revealedItem) return;
+    const avail = CHEST_ORDER.filter((c) => chestUnlocked(this.game.profile, c));
+    const i = avail.indexOf(this.selectedChest);
+    this.selectedChest = avail[(i + dir + avail.length) % avail.length];
+    audio.uiClick();
+    this.hooks.onChestChange(this.selectedChest);
+    this.refreshChest();
+  }
+
+  selectChest(id: ChestId): void {
+    this.selectedChest = id;
+    this.hooks.onChestChange(id);
+    this.refreshChest();
+  }
+
+  private refreshObjectives(): void {
+    const list = activeObjectives(this.game.profile);
+    clear(this.objectives);
+    if (!list.length) {
+      this.objectives.style.display = 'none';
+      return;
+    }
+    this.objectives.style.display = '';
+    this.objectives.append(h('div', { class: 'obj-title' }, 'Objectifs'));
+    for (const o of list) {
+      const row = h(
+        'div',
+        { class: `obj${o.done ? ' done' : ''}` },
+        h('div', { class: 'obj-name' }, o.def.title),
+        h('div', { class: 'obj-bar' }, h('i', { style: `transform:scaleX(${o.cur / o.max})` })),
+        h('div', { class: 'obj-foot' }, h('span', { class: 'faint' }, `${formatNumber(o.cur)}/${formatNumber(o.max)}`), costRow(o.def.reward, undefined, true)),
+      );
+      if (o.done) {
+        const btn = h(
+          'button',
+          {
+            class: 'btn small primary claim',
+            onclick: () => {
+              const r = this.game.claim(o.def.id);
+              if (r) {
+                audio.unlock2();
+                this.toast('Objectif accompli', 'good', o.def.title);
+              }
+            },
+          },
+          'Réclamer',
+        );
+        row.append(btn);
+      }
+      this.objectives.append(row);
+    }
+  }
+
+  // =========================================================================
+  // Révélation
+  // =========================================================================
+
+  setBusy(b: boolean, skippable = false): void {
+    this.busy = b;
+    this.openBtn.classList.toggle('busy', b && !skippable);
+    this.hint.textContent = b && skippable ? 'Clic ou Espace : accélérer' : '';
+    this.hint.classList.toggle('on', b && skippable);
+  }
+
+  setCinematic(on: boolean): void {
+    this.root.classList.toggle('cinematic', on);
+  }
+
+  showRarityTitle(r: Rarity): void {
+    const cls = r === Rarity.Mythic ? 'mythic' : 'legendary';
+    const el = h('div', { class: `rarity-title ${cls} passthrough` }, RARITIES[r].name);
+    this.root.append(el);
+    const dur = r === Rarity.Mythic ? 3600 : 2800;
+    animate(
+      el,
+      [
+        { opacity: 0, transform: 'scale(1.5)', letterSpacing: '0.6em', filter: 'blur(12px) brightness(3)' },
+        { opacity: 1, transform: 'scale(1)', letterSpacing: '0.3em', filter: 'blur(0) brightness(1)', offset: 0.18 },
+        { opacity: 1, transform: 'scale(0.98)', offset: 0.75 },
+        { opacity: 0, transform: 'scale(0.96) translateY(-10px)', filter: 'blur(4px)' },
+      ],
+      { duration: dur, easing: 'ease-out' },
+    ).then(() => el.remove());
+  }
+
+  /** Affiche la carte de l'objet révélé (après la mise en scène). */
+  showReveal(res: OpenResult): void {
+    const g = this.game;
+    const item = res.item;
+    this.revealedItem = item;
+    clear(this.revealBox);
+    const cmp = compare(g.profile, item);
+    const better = cmp.powerDelta > 0;
+    const canEq = g.profile.level >= item.reqLevel;
+    const y = salvageYield(item);
+    const salvageOn = !!g.profile.unlocks.salvage;
+    const actions = [
+      {
+        label: better ? 'Équiper ▲' : 'Équiper',
+        kind: (better && canEq ? 'primary' : 'ghost') as 'primary' | 'ghost',
+        icon: 'mailed-fist',
+        title: 'Équiper (E)',
+        disabled: !canEq,
+        onClick: () => this.revealAction('equip'),
+      },
+      ...(salvageOn
+        ? [{ label: 'Recycler', kind: 'ghost' as const, icon: 'anvil', title: `Recycler (R) : ${Object.entries(y).map(([k, v]) => `${v} ${CURRENCIES[k as CurrencyId].short}`).join(', ')}`, onClick: () => this.revealAction('salvage') }]
+        : []),
+      { label: `Vendre ${sellValue(item)}`, kind: 'ghost' as const, icon: 'coins', title: 'Vendre (V)', onClick: () => this.revealAction('sell') },
+    ];
+    const card = itemCard(item, { compare: cmp, actions, playerLevel: g.profile.level });
+    card.classList.add('reveal-card');
+    const extras = h('div', { class: 'reveal-extras' });
+    if (res.promoted) extras.append(h('div', { class: 'reveal-note pity' }, 'Protection du Destin : tirage promu au rang Rare.'));
+    if (res.newUnique) extras.append(h('div', { class: 'reveal-note uniq' }, 'Nouvel objet unique consigné au codex !'));
+    else if (res.firstOfRarity && item.rarity > 0) extras.append(h('div', { class: 'reveal-note first' }, `Premier objet ${RARITIES[item.rarity].name.toLowerCase()} !`));
+    const gains = Object.entries(res.gained).filter(([, v]) => v);
+    if (gains.length || res.xp) {
+      extras.append(h('div', { class: 'reveal-gains' }, costRow(res.gained as Partial<Record<CurrencyId, number>>, undefined, true), h('span', { class: 'xp-gain' }, `+${res.xp} XP`)));
+    }
+    card.insertBefore(extras, card.querySelector('.actions'));
+    const keep = h('div', { class: 'reveal-keep faint small' }, 'OUVRIR ou Espace : garder et continuer');
+    card.append(keep);
+    this.revealBox.append(card);
+    const R = item.rarity;
+    const dur = 420 + R * 70;
+    animate(
+      card,
+      [
+        { opacity: 0, transform: `translate(40px, 0) scale(${0.9 - R * 0.02})`, filter: 'brightness(2.2)' },
+        { opacity: 1, transform: 'translate(-4px, 0) scale(1.01)', filter: 'brightness(1.2)', offset: 0.6 },
+        { opacity: 1, transform: 'translate(0, 0) scale(1)', filter: 'brightness(1)' },
+      ],
+      { duration: dur, easing: EASE.outExpo, fill: 'both' },
+    );
+    // Les lignes de statistiques apparaissent en cascade.
+    card.querySelectorAll('.stat-line, .power, .compare, .base-stat').forEach((el, i) => {
+      animate(el, [{ opacity: 0, transform: 'translateX(14px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: 140 + i * (55 + R * 8), easing: EASE.outQuart, fill: 'backwards' });
+    });
+    if (R >= Rarity.Epic) {
+      const name = card.querySelector('.name');
+      if (name) animate(name, [{ transform: 'scale(1.25)', filter: 'brightness(3)' }, { transform: 'scale(1)', filter: 'brightness(1)' }], { duration: 700 + R * 100, easing: EASE.outBack });
+    }
+    this.refreshChest();
+  }
+
+  private revealAction(kind: 'equip' | 'salvage' | 'sell'): void {
+    const item = this.revealedItem;
+    if (!item) return;
+    const g = this.game;
+    let ok = false;
+    if (kind === 'equip') {
+      const r = g.equip(item.id);
+      ok = r.ok;
+      if (ok) audio.anvil();
+    } else if (kind === 'salvage') {
+      ok = g.salvage(item.id).ok;
+      if (ok) audio.salvage();
+    } else {
+      ok = g.sell(item.id).ok;
+    }
+    if (ok) this.closeReveal(kind === 'equip' ? 'equip' : 'vanish');
+  }
+
+  /** Ferme la carte. `absorb` : l'objet part dans le sac (garder). */
+  closeReveal(mode: 'keep' | 'equip' | 'vanish' = 'keep'): void {
+    if (!this.revealedItem) return;
+    const card = this.revealBox.firstElementChild as HTMLElement | null;
+    this.revealedItem = null;
+    if (card) {
+      const frames: Keyframe[] =
+        mode === 'equip'
+          ? [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translate(-80px, -40px) scale(0.8)', filter: 'brightness(2)' }]
+          : mode === 'vanish'
+            ? [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.92)', filter: 'blur(6px)' }]
+            : [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translate(-60px, 30px) scale(0.85)' }];
+      animate(card, frames, { duration: 260, easing: 'ease-in', fill: 'forwards' }).then(() => card.remove());
+    }
+    this.hooks.onRevealDone(mode === 'keep');
+  }
+
+  /** Position écran du bouton Sac (cible d'absorption). */
+  inventoryAnchor(): { x: number; y: number } | null {
+    const el = this.navEls.get('inventory');
+    if (!el || el.style.display === 'none') return null;
+    const r = el.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+
+  pulseInventory(): void {
+    const el = this.navEls.get('inventory');
+    if (el) animate(el, [{ filter: 'brightness(2.2)', transform: 'rotate(45deg) scale(1)' }, { filter: 'brightness(1)', transform: 'rotate(45deg) scale(0.82)' }], { duration: 450, easing: EASE.outBack });
+  }
+
+  // =========================================================================
+  // Bannières & notifications
+  // =========================================================================
+
+  toast(text: string, kind: 'info' | 'good' | 'bad' | 'rare' = 'info', sub?: string): void {
+    const el = h('div', { class: `toast panel ${kind}` }, text, sub ? h('small', null, sub) : null);
+    this.toasts.append(el);
+    while (this.toasts.childElementCount > 3) this.toasts.firstElementChild?.remove();
+    if (kind === 'bad') audio.uiError();
+    animate(el, [{ opacity: 0, transform: 'translateY(-14px) scale(0.96)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: EASE.outBack });
+    setTimeout(() => {
+      animate(el, [{ opacity: 1 }, { opacity: 0, transform: 'translateY(-8px)' }], { duration: 300, fill: 'forwards' }).then(() => el.remove());
+    }, kind === 'bad' ? 2600 : 3800);
+  }
+
+  private banner(title: string, sub: string, cls: string): void {
+    const el = h('div', { class: `banner ${cls} passthrough` }, h('div', { class: 'b-title' }, title), h('div', { class: 'b-sub' }, sub));
+    this.root.append(el);
+    animate(
+      el,
+      [
+        { opacity: 0, transform: 'translate(-50%, -50%) scale(0.6)', filter: 'brightness(3) blur(6px)' },
+        { opacity: 1, transform: 'translate(-50%, -50%) scale(1.04)', filter: 'brightness(1.4) blur(0)', offset: 0.15 },
+        { opacity: 1, transform: 'translate(-50%, -50%) scale(1)', filter: 'brightness(1)', offset: 0.8 },
+        { opacity: 0, transform: 'translate(-50%, -60%) scale(0.98)' },
+      ],
+      { duration: 2600, easing: 'ease-out' },
+    ).then(() => el.remove());
+  }
+
+  private levelUp(level: number): void {
+    audio.levelUp();
+    this.banner(`Niveau ${level}`, 'Vos forces grandissent.', 'lvl');
+    animate(this.lvlNum, [{ transform: 'scale(1.8)', color: '#fff' }, { transform: 'scale(1)' }], { duration: 700, easing: EASE.outBack });
+  }
+
+  private unlockFeature(id: FeatureId, name: string, hint: string): void {
+    if (id === 'inventory' || id === 'character') return;
+    setTimeout(() => {
+      audio.unlock2();
+      this.banner(`Nouveau : ${name}`, hint, 'unlock');
+      const nav = NAV.find((n) => n.feature === id);
+      if (nav) {
+        const el = this.navEls.get(nav.id)!;
+        el.style.display = '';
+        el.classList.add('nav-appear', 'new');
+        setTimeout(() => el.classList.remove('nav-appear'), 1000);
+      }
+      if (id === 'chests') this.toast('Utilisez ‹ › pour choisir votre coffre.', 'info');
+    }, 600);
+  }
+
+  // =========================================================================
+  // Panneaux
+  // =========================================================================
+
+  openPanel(id: string): void {
+    const def = this.panels.get(id);
+    if (!def) return;
+    audio.uiOpenPanel();
+    const nav = NAV.find((n) => n.id === id);
+    if (nav) this.navEls.get(nav.id)?.classList.remove('new');
+    this.closePanel(true);
+    this.currentPanel = def;
+    const body = h('div', { class: 'modal-body' });
+    const modal = h(
+      'div',
+      { class: `modal panel${def.wide ? ' wide' : ''}`, role: 'dialog', 'aria-label': def.title },
+      h('div', { class: 'modal-head' }, h('h2', null, def.title), h('button', { class: 'close-x', 'aria-label': 'Fermer', onclick: () => this.closePanel() }, '✕')),
+      body,
+    );
+    this.modalLayer = h('div', { class: 'modal-backdrop', onclick: (e: Event) => e.target === this.modalLayer && this.closePanel() }, modal);
+    this.root.append(this.modalLayer);
+    this.renderPanel();
+    animate(modal, [{ opacity: 0, transform: 'translateY(16px) scale(0.98)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: EASE.outExpo });
+    animate(this.modalLayer, [{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
+  }
+
+  private renderPanel(): void {
+    if (!this.currentPanel || !this.modalLayer) return;
+    const body = this.modalLayer.querySelector('.modal-body') as HTMLElement;
+    const scroll = body.scrollTop;
+    const inner = body.querySelector('.panel-scroll') as HTMLElement | null;
+    const innerScroll = inner?.scrollTop ?? 0;
+    clear(body);
+    this.currentPanel.render(body, this);
+    body.scrollTop = scroll;
+    const inner2 = body.querySelector('.panel-scroll') as HTMLElement | null;
+    if (inner2) inner2.scrollTop = innerScroll;
+  }
+
+  get panelOpen(): boolean {
+    return !!this.modalLayer;
+  }
+
+  closePanel(silent = false): void {
+    if (!this.modalLayer) return;
+    const layer = this.modalLayer;
+    const def = this.currentPanel;
+    this.modalLayer = null;
+    this.currentPanel = null;
+    def?.onClose?.();
+    if (!silent) audio.uiClick();
+    animate(layer, [{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }).then(() => layer.remove());
+  }
+
+  // =========================================================================
+  // Clavier
+  // =========================================================================
+
+  private onKey(e: KeyboardEvent): void {
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+    const k = e.key.toLowerCase();
+    if (k === 'escape') {
+      if (this.modalLayer) this.closePanel();
+      return;
+    }
+    if (this.modalLayer) return;
+    if (k === ' ' || k === 'enter') {
+      e.preventDefault();
+      this.hooks.onOpenRequest();
+      return;
+    }
+    if (this.revealedItem) {
+      if (k === 'e') return this.revealAction('equip');
+      if (k === 'r' && this.game.profile.unlocks.salvage) return this.revealAction('salvage');
+      if (k === 'v') return this.revealAction('sell');
+    }
+    if (this.busy) return;
+    const nav = NAV.find((n) => n.key === k);
+    if (nav && this.game.profile.unlocks[nav.feature]) this.openPanel(nav.id);
+    if (k === 'arrowleft') this.cycleChest(-1);
+    if (k === 'arrowright') this.cycleChest(1);
+  }
+}
+
+export { FEATURES };

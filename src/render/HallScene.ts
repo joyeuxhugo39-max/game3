@@ -157,12 +157,12 @@ export class HallScene {
     ctx.restore();
     // flanc (moitié avant)
     ctx.beginPath();
-    for (let i = 0; i <= 48; i++) {
+    for (let i = 48; i <= 96; i++) {
       const p = bottom[i];
-      if (i === 0) ctx.moveTo(p.x, p.y);
+      if (i === 48) ctx.moveTo(p.x, p.y);
       else ctx.lineTo(p.x, p.y);
     }
-    for (let i = 48; i >= 0; i--) ctx.lineTo(top[i].x, top[i].y);
+    for (let i = 96; i >= 48; i--) ctx.lineTo(top[i].x, top[i].y);
     ctx.closePath();
     const sg = ctx.createLinearGradient(-460, 0, 460, 0);
     sg.addColorStop(0, '#040405');
@@ -175,20 +175,20 @@ export class HallScene {
     // blocs du flanc
     ctx.strokeStyle = 'rgba(0,0,0,0.55)';
     ctx.lineWidth = 1.5;
-    for (let i = 3; i < 48; i += 6) {
+    for (let i = 51; i < 96; i += 6) {
       const a = top[i], b = bottom[i];
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
       ctx.lineTo(b.x, b.y);
       ctx.stroke();
     }
-    const vs = ctx.createLinearGradient(0, top[24].y, 0, bottom[24].y);
+    const vs = ctx.createLinearGradient(0, top[72].y, 0, bottom[72].y);
     vs.addColorStop(0, 'rgba(0,0,0,0)');
     vs.addColorStop(1, 'rgba(0,0,0,0.6)');
     ctx.fillStyle = vs;
     ctx.beginPath();
-    for (let i = 0; i <= 48; i++) ctx.lineTo(bottom[i].x, bottom[i].y);
-    for (let i = 48; i >= 0; i--) ctx.lineTo(top[i].x, top[i].y);
+    for (let i = 48; i <= 96; i++) ctx.lineTo(bottom[i].x, bottom[i].y);
+    for (let i = 96; i >= 48; i--) ctx.lineTo(top[i].x, top[i].y);
     ctx.closePath();
     ctx.fill();
     // dessus
@@ -222,12 +222,47 @@ export class HallScene {
     ctx.strokeStyle = 'rgba(210,214,235,0.42)';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    for (let i = 2; i <= 46; i++) {
+    for (let i = 50; i <= 94; i++) {
       const p = top[i];
-      if (i === 2) ctx.moveTo(p.x, p.y);
+      if (i === 50) ctx.moveTo(p.x, p.y);
       else ctx.lineTo(p.x, p.y);
     }
     ctx.stroke();
+  }
+
+  /** Assombrit l'estrade (dessinée en 2D) avec l'environnement : extinction, Néant. */
+  private shadeDais(ctx: CanvasRenderingContext2D): void {
+    const r = this.r;
+    const k = Math.min(0.93, r.room.darkness * 0.95 + r.room.voidAmount * 0.55);
+    if (k < 0.01) return;
+    const Z = 3.4;
+    const R = 1.22;
+    ctx.save();
+    ctx.fillStyle = `rgba(2,1,4,${k})`;
+    ctx.beginPath();
+    for (let i = 0; i <= 64; i++) {
+      const a = (i / 64) * Math.PI * 2;
+      const top = r.project(Math.cos(a) * R, -r.room.Hc + 0.2, Z + Math.sin(a) * R);
+      if (i === 0) ctx.moveTo(top.x, top.y);
+      else ctx.lineTo(top.x, top.y);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    for (let i = 0; i <= 32; i++) {
+      const a = (i / 32) * Math.PI;
+      const p = r.project(Math.cos(a) * R, -r.room.Hc, Z + Math.sin(a) * R * -1);
+      if (i === 0) ctx.moveTo(p.x, p.y);
+      else ctx.lineTo(p.x, p.y);
+    }
+    for (let i = 32; i >= 0; i--) {
+      const a = (i / 32) * Math.PI;
+      const p = r.project(Math.cos(a) * R, -r.room.Hc + 0.21, Z - Math.sin(a) * R);
+      ctx.lineTo(p.x, p.y);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
   }
 
   private drawTorch(ctx: CanvasRenderingContext2D, side: number, time: number): void {
@@ -294,6 +329,7 @@ export class HallScene {
     r.particles.render(ctx, m, PLayer.Back, time);
     ctx.setTransform(m);
     this.drawDais(ctx);
+    this.shadeDais(ctx);
     this.chest.drawFloorCircle(ctx, time);
     this.chest.drawBack(ctx, time);
     ctx.setTransform(m);

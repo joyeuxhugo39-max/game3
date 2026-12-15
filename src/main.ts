@@ -1,50 +1,239 @@
+/**
+ * LOOT RUSH — point d'entrée. Assemble le rendu (scène + animation du coffre),
+ * la logique (Game), l'audio et l'interface.
+ */
 import './ui/styles.css';
+import './ui/panels.css';
 import { audio } from './audio/AudioManager';
-import { CHESTS, Rarity } from './config/gameConfig';
-import { secureSeed } from './core/rng';
-import { createItem } from './loot/LootEngine';
-import { rollRarity } from './loot/RaritySystem';
+import { ACTS, CHESTS, ChestId, Rarity } from './config/gameConfig';
+import { Game } from './game/Game';
+import type { OpenResult } from './game/ChestSystem';
 import { ChestAnimationController } from './render/ChestAnimationController';
 import { HallScene } from './render/HallScene';
 import { renderIcon, specForItem } from './render/ItemIcons';
-import { Renderer } from './render/Renderer';
+import { Quality, Renderer } from './render/Renderer';
+import { h } from './ui/dom';
+import { renderAchievements, renderCharacter, renderCodex, renderForge, renderInventory, renderRates, renderSettings } from './ui/panels';
+import { UI } from './ui/UI';
+import { registerAdventurePanels } from './modes/adventurePanels';
 
-const stage = document.getElementById('stage')!;
-const renderer = new Renderer(stage);
 const params = new URLSearchParams(location.search);
-renderer.setQuality((params.get('q') as 'high' | 'low') ?? 'high');
-void renderer.loadMaterials(import.meta.env.BASE_URL);
+const stage = document.getElementById('stage')!;
+const uiRoot = document.getElementById('ui')!;
+
+const game = new Game();
+const profile = () => game.profile;
+
+// ---------------------------------------------------------------------------
+// Rendu
+// ---------------------------------------------------------------------------
+const renderer = new Renderer(stage);
+const q = (params.get('q') as Quality | null) ?? profile().settings.quality;
+renderer.setQuality(q);
+const materialsReady = renderer.loadMaterials(import.meta.env.BASE_URL);
+
+let ui!: UI;
+let pendingOpen = false;
+let lastResult: OpenResult | null = null;
 
 const chest = new ChestAnimationController(renderer, {
-  onReveal: (item) => console.log('reveal', item.name),
-  onCinematic: () => {},
-  onTitle: () => {},
-  onEnvironment: () => {},
+  onReveal: () => game.commitOpen(),
+  onCinematic: (on) => ui.setCinematic(on),
+  onTitle: (r) => ui.showRarityTitle(r),
+  onEnvironment: () => undefined,
 });
 const scene = new HallScene(renderer, chest);
-chest.arrive('ordinary');
 
-renderer.onUpdate((dt, time) => scene.update(dt, time));
+function applyAct(): void {
+  const act = ACTS[profile().currentAct - 1];
+  scene.setAmbient(act.ambient);
+}
+applyAct();
+
+renderer.onUpdate((dt, time) => {
+  scene.update(dt, time);
+  if (pendingOpen && chest.phase === 'idle' && !ui.panelOpen) {
+    pendingOpen = false;
+    doOpen();
+  }
+});
 renderer.onRender((_dt, time) => {
   scene.render(time);
   renderer.endScene();
 });
-renderer.start();
 
-function openChest(force?: Rarity) {
-  audio.unlock();
-  if (chest.phase === 'revealed') {
-    chest.dismiss('ordinary', null);
-    return;
-  }
-  if (chest.phase !== 'idle') {
-    chest.skip();
-    return;
-  }
-  const rarity = force ?? rollRarity(CHESTS.ordinary.weights);
-  const item = createItem({ seed: secureSeed(), rarity, ilvl: 5, source: 'ordinary', act: 1 });
-  chest.open(item, renderIcon(specForItem(item)), { quick: false, skippable: true });
+function applySettings(): void {
+  const s = profile().settings;
+  audio.applySettings({ master: s.master, sfx: s.sfx, music: s.music, muted: s.muted });
+  renderer.camera.shakeScale = s.reduceShake ? 0.25 : 1;
+  renderer.reduceFlashes = s.reduceShake;
 }
 
-window.addEventListener('pointerdown', () => openChest(params.has('force') ? (Number(params.get('force')) as Rarity) : undefined));
-(window as unknown as { __test: unknown }).__test = { openChest, renderer, chest };
+// ---------------------------------------------------------------------------
+// Boucle principale : ouvrir → révéler → décider → suivant
+// ---------------------------------------------------------------------------
+
+function doOpen(force?: Rarity): void {
+  const res = game.open(ui.selectedChest, force ?? forced());
+  if (!res.ok) {
+    chestNudge();
+    return;
+  }
+  const item = res.value.item;
+  const seen = profile().seenRarity[item.rarity];
+  const quick = profile().settings.quickOpen && seen && item.rarity <= Rarity.Uncommon;
+  lastResult = res.value;
+  chest.open(item, renderIcon(specForItem(item)), { quick, skippable: seen });
+  ui.setBusy(true, seen);
+}
+
+function forced(): Rarity | undefined {
+  if (!import.meta.env.DEV || !params.has('force')) return undefined;
+  return Number(params.get('force')) as Rarity;
+}
+
+/** Petit refus physique du coffre (ouverture impossible). */
+function chestNudge(): void {
+  renderer.camera.kick(6, 0);
+  audio.uiError();
+}
+
+function requestOpen(): void {
+  audio.unlock();
+  if (ui.panelOpen) return;
+  switch (chest.phase) {
+    case 'opening':
+      chest.skip();
+      return;
+    case 'revealed':
+      ui.closeReveal('keep');
+      pendingOpen = true;
+      return;
+    case 'idle':
+      doOpen();
+      return;
+    default:
+      pendingOpen = true;
+  }
+}
+
+function absorbTarget(): { x: number; y: number } | null {
+  const a = ui.inventoryAnchor();
+  return a ? renderer.toVirtual(a.x, a.y) : null;
+}
+
+game.events.on('opened', (res) => {
+  ui.setBusy(false);
+  ui.showReveal(res);
+  if (res.item.rarity >= Rarity.Legendary) audio.duckMusic(0.2, 3);
+});
+
+ui = new UI(uiRoot, game, {
+  onOpenRequest: requestOpen,
+  onRevealDone: (absorb) => {
+    chest.dismiss(ui.selectedChest, absorb ? absorbTarget() : null);
+    if (absorb) setTimeout(() => ui.pulseInventory(), 480);
+  },
+  onChestChange: (id: ChestId) => {
+    if (chest.phase === 'idle' || chest.phase === 'empty') chest.arrive(id);
+  },
+});
+
+ui.registerPanel({ id: 'inventory', title: 'Sac', wide: true, render: renderInventory, onClose: () => game.markAllSeen() });
+ui.registerPanel({ id: 'character', title: 'Héros', wide: true, render: renderCharacter });
+ui.registerPanel({ id: 'forge', title: 'Forge', wide: true, render: renderForge });
+ui.registerPanel({ id: 'codex', title: 'Codex', wide: true, render: renderCodex });
+ui.registerPanel({ id: 'achievements', title: 'Hauts faits', render: renderAchievements });
+ui.registerPanel({ id: 'rates', title: 'Probabilités', wide: true, render: renderRates });
+ui.registerPanel({
+  id: 'settings',
+  title: 'Options',
+  render: (body, u) =>
+    renderSettings(body, u, {
+      onQuality: (nq) => {
+        renderer.setQuality(nq);
+        void renderer.loadMaterials(import.meta.env.BASE_URL);
+      },
+    }),
+});
+registerAdventurePanels(ui, { game, renderer, scene, chest, applyAct });
+
+game.events.on('settings', applySettings);
+game.events.on('change', () => {
+  applyAct();
+});
+applySettings();
+
+// ---------------------------------------------------------------------------
+// Entrées sur la scène
+// ---------------------------------------------------------------------------
+stage.addEventListener('pointerdown', (e) => {
+  if (ui.panelOpen) return;
+  const v = renderer.toVirtual(e.clientX, e.clientY);
+  if (chest.phase === 'opening' || chest.phase === 'revealed' || chest.hitTest(v.x, v.y)) {
+    if (chest.phase === 'idle') chest.pokeHover();
+    requestOpen();
+  }
+});
+stage.addEventListener('pointermove', (e) => {
+  const v = renderer.toVirtual(e.clientX, e.clientY);
+  const over = chest.phase === 'idle' && chest.hitTest(v.x, v.y);
+  if (over && !chest.hovered) audio.uiHover();
+  chest.hovered = over;
+  stage.style.cursor = over ? 'pointer' : '';
+});
+
+// ---------------------------------------------------------------------------
+// Écran de démarrage (déverrouille l'audio au premier geste)
+// ---------------------------------------------------------------------------
+function boot(): void {
+  const isNew = profile().stats.opened === 0;
+  const enter = () => {
+    audio.unlock();
+    audio.startAmbience('hall');
+    applySettings();
+    screen.style.opacity = '0';
+    setTimeout(() => screen.remove(), 800);
+    chest.arrive(ui.selectedChest);
+    if (isNew) setTimeout(() => ui.toast('Cliquez sur le coffre ou appuyez sur OUVRIR', 'info', 'Espace fonctionne aussi.'), 1400);
+  };
+  const screen = h(
+    'div',
+    { class: 'boot' },
+    h(
+      'div',
+      null,
+      h('div', { class: 'logo' }, 'Loot Rush'),
+      h('div', { class: 'tag-line' }, 'Les coffres des morts ne restent jamais fermés.'),
+      h('div', { class: 'menu' }, h('button', { class: 'btn primary', onclick: enter }, isNew ? 'Commencer' : 'Continuer'), h('div', { class: 'small faint' }, isNew ? 'Une sauvegarde locale sera créée automatiquement.' : `Niveau ${profile().level} · ${profile().stats.opened} coffres ouverts`)),
+    ),
+    h('div', { class: 'credits' }, 'Casque recommandé · Aucun achat réel · Icônes game-icons.net (CC BY 3.0)'),
+  );
+  uiRoot.append(screen);
+  if (params.has('autostart')) enter();
+}
+
+chest.phase = 'empty';
+renderer.start();
+void materialsReady.finally(boot);
+
+// Liaison d'invite multijoueur (#room=CODE) : ouvre directement le salon.
+if (location.hash.startsWith('#room=')) setTimeout(() => ui.openPanel('coop'), 1200);
+
+if (import.meta.env.DEV) {
+  (window as unknown as { __test: unknown }).__test = {
+    game,
+    ui,
+    renderer,
+    chest,
+    scene,
+    openChest: (force?: Rarity) => {
+      if (chest.phase === 'revealed') ui.closeReveal('keep');
+      doOpen(force);
+    },
+    get last() {
+      return lastResult;
+    },
+    CHESTS,
+  };
+}

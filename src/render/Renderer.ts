@@ -84,6 +84,8 @@ export class Renderer {
   private flashFx = { r: 1, g: 1, b: 1, a: 0, decay: 4 };
   /** Aberration chromatique transitoire. */
   chromaBoost = 0;
+  /** Accessibilité : atténue les flashs plein écran. */
+  reduceFlashes = false;
   private bg2d: HTMLCanvasElement | null = null;
   private materials: Partial<Record<'wallA' | 'wallN' | 'floorA' | 'floorN', HTMLImageElement>> = {};
   private lastFrame = 0;
@@ -228,7 +230,8 @@ export class Renderer {
 
   flash(color: string, amount: number, decay = 4): void {
     const c = hexToRgb(color);
-    this.flashFx = { r: c.r / 255, g: c.g / 255, b: c.b / 255, a: Math.max(this.flashFx.a, amount), decay };
+    const a = this.reduceFlashes ? amount * 0.3 : amount;
+    this.flashFx = { r: c.r / 255, g: c.g / 255, b: c.b / 255, a: Math.max(this.flashFx.a, a), decay };
   }
 
   slowMotion(scale: number, duration: number): void {
@@ -282,7 +285,7 @@ export class Renderer {
     const dt = rawDt * scale;
     this.time += dt;
     this.camera.update(rawDt);
-    this.updateFx(dt);
+    this.updateFx(dt, rawDt);
     for (const cb of this.updateCallbacks) {
       try {
         cb(dt, this.time);
@@ -333,7 +336,7 @@ export class Renderer {
   }
 
   /** Fait évoluer les effets plein écran (ondes, flash, aberration). */
-  private updateFx(dt: number): void {
+  private updateFx(dt: number, rawDt: number): void {
     if (this.timers.length) {
       const due: (() => void)[] = [];
       this.timers = this.timers.filter((tm) => {
@@ -348,7 +351,8 @@ export class Renderer {
     }
     for (const w of this.waves) w.t += dt;
     this.waves = this.waves.filter((w) => w.t < w.duration);
-    this.flashFx.a = Math.max(0, this.flashFx.a - dt * this.flashFx.decay * Math.max(0.2, this.flashFx.a));
+    // le flash s'éteint en temps réel (indépendant du ralenti) : un éclair, pas un voile
+    this.flashFx.a = Math.max(0, this.flashFx.a - rawDt * this.flashFx.decay * Math.max(0.25, this.flashFx.a));
     this.chromaBoost = Math.max(0, this.chromaBoost - dt * 0.02);
   }
 

@@ -175,7 +175,7 @@ export interface CurrencyDef {
 }
 
 export const CURRENCIES: Record<CurrencyId, CurrencyDef> = {
-  gold: { id: 'gold', name: 'Or', short: 'Or', color: '#f2c14e', icon: 'two-coins', description: 'Vente d’objets, coffres, combats.' },
+  gold: { id: 'gold', name: 'Or', short: 'Or', color: '#f2c14e', icon: 'coins', description: 'Vente d’objets, coffres, combats.' },
   iron: { id: 'iron', name: 'Fer brut', short: 'Fer', color: '#a7a9ad', icon: 'anvil', description: 'Recyclage d’objets Communs et Inhabituels. Améliorations de base.' },
   essence: { id: 'essence', name: 'Essence arcanique', short: 'Essence', color: '#5aa2ff', icon: 'crystal-growth', description: 'Recyclage d’objets Rares et Épiques. Améliorations avancées.' },
   ember: { id: 'ember', name: 'Braise d’âme', short: 'Braise', color: '#ff9a2e', icon: 'burning-embers', description: 'Recyclage d’objets Légendaires, boss. Améliorations légendaires.' },

@@ -44,10 +44,12 @@ export interface ChestPose {
   gem: number;
   runeGlow: number;
   heat: number;
+  /** Assombrissement ambiant (extinction des torches, Néant). */
+  dark: number;
 }
 
 export function defaultPose(): ChestPose {
-  return { lid: 0, lidJitter: 0, glow: 0, glowColor: { r: 255, g: 220, b: 160 }, seam: 0, flash: 0, lockBroken: false, gem: 0.4, runeGlow: 0, heat: 0 };
+  return { lid: 0, lidJitter: 0, glow: 0, glowColor: { r: 255, g: 220, b: 160 }, seam: 0, flash: 0, lockBroken: false, gem: 0.4, runeGlow: 0, heat: 0, dark: 0 };
 }
 
 // Géométrie (unités locales ; origine = centre de l'arête avant basse)
@@ -497,6 +499,22 @@ export class ChestRenderer {
       ctx.strokeStyle = shade(style.trim, 0.55);
       ctx.lineWidth = 1;
       ctx.stroke();
+    }
+
+    // ---------- assombrissement ambiant ----------
+    if (pose.dark > 0.01) {
+      ctx.save();
+      ctx.fillStyle = `rgba(2,1,4,${Math.min(0.9, pose.dark)})`;
+      poly(ctx, [P(-hw, 0, 0), P(hw, 0, 0), P(hw, 0, DP), P(hw, HB, DP), P(hw, HB, 0), P(-hw, HB, 0)]);
+      ctx.fill();
+      for (const s of strips) {
+        if (!s.front) continue;
+        poly(ctx, quad(-hw, hw, s.a, s.b));
+        ctx.fill();
+      }
+      poly(ctx, pts.map((p) => P(hw, p.y, p.z)));
+      ctx.fill();
+      ctx.restore();
     }
 
     // ---------- fuite de lumière ----------

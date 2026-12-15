@@ -85,3 +85,14 @@ describe('LootEngine', () => {
     expect(normal.curse).toBeUndefined();
   });
 });
+
+describe('Icônes', () => {
+  it('toutes les icônes référencées existent', async () => {
+    const { ICON_PATHS } = await import('../src/assets/iconPaths');
+    const { CURRENCIES } = await import('../src/config/gameConfig');
+    const missing: string[] = [];
+    for (const b of ITEM_BASES) if (!ICON_PATHS[b.icon]) missing.push(b.icon);
+    for (const c of Object.values(CURRENCIES)) if (!ICON_PATHS[c.icon]) missing.push(c.icon);
+    expect(missing).toEqual([]);
+  });
+});
