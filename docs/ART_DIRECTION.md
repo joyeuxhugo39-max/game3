@@ -42,6 +42,13 @@ Exigence : un personnage se reconnaît **à sa silhouette seule** (test : rempli
   Interdit : membres en traits uniformes, articulations absentes, « assemblage de bâtons ».
 - **Héros** : proportions héroïques (≈ 7 têtes), visage ou heaume lisible, matériaux distincts (cuir, bronze, tissu),
   arme à l'échelle réelle, équipement porté visible (casque, armure, bouclier changent l'apparence).
+  Mis en œuvre dans `src/render/HeroArt.ts` (squelette 2D articulé, vue de dos de trois quarts) ; règles :
+  la **matière vient du type d'objet** (cuir, écailles de bronze, lamelles, plaques, cotte, robe), la **rareté
+  n'apparaît qu'en accents** (incrustations, halo de lame) — jamais l'armure repeinte aux couleurs de rareté ;
+  le métal d'un unique est **patiné vers l'acier** (sa teinte reste reconnaissable sans virer au bonbon) ;
+  halos et traînées sont dessinés **hors silhouette** ; cape asymétrique sur l'épaule gauche, qui laisse lire
+  l'armure du dos ; parade : bouclier levé dégagé à gauche de la tête (vu de dos, un bouclier tenu droit devant
+  serait caché par le corps). Contrôle : `npm run visual:sheet` (planche poses × tenues × silhouettes).
 - **Ennemis** : chaque type a une silhouette propre (gabarit, posture, arme, accessoire) — pas une recoloration.
 - **Boss** : 2 à 2,5 × la taille du héros, élément de signature (couronne, ronces, trident…), phases visibles.
 - Lisibilité de jeu : l'attaque en préparation se lit sur la **pose** avant le halo de télégraphe.
@@ -57,7 +64,7 @@ Exigence : un personnage se reconnaît **à sa silhouette seule** (test : rempli
 - Typographie : **Cinzel** (titres, capitales espacées), **Spectral** (texte). Pas d'autres familles.
 - Cadres : anthracite + liseré or patiné fin ; coins ornés discrets ; ombres portées douces.
 - Hiérarchie : 1 action principale par écran, visible en 1 seconde ; chiffres importants en or clair.
-- Lisibilité : contraste texte ≥ 4,5:1 ; cible tactile ≥ 44 px ; zone sûre mobile respectée ; rien ne masque le héros
+- Lisibilité : contraste texte ≥ 4,5:1 ; cible cliquable ≥ 24 px ; lisible dès 1280×720 (pas de mobile, D10) ; rien ne masque le héros
   ni les télégraphes pendant un combat (défauts U1, U2).
 - Animations d'UI : 120–260 ms, courbes `--ease-out-expo` / `--ease-out-back` ; jamais d'animation bloquante.
 
@@ -69,6 +76,6 @@ Exigence : un personnage se reconnaît **à sa silhouette seule** (test : rempli
 
 ## 8. Contrôle
 
-Toute modification visuelle : captures `npm run visual:capture` (1600×900 + mobile), séquences
+Toute modification visuelle : captures `npm run visual:capture` (1600×900 et 1280×720 ; pas de mobile, D10), séquences
 `npm run visual:anim`, revue `art-director` puis `critic`. Une critique cite des captures précises et ce document.
 Références autorisées : genres et techniques ; **interdit** : reproduire personnages, logos ou décors d'un jeu existant.

@@ -16,7 +16,7 @@ test) ne compte pas. Référentiels : `CLAUDE.md`, `docs/ART_DIRECTION.md`, `doc
    ```
    npm run check
    npm run visual:capture -- --only <scènes touchées> --label revue --size 1600x900
-   npm run visual:capture -- --only <scènes touchées> --label revue-mobile --mobile
+   npm run visual:capture -- --only <scènes touchées> --label revue-1280 --size 1280x720
    npm run visual:anim -- --scene <chest|idle|combat|boss> --name revue      # si mouvement
    npm run ui:audit -- --only <scènes> --label revue                         # si UI
    npm run perf -- --scenes <scènes> --label revue                           # si rendu/particules
@@ -37,7 +37,7 @@ test) ne compte pas. Référentiels : `CLAUDE.md`, `docs/ART_DIRECTION.md`, `doc
 | Direction artistique | palette 70/25/5, lumière, matières, cohérence Dark Fantasy, aucune copie d'un jeu existant |
 | Animation | poids, anticipation, arcs, timing, fin propre (planches) |
 | Game feel | impact, réponse aux commandes, récompense du butin, rythme |
-| UI/UX | hiérarchie, accessibilité (audit), mobile, français correct |
+| UI/UX | hiérarchie, accessibilité (audit), lisibilité en 1280×720, français correct (pas de mobile, D10) |
 | Cohérence documentaire | conforme aux documents ; documents à jour |
 | Robustesse technique | tests verts, pas d'erreur console, performance non dégradée, sauvegarde intacte |
 | Règles du projet | pas de coopération (D1), validation serveur (D3), taux honnêtes (D6), aucun secret, licences (D7) |

@@ -26,7 +26,7 @@ ignorer un test pour obtenir du vert. Un test rouge légitime se signale au prop
 2. Pour chaque échec : reproduire, isoler (scène, graine, étape), lire `test-results/**/*-diff.png`, conclure
    « régression » ou « changement voulu » avec preuve.
 3. Ajouter un test pour tout défaut trouvé sans couverture. Utiliser `advanceUntil`, jamais `waitForFunction` en horloge figée.
-4. Explorer au-delà du script : rechargement en pleine animation, double clic, redimensionnement, mobile 390×844.
+4. Explorer au-delà du script : rechargement en pleine animation, double clic, redimensionnement de 1280×720 à 1920×1080 (pas de mobile, D10).
 
 ## Critères de réussite
 - Chaque affirmation « ça marche » est adossée à une commande et son résultat (sortie citée).

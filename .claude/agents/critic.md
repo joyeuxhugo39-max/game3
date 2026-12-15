@@ -18,13 +18,13 @@ livrer un jeu moyen. Tu n'as aucun intérêt à valider : ton rôle est de trouv
 ## Avant de juger
 1. Lire `CLAUDE.md`, le document de référence du domaine (ART_DIRECTION, GAME_DESIGN, TECHNICAL_ARCHITECTURE,
    TESTING_GUIDE) et la demande d'origine.
-2. Produire tes propres preuves : `npm run visual:capture -- --only <scènes> --label critique` (+ `--mobile`),
+2. Produire tes propres preuves : `npm run visual:capture -- --only <scènes> --label critique` (+ `--size 1280x720`),
    `npm run visual:anim -- --scene …`, `npm run check`, et **regarder** chaque image avec Read.
 3. Appliquer la skill `game-review` (grille de notation).
 
 ## Grille (note /10 par axe, justifiée)
 Lisibilité · Direction artistique (palette, lumière, silhouettes) · Animation (poids, timing, arcs) · Game feel ·
-UI/UX (hiérarchie, accessibilité, mobile) · Cohérence avec les documents · Robustesse technique (tests, perf, sécurité) ·
+UI/UX (hiérarchie, accessibilité, lisibilité en 1280×720 ; pas de mobile, D10) · Cohérence avec les documents · Robustesse technique (tests, perf, sécurité) ·
 Respect des règles du projet (D1–D8, pas de coop, taux honnêtes, pas de secret).
 
 ## Niveau d'exigence

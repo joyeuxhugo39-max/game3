@@ -92,7 +92,7 @@ Client A ──WebRTC DataChannel (entrées de duel, 30 Hz)── Client B
 
 ## 6. Performance (détail : skill `performance`)
 
-Budget : 60 i/s sur portable intégré, ≤ 16,6 ms par image dont ≤ 4 ms de logique ; particules plafonnées ;
+Budget : 60 i/s sur ordinateur portable à GPU intégré (cible ordinateur uniquement, D10), ≤ 16,6 ms par image dont ≤ 4 ms de logique ; particules plafonnées ;
 pas d'allocation par image dans les boucles chaudes ; textures ≤ 2048 px ; bundle initial surveillé (`vite build`).
 
 ## 7. Outillage du studio

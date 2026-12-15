@@ -62,6 +62,10 @@ Historique : au seuil 0,1 (défaut Playwright), A et B **passaient** (contre-tes
 `dungeon-map`, `dungeon-combat`, `dungeon-boss`. Profils : `fresh`, `midgame` (30 coffres, niveau ~24), `veteran` (4 actes).
 Ajouter une scène : une entrée dans `SCENES` ; l'ajouter à `REGRESSION_SCENES` (`visual.spec.ts`) si elle doit être surveillée.
 
+**Piège : ne rien modifier sous `src/` pendant une exécution Playwright.** Les tests tournent contre le serveur Vite
+de développement ; une modification recharge la page à chaud et le test en cours échoue sur « Execution context
+was destroyed … navigation » (vécu le 15/12 : `chaque rareté se révèle sans erreur`, puis 8/8 en relançant sans édition).
+
 ## 4. Mettre à jour les références visuelles (procédure stricte)
 
 1. Le changement visuel est **voulu** et a été inspecté (`npm run visual:capture -- --only <scènes>`, images lues).
@@ -73,11 +77,18 @@ Le hook de protection refuse toute écriture directe dans `e2e/__screenshots__/`
 
 ## 5. Inspection des animations
 
-`npm run visual:anim -- --scene <chest|idle|combat|boss> [--rarity mythic] [--act 2] [--fps 15] [--duration 5] [--size 1600x900]`
+`npm run visual:anim -- --scene <chest|idle|combat|boss> [--rarity mythic] [--act 2] [--fps 15] [--duration 5] [--size 1600x900] [--keys 0.3:KeyE,1.2:Space]`
+(`--keys` : touches pressées à l'instant donné, en secondes de temps de jeu — frappe `KeyE`, parade `Space`, déplacement `KeyA`/`KeyD`.)
+
+Planche de personnage : `npm run visual:sheet [-- --subject hero --scale 240 --name hero-v2]` → `artifacts/sheet/<nom>.png`.
+Ligne 1 : une tenue dans toutes les poses (repos, impact, retour de frappe, parade, coup reçu, pas) ; ligne 2 :
+8 tenues au repos (l'équipement doit changer la silhouette) ; ligne 3 : les mêmes en aplat noir, seuil d'opacité
+à 50 % (halos et ombre douce exclus) — test de silhouette d'ART_DIRECTION §4. À regarder avant toute capture d'arène.
 → `artifacts/anim/<nom>/frame_###.png`, `sheet.png` (planche 6 colonnes), `anim.mp4` et `anim.gif` (ffmpeg).
 Lire la planche, puis les images clés (anticipation, impact, retour) ; vérifier arcs, timing, lisibilité des télégraphes,
 absence de saut d'une image à l'autre. Captures fixes : `npm run visual:capture -- --only hall --label avant`, puis
-`--label apres`, et comparer les deux dossiers ; `--mobile` pour 390×844 (dsf 2).
+`--label apres`, et comparer les deux dossiers ; `--size 1280x720` pour la plus petite fenêtre visée. (`--mobile`, 390×844,
+existe encore mais n'est plus exigé : pas de version mobile, D10.)
 
 ## 6. Hooks automatiques (`.claude/settings.json`, scripts `.claude/hooks/`)
 
@@ -94,7 +105,7 @@ Tester un hook : `echo '<json>' | CLAUDE_PROJECT_DIR=$PWD node .claude/hooks/<sc
 
 | Commande | Mesure | Sortie | Skill |
 |---|---|---|---|
-| `npm run ui:audit -- --only a,b [--mobile] [--strict] [--label x]` | contraste WCAG (fond composé des ancêtres, sinon estimé), cibles < 24 px (< 44 px mobile), texte < 12 px, éléments hors écran, chevauchements | `artifacts/ui-audit/<label>/<scène>.json` + résumé ; `--strict` échoue s'il reste une erreur | `perfect-ui` |
+| `npm run ui:audit -- --only a,b [--strict] [--label x]` | contraste WCAG (fond composé des ancêtres, sinon estimé), cibles < 24 px, texte < 12 px, éléments hors écran, chevauchements | `artifacts/ui-audit/<label>/<scène>.json` + résumé ; `--strict` échoue s'il reste une erreur | `perfect-ui` |
 | `npm run perf -- --scenes hall,chest,combat,boss [--frames 240] [--label x]` | après 30 images de chauffe : coût d'une image (médiane, p95, max, % > 16,7 ms) et image complète avec `gl.finish()` (GPU compris), cadence rAF réelle 3 s, particules max, tas JS, nœuds DOM — en temps réel (horloge non simulée) | `artifacts/perf/<label>/report.md` + `.json` | `performance` |
 | `npm run loot:report [-- <tirages> <graine>]` | par coffre : poids, % affiché (normalisé), % observé, écart en σ ; pitié (promotions, plus longue série) ; sortie 1 si \|z\| > 4 ou pitié > Rare | `artifacts/loot-report.md` | `loot-balance` |
 | `npm run visual:stability -- --only a,b [--shots 10] [--args "--flag"]` | nombre de rendus distincts d'une scène figée (doit être 1) ; `--args` essaie des options Chromium | console ; échec si > 1 variante | diagnostic D4 |

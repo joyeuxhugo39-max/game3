@@ -11,7 +11,8 @@ import { ENEMIES } from '../combat/content';
 import type { CombatEvent, CombatView, EnemyView, HeroView } from '../combat/CombatSim';
 import { clamp01, outBack, outCubic } from '../core/easing';
 import { hexToRgb, RGB } from '../core/math';
-import { ActorPose, drawEnemy, drawHero } from './ActorArt';
+import { ActorPose, drawEnemy } from './ActorArt';
+import { drawHero, HeroGear } from './HeroArt';
 import type { Light } from './Compositor';
 import { PKind, PLayer } from './ParticleSystem';
 import type { Renderer } from './Renderer';
@@ -88,10 +89,11 @@ interface FlashLight {
 }
 
 export interface HeroLook {
-  weapon: HTMLCanvasElement | null;
-  shield: HTMLCanvasElement | null;
+  gear: HeroGear;
   trim: string;
 }
+
+const NO_GEAR: HeroGear = { weapon: null, offhand: null, helmet: null, armor: null, gloves: null, boots: null };
 
 export class ArenaRenderer {
   view: CombatView | null = null;
@@ -1024,7 +1026,7 @@ export class ArenaRenderer {
     const fx = this.hfx(h);
     const pos = this.heroPos(h, v);
     const p = this.floor(fx.x, pos.Z);
-    const look = this.looks.get(h.id) ?? { weapon: null, shield: null, trim: '#d6a44c' };
+    const look = this.looks.get(h.id) ?? { gear: NO_GEAR, trim: '#d6a44c' };
     drawHero(
       ctx,
       p.x,
@@ -1044,8 +1046,7 @@ export class ArenaRenderer {
         skill: fx.skill,
         ranged: h.style !== 'melee',
       },
-      look.weapon,
-      look.shield,
+      look.gear,
       look.trim,
     );
     // allié : nom + barre de vie

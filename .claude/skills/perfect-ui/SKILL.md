@@ -1,6 +1,6 @@
 ---
 name: perfect-ui
-description: Procédure de finition d'une interface de LOOT RUSH (HUD, panneaux, modales, donjon, mobile). À utiliser pour toute création ou modification d'UI (src/ui, src/modes/*UI*, styles.css) avant de la déclarer terminée — audit automatique (contraste, cibles, chevauchements, débordements), captures bureau + mobile, comparaison à ART_DIRECTION §6.
+description: Procédure de finition d'une interface de LOOT RUSH (HUD, panneaux, modales, donjon ; ordinateur uniquement, D10). À utiliser pour toute création ou modification d'UI (src/ui, src/modes/*UI*, styles.css) avant de la déclarer terminée — audit automatique (contraste, cibles, chevauchements, débordements), captures 1600×900 et 1280×720, comparaison à ART_DIRECTION §6.
 ---
 
 # perfect-ui — une interface lisible en une seconde, sur bureau comme sur téléphone
@@ -15,15 +15,15 @@ Référence : `docs/ART_DIRECTION.md` §1 (palette), §2 (couleurs réservées),
 2. **Mesurer avant** (même si l'écran existe déjà) :
    ```
    npm run ui:audit -- --only <scènes> --label avant
-   npm run ui:audit -- --only <scènes> --mobile --label avant-mobile
    npm run visual:capture -- --only <scènes> --label avant --size 1600x900
-   npm run visual:capture -- --only <scènes> --label avant-mobile --mobile
+   npm run visual:capture -- --only <scènes> --label avant-1280 --size 1280x720
    ```
    Rapports : `artifacts/ui-audit/<label>/<scène>.json` ; images : `artifacts/captures/<label>/`.
 3. **Modifier** — une seule intention par étape. Jetons CSS existants (`--gold-hi`, `--ink-*`, `--ease-out-*`)
    plutôt que des valeurs en dur ; Cinzel pour les titres, Spectral pour le texte, aucune autre famille.
 4. **Mesurer après** — mêmes commandes avec `--label apres` ; `npm run check`.
-5. **Regarder** chaque capture avec l'outil Read (bureau ET mobile), à côté de la capture « avant ».
+5. **Regarder** chaque capture avec l'outil Read (1600×900 ET 1280×720), à côté de la capture « avant ».
+   Pas de version mobile (D10) : aucune capture ni critère mobile.
    Vérifier à l'œil ce que l'audit ne voit pas : hiérarchie, alignements, respiration, cohérence des cadres,
    rien sur le héros ni sur les télégraphes en combat.
 6. **Critique** — skill `game-review` (ou agent `critic`) sur les captures « après ».
@@ -35,7 +35,7 @@ Référence : `docs/ART_DIRECTION.md` §1 (palette), §2 (couleurs réservées),
 | Critère | Seuil | Mesuré par |
 |---|---|---|
 | Contraste du texte | ≥ 4,5:1 (≥ 3:1 si ≥ 24 px ou gras ≥ 18,66 px) ; « fond estimé » = vérifier sur la capture | `ui:audit` (`contraste`) |
-| Cible interactive | ≥ 24 px partout (erreur) ; ≥ 44 px sur mobile | `ui:audit` (`cible-trop-petite`, `cible-tactile`) |
+| Cible interactive | ≥ 24 px partout (erreur) | `ui:audit` (`cible-trop-petite`) |
 | Taille de texte | ≥ 12 px ; 10–12 px seulement pour un libellé secondaire, justifié ; < 10 px interdit | `ui:audit` (`texte-petit`) |
 | Chevauchement d'éléments interactifs | aucun | `ui:audit` (`chevauchement`) |
 | Texte hors écran / tronqué | aucun | `ui:audit` (`hors-ecran`) + Read |
@@ -47,9 +47,9 @@ Référence : `docs/ART_DIRECTION.md` §1 (palette), §2 (couleurs réservées),
 
 ## Conditions de validation (toutes requises)
 
-- `npm run ui:audit -- --only <scènes> --strict` et `… --mobile --strict` : **0 erreur** sur les écrans modifiés
+- `npm run ui:audit -- --only <scènes> --strict` : **0 erreur** sur les écrans modifiés
   (les avertissements restants sont listés et justifiés dans le compte rendu).
-- Captures « avant / après » bureau et mobile regardées ; le compte rendu cite les fichiers.
+- Captures « avant / après » 1600×900 et 1280×720 regardées ; le compte rendu cite les fichiers.
 - Note `game-review` ≥ 8/10 sur l'axe UI/UX, aucun axe < 8 sur les écrans touchés.
 - `npm run check`, `npm run test:smoke`, `npm run test:visual` verts (références mises à jour seulement si voulu).
 - `docs/PROJECT_STATUS.md` mis à jour (défauts U* corrigés ou ajoutés).

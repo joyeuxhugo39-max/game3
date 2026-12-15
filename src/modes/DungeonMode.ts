@@ -13,7 +13,7 @@ import type { Game } from '../game/Game';
 import type { Item } from '../loot/LootEngine';
 import { ArenaRenderer, TELE } from '../render/ArenaRenderer';
 import type { HallScene } from '../render/HallScene';
-import { renderIcon, specForItem, weaponSprite } from '../render/ItemIcons';
+import { gearOf } from '../render/HeroArt';
 import type { Renderer } from '../render/Renderer';
 import { animate, h } from '../ui/dom';
 import { itemCard } from '../ui/ItemCard';
@@ -31,12 +31,7 @@ export function weaponStyle(game: Game): WeaponStyle {
 }
 
 export function heroLook(game: Game, trim = '#d6a44c') {
-  const eq = game.profile.equipped;
-  return {
-    weapon: eq.weapon ? weaponSprite(specForItem(eq.weapon), 128) : null,
-    shield: eq.offhand ? renderIcon(specForItem(eq.offhand), 96) : null,
-    trim,
-  };
+  return { gear: gearOf(game.profile.equipped), trim };
 }
 
 export function heroInit(game: Game, id: string, extra: Partial<HeroInit> = {}): HeroInit {

@@ -45,9 +45,10 @@ npm run check               # tsc --noEmit + vitest (≈ 5 s)
 npm run test:smoke          # Playwright : 8 parcours d'interaction (≈ 2,5 min)
 npm run test:visual         # Playwright : 12 scènes, tolérance 0 pixel (≈ 3 min)
 npm run test:visual:update  # régénère les références (après validation visuelle seulement)
-npm run visual:capture -- --only hall,dungeon-combat [--size 1600x900] [--mobile]
-npm run visual:anim -- --scene chest --rarity legendary --fps 10 --duration 4
-npm run ui:audit -- --only hall,panel-forge [--mobile] [--strict]   # contraste, cibles, débordements
+npm run visual:capture -- --only hall,dungeon-combat [--size 1600x900]
+npm run visual:anim -- --scene chest --rarity legendary --fps 10 --duration 4   # --keys 0.3:Space pour agir
+npm run visual:sheet -- --name hero-v2   # planche personnage : poses × tenues × silhouettes
+npm run ui:audit -- --only hall,panel-forge [--strict]   # contraste, cibles, débordements
 npm run perf -- --scenes hall,chest,combat,boss --label avant         # coût d'image, cadence, mémoire
 npm run loot:report         # taux affichés vs observés (100 000 tirages / coffre), pitié
 npm run visual:stability    # une scène figée donne-t-elle toujours la même image ?
@@ -67,6 +68,7 @@ Journal d'audit des hooks : `node_modules/.cache/lr-hooks/hooks.log`.
 
 ## Règles permanentes
 
+- **Pas de version mobile** (D10) : cible navigateur d'ordinateur, de 1280×720 à 1920×1080.
 - **Pas de mode coopératif** (D1). Multijoueur = compétitif uniquement : profils, comparateur, duels 1v1, classement.
 - Le client ne s'attribue **jamais** une victoire ni des points : validation serveur (D3).
 - Aucun secret dans le frontend ni dans le dépôt ; GitHub n'est pas une base de données de joueurs.

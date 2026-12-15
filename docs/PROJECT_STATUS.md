@@ -1,7 +1,7 @@
 # LOOT RUSH — état du projet
 
 > Mis à jour à chaque fin d'étape. La section **Journal des décisions** fait foi en cas de contradiction.
-> Dernière mise à jour : 15/12/2026 — mise en place du studio (mission « environnement de développement »).
+> Dernière mise à jour : 15/12/2026 — phase 2, étape 1 (héros) validée ; décision D10 (pas de version mobile).
 
 ## 1. Où en est-on ?
 
@@ -9,7 +9,7 @@
 |---|---|
 | 0. Studio : agents, skills, hooks, contrôle visuel, mémoire | **validé** (rapport §7) |
 | 1. Audit complet + plan | **fait** (ce document, §2 à §4) |
-| 2. Scène de référence parfaite (héros, 2 ennemis, 1er donjon, lumière, UI, animations) | à faire — prochaine étape |
+| 2. Scène de référence parfaite (héros, 2 ennemis, 1er donjon, lumière, UI, animations) | **en cours** — étape 1 (héros) validée, étape 2 (squelette guerrier) suivante |
 | 3. Polissage dans l'ordre : héros → animations héros → 1er ennemi → ses animations → environnement → lumière → FX de combat → UI → FX de loot → cohérence | à faire |
 | 4. Gameplay (5 zones, ≥ 15 types d'ennemis, équilibrage) | à faire |
 | 5. Multijoueur compétitif (profils, comparateur, duels 1v1, classement, saisons) | à faire |
@@ -35,7 +35,10 @@ Répartition d'effort visée : 35 % art · 25 % animations/VFX · 15 % gameplay/
 | # | Défaut | Phase | Source |
 |---|---|---|---|
 | A1 | Squelettes « en bâtons » : pas de crâne détaillé, cage thoracique, vertèbres, bassin, articulations | 2 | captures donjon |
-| A2 | Héros = grande silhouette sombre encapuchonnée, peu lisible ; arme petite | 2-3 | captures donjon |
+| A2 | ~~Héros = grande silhouette sombre encapuchonnée, peu lisible ; arme petite~~ **corrigé en P2.1** (`HeroArt.ts`) ; reste A5 | 2-3 | captures donjon |
+| A5 | Héros, finitions : jambes encore tubulaires (mollet, genou peu modelés), mains en boules, casque/capuche sombre peu détaillé à l'échelle du jeu, contre-jour discret | 3 | `artifacts/sheet/hero-v5.png`, revue P2.1 |
+| N1 | Frappe du héros sans anticipation : le combat émet `swing` à l'impact, la pose passe du repos à l'impact en 1 image (la traînée et le retour sont corrects). Il faut un évènement d'armé dans `CombatSim` | 2 (étape 6) | `npm run visual:anim -- --scene combat --fps 30` |
+| U6 | La barre de vie du héros passe sur ses bottes (1280×720 et 1600×900) ; la surbrillance du couloir actif est trop lumineuse | 2 (étape 7) | `dungeon-combat` |
 | A3 | 16 ennemis partagent 5 silhouettes (`skeleton`, `archer`, `brute`, `caster`, `shade`) : l'acte change surtout la teinte | 3-4 | `combat/content.ts` |
 | A4 | Arène : sol et murs génériques ; pas encore de crypte gothique (colonnes, arches, tombeaux) | 3 | captures |
 | U1 | Carte de conseil du tutoriel masque le héros (la placer à droite) | 3 (UI) | captures |
@@ -53,15 +56,35 @@ Répartition d'effort visée : 35 % art · 25 % animations/VFX · 15 % gameplay/
 ## 3. Plan détaillé de la prochaine phase (Phase 2 — scène de référence)
 
 Objectif : **une** scène de combat (Catacombes, 1er étage) au niveau de qualité final, qui servira d'étalon.
-1. Héros : silhouette lisible, matériaux (cuir, métal bronze, tissu), arme à l'échelle, contour de lecture.
+1. ~~Héros : silhouette lisible, matériaux (cuir, métal bronze, tissu), arme à l'échelle, contour de lecture.~~
+   **Validé le 15/12/2026** (revue ci-dessous) : `src/render/HeroArt.ts`, planche `npm run visual:sheet`.
 2. Squelette guerrier : anatomie complète (cf. ART_DIRECTION §4), os avec volume et ombrage, patine.
 3. Second ennemi : archer squelette **ou** nécromancien, silhouette différente du premier.
 4. Décor : crypte gothique — colonnes, arches, tombeaux, dalles usées, brume au sol, torches.
 5. Lumière : torches chaudes + clair de lune froid, ombres de contact, halo des télégraphes.
 6. Animations principales : attente, marche latérale, attaque, parade, esquive, touché, mort (héros + 2 ennemis).
 7. UI de combat retouchée (U1, U2).
-Critères de sortie : captures 1600×900 et mobile validées par `art-director` et `critic`, séquences d'animation
+Critères de sortie : captures 1600×900 et 1280×720 validées par `art-director` et `critic` (pas de mobile, D10), séquences d'animation
 inspectées image par image, 60 i/s tenus (skill `performance`), tests verts, références visuelles mises à jour.
+
+### Revue P2.1 — héros — 15/12/2026 (skill `game-review`)
+
+Preuves produites pendant la revue : `npm run check` 58/58 ; `npm run test:smoke` 8/8 ; `npm run test:visual` 12/12 à
+0 pixel (références `dungeon-combat`, `dungeon-boss`, `dungeon-map` régénérées après inspection : écarts limités à la
+zone du héros) ; planches `artifacts/sheet/hero-v1…v5.png` ; captures `artifacts/captures/revue/` (1600×900) et
+`revue-1280/` (1280×720) ; séquences `artifacts/anim/revue/` et `revue2/` (30 i/s, parade) ; `npm run perf --label p2-heros`
+contre `studio` : p95 combat 176,5 ms (+5 %), boss 163,0 ms (+1 %), médianes en baisse (GPU logiciel, cf. P1).
+
+| Axe | Note | Constats |
+|---|---|---|
+| Lisibilité | 8 | silhouettes distinctes pour les 8 tenues (ligne 3 de la planche) ; parade lisible (bouclier dégagé à gauche de la tête) ; contour sombre + contre-jour chaud ; barre de vie sur les bottes (U6) |
+| Direction artistique | 8 | bronze, acier, cuir, laine, robe violette ; rareté limitée aux incrustations et halos ; métaux d'uniques patinés ; avant : capuche sombre et icônes collées (`captures/p2-avant/`) |
+| Animation (périmètre partiel) | 7 | traînée continue sur l'arc réel de la lame, qui s'éteint au retour ; parade levée en ~0,1 s ; cape et respiration ; pas d'anticipation (N1, étape 6) |
+| Robustesse technique | 9 | tests verts, rendu déterministe (2 passes à 0 pixel), coût dans la tolérance de 10 % |
+| Cohérence documentaire | 8 | ART_DIRECTION §4, TESTING_GUIDE (planche, `--keys`), ce document |
+| Règles du projet | 10 | aucun changement de règle ; aucun secret ; aucun asset tiers |
+
+Verdict : **VALIDÉ** pour le périmètre de l'étape 1 (apparence du héros). Reportés : A5 (phase 3), N1 (étape 6), U6 (étape 7).
 
 ## 4. Matrice des capacités de l'environnement (audit vérifié)
 
@@ -98,6 +121,7 @@ Voir le rapport final de la mission (fin de ce document, §7) : chaque élément
 | D7 | antérieure | Audio 100 % procédural. Assets tiers uniquement sous licence vérifiée et créditée en jeu : icônes game-icons.net (CC BY 3.0), textures ambientCG (CC0), polices Cinzel/Spectral (OFL). Aucun nouvel asset sans licence consignée ici. | crédits `ui/panels.ts` |
 | D9 | 15/12/2026 | Complément de D4 : Chromium lancé avec `--disable-partial-raster` et comparaison **exacte** (`threshold: 0`, `maxDiffPixels: 0`). Sans cette option, une page figée alterne entre 2-3 rendus (anticrénelage des bords pivotés/courbes, 4 à 184 px, jusqu'à 21 niveaux) ; avec, 10 captures identiques sur 10 dans chaque scène testée. Le seuil par défaut de Playwright (0,1) est proscrit : il laissait passer un écart de ~80/255 (contre-test raté). | `npm run visual:stability` ; contre-tests TESTING_GUIDE §3 |
 | D8 | 15/12/2026 | Noms de modules demandés (CombatSystem, EnemySystem, PvPManager…) : correspondance documentée dans TECHNICAL_ARCHITECTURE §3 ; les nouveaux modules prennent les noms demandés ; pas de renommage massif de l'existant. | éviter un remaniement risqué |
+| D10 | 15/12/2026 | **Pas de version mobile.** Cible : navigateur d'ordinateur (clavier + souris), fenêtres de 1280×720 à 1920×1080. Plus aucune capture, audit ni critère mobile n'est exigé ; la mise en page mobile existante est laissée en l'état, sans entretien ni test, et pourra être retirée si elle gêne. Les options `--mobile` des outils restent disponibles mais facultatives. | demande du propriétaire du projet |
 
 ## 7. Rapport de la mission « studio » (validation du 15/12/2026)
 

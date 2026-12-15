@@ -22,7 +22,8 @@
     "loot:report": "vite-node scripts/loot-report.ts",
     "perf": "node scripts/visual.mjs perf",
     "ui:audit": "node scripts/visual.mjs ui-audit",
-    "visual:stability": "node scripts/visual.mjs stability"
+    "visual:stability": "node scripts/visual.mjs stability",
+    "visual:sheet": "node scripts/visual.mjs sheet"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",

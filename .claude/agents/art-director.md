@@ -29,7 +29,7 @@ Ne jamais modifier les couleurs de rareté ni de télégraphe (langages réserv�
 ## Méthode
 1. Énoncer l'objectif visuel et 3 à 6 critères vérifiables sur capture (ex. « le crâne montre orbites et mâchoire à 1600×900 »).
 2. Implémenter par petites étapes ; après chaque étape : `npm run check`, capture `--label apres`, comparaison avant/après.
-3. Vérifier en 1600×900 **et** mobile (`--mobile`), en combat **et** au repos.
+3. Vérifier en 1600×900 **et** 1280×720 (`--size 1280x720`), en combat **et** au repos. Pas de mobile (D10).
 4. Appliquer la skill `perfect-ui` pour toute interface.
 5. Si l'image change volontairement : ne pas mettre à jour les références toi-même ; signaler les scènes à régénérer
    (procédure TESTING_GUIDE §4, réalisée après validation du `critic`).

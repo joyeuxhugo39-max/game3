@@ -5,7 +5,7 @@ description: Procédure de mesure et d'optimisation des performances de LOOT RUS
 
 # performance — mesurer, comparer, ne jamais deviner
 
-Budget (`docs/TECHNICAL_ARCHITECTURE.md` §6) : 60 i/s sur portable à GPU intégré ; ≤ 16,6 ms par image dont ≤ 4 ms
+Budget (`docs/TECHNICAL_ARCHITECTURE.md` §6) : 60 i/s sur ordinateur portable à GPU intégré ; ≤ 16,6 ms par image dont ≤ 4 ms
 de logique ; particules plafonnées ; aucune allocation par image dans les boucles chaudes ; textures ≤ 2048 px.
 
 Attention : dans la session, Chromium rend WebGL **en logiciel** (SwiftShader). Les valeurs absolues y sont
