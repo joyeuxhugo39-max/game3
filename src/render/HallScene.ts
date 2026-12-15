@@ -1,0 +1,307 @@
+/**
+ * HallScene — la salle des coffres : torches, estrade, cercle runique,
+ * poussière en suspension, lumières dynamiques et coffre.
+ */
+import { hexToRgb, RGB } from '../core/math';
+import type { ChestAnimationController } from './ChestAnimationController';
+import type { Light } from './Compositor';
+import { PKind, PLayer } from './ParticleSystem';
+import type { Renderer } from './Renderer';
+import { glowSprite } from './sprites';
+
+export class HallScene {
+  private flameT = 0;
+  private moteT = 0;
+  private flicker = [1, 1];
+  private dais: HTMLCanvasElement | null = null;
+  private envTint: RGB = hexToRgb('#1a2233');
+
+  constructor(
+    private readonly r: Renderer,
+    readonly chest: ChestAnimationController,
+  ) {}
+
+  setAmbient(hex: string): void {
+    this.envTint = hexToRgb(hex);
+  }
+
+  update(dt: number, time: number): void {
+    const r = this.r;
+    const ch = this.chest;
+    ch.update(dt);
+    // flammes des torches
+    this.flameT -= dt;
+    const lit = ch.torchesLit;
+    for (let i = 0; i < 2; i++) {
+      const target = 0.85 + Math.sin(time * (9 + i * 3.1)) * 0.06 + Math.sin(time * (23 + i * 5)) * 0.05 + (Math.random() - 0.5) * 0.08;
+      this.flicker[i] += (target - this.flicker[i]) * Math.min(1, dt * 20);
+    }
+    if (lit > 0.5 && this.flameT <= 0) {
+      this.flameT = 0.03;
+      const tc = ch.torchColor;
+      for (const side of [-1, 1]) {
+        const tp = ch.torchPos(side);
+        const fy = tp.y - 16;
+        r.particles.spawn({ x: tp.x + (Math.random() - 0.5) * 8, y: fy, vx: (Math.random() - 0.5) * 12, vy: -55 - Math.random() * 40, kind: PKind.Glow, color: tc, size: 22, sizeEnd: 3, life: 0.45 + Math.random() * 0.2, layer: PLayer.Back });
+        if (Math.random() < 0.3) r.particles.spawn({ x: tp.x, y: fy - 8, vx: (Math.random() - 0.5) * 30, vy: -60 - Math.random() * 50, kind: PKind.Ember, color: '#ffb060', size: 4, sizeEnd: 1, life: 1 + Math.random(), layer: PLayer.Back });
+        if (Math.random() < 0.15) r.particles.spawn({ x: tp.x, y: fy - 20, vx: (Math.random() - 0.5) * 10, vy: -30, kind: PKind.Smoke, color: '#1a1614', size: 10, sizeEnd: 30, life: 1.6, alpha: 0.3, layer: PLayer.Back });
+      }
+    }
+    // poussière en suspension dans la lumière
+    this.moteT -= dt;
+    if (this.moteT <= 0) {
+      this.moteT = 0.12;
+      r.particles.spawn({ x: (Math.random() - 0.5) * 1500, y: -300 + Math.random() * 600, vx: (Math.random() - 0.5) * 10, vy: -4 + Math.random() * 8, kind: PKind.Mote, color: '#c8b8a0', size: 3 + Math.random() * 3, sizeEnd: 2, life: 5 + Math.random() * 4, alpha: 0.35, layer: PLayer.Back });
+    }
+    r.particles.update(dt);
+    this.updateLights(time);
+  }
+
+  private updateLights(time: number): void {
+    const r = this.r;
+    const ch = this.chest;
+    const lights: Light[] = [];
+    const tc = ch.torchColor;
+    const lit = ch.torchesLit;
+    for (let i = 0; i < 2; i++) {
+      const side = i === 0 ? -1 : 1;
+      lights.push({ x: side * 4.2, y: 0.3, z: 7.1, radius: 0.7, r: tc.r / 255, g: tc.g / 255, b: tc.b / 255, intensity: 8 * this.flicker[i] * lit });
+    }
+    // lumière du coffre
+    const gc = ch.pose.glowColor;
+    const chestI = 0.18 * ch.pose.gem + ch.lightBoost;
+    lights.push({ x: 0, y: -0.85, z: 3.25, radius: 1.5 + Math.min(2, ch.lightBoost * 0.5), r: gc.r / 255, g: gc.g / 255, b: gc.b / 255, intensity: chestI });
+    // halo au-dessus (faisceau qui éclaire le mur)
+    if (ch.lightBoost > 0.2) {
+      lights.push({ x: 0, y: 0.6, z: 5.5, radius: 2.4, r: gc.r / 255, g: gc.g / 255, b: gc.b / 255, intensity: ch.lightBoost * 0.7 });
+    }
+    // cercle runique
+    const cc = ch.circleColor;
+    lights.push({ x: 0, y: -1.55, z: 3.4, radius: 1.1, r: cc.r / 255, g: cc.g / 255, b: cc.b / 255, intensity: ch.circleGlow * 0.6 });
+    // lumière clé zénithale : un puits de lumière froide qui isole l'estrade
+    const key = (1 - r.room.darkness) * ch.torchesLit;
+    lights.push({ x: 0.15, y: 3.2, z: 3.5, radius: 3.2, r: 0.62, g: 0.66, b: 0.82, intensity: 1.6 * key, spot: 0.92 });
+    r.lights = lights;
+    const t = this.envTint;
+    const dark = r.room.darkness;
+    r.room.ambient = [(t.r / 255) * 0.2 * (1 - dark), (t.g / 255) * 0.2 * (1 - dark), (t.b / 255) * 0.24 * (1 - dark)];
+    void time;
+  }
+
+  private daisCanvas(): HTMLCanvasElement {
+    if (this.dais) return this.dais;
+    // pré-rendu de la texture de l'estrade (pierre sombre)
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 256;
+    const g = c.getContext('2d')!;
+    const grd = g.createLinearGradient(0, 0, 0, 256);
+    grd.addColorStop(0, '#34333a');
+    grd.addColorStop(1, '#45434a');
+    g.fillStyle = grd;
+    g.fillRect(0, 0, 512, 256);
+    for (let i = 0; i < 1800; i++) {
+      const v = Math.random();
+      g.fillStyle = `rgba(${v > 0.5 ? 255 : 0},${v > 0.5 ? 255 : 0},${v > 0.5 ? 255 : 0},${Math.random() * 0.05})`;
+      g.fillRect(Math.random() * 512, Math.random() * 256, 2, 2);
+    }
+    g.strokeStyle = 'rgba(0,0,0,0.35)';
+    g.lineWidth = 1;
+    for (let i = 0; i < 9; i++) {
+      g.beginPath();
+      let x = Math.random() * 512, y = Math.random() * 256;
+      g.moveTo(x, y);
+      for (let k = 0; k < 6; k++) {
+        x += (Math.random() - 0.5) * 60;
+        y += (Math.random() - 0.5) * 30;
+        g.lineTo(x, y);
+      }
+      g.stroke();
+    }
+    this.dais = c;
+    return c;
+  }
+
+  private drawDais(ctx: CanvasRenderingContext2D): void {
+    const r = this.r;
+    const Z = 3.4;
+    const R = 1.18;
+    const H = 0.2;
+    const ring = (rad: number, y: number) => {
+      const pts: { x: number; y: number }[] = [];
+      for (let i = 0; i <= 96; i++) {
+        const a = (i / 96) * Math.PI * 2;
+        pts.push(r.project(Math.cos(a) * rad, y, Z + Math.sin(a) * rad));
+      }
+      return pts;
+    };
+    const floorY = -r.room.Hc;
+    const top = ring(R, floorY + H);
+    const bottom = ring(R + 0.03, floorY);
+    const inner = ring(R * 0.9, floorY + H);
+    const path = (pts: { x: number; y: number }[]) => {
+      ctx.beginPath();
+      pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+      ctx.closePath();
+    };
+    // ombre de contact sur le sol
+    ctx.save();
+    const c0 = r.project(0, floorY, Z);
+    const sh = ctx.createRadialGradient(c0.x, c0.y, 10, c0.x, c0.y, 520);
+    sh.addColorStop(0, 'rgba(0,0,0,0.55)');
+    sh.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = sh;
+    ctx.beginPath();
+    ctx.ellipse(c0.x, c0.y + 6, 520, 120, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    // flanc (moitié avant)
+    ctx.beginPath();
+    for (let i = 0; i <= 48; i++) {
+      const p = bottom[i];
+      if (i === 0) ctx.moveTo(p.x, p.y);
+      else ctx.lineTo(p.x, p.y);
+    }
+    for (let i = 48; i >= 0; i--) ctx.lineTo(top[i].x, top[i].y);
+    ctx.closePath();
+    const sg = ctx.createLinearGradient(-460, 0, 460, 0);
+    sg.addColorStop(0, '#040405');
+    sg.addColorStop(0.3, '#16151a');
+    sg.addColorStop(0.5, '#1c1b20');
+    sg.addColorStop(0.72, '#101013');
+    sg.addColorStop(1, '#040405');
+    ctx.fillStyle = sg;
+    ctx.fill();
+    // blocs du flanc
+    ctx.strokeStyle = 'rgba(0,0,0,0.55)';
+    ctx.lineWidth = 1.5;
+    for (let i = 3; i < 48; i += 6) {
+      const a = top[i], b = bottom[i];
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+    }
+    const vs = ctx.createLinearGradient(0, top[24].y, 0, bottom[24].y);
+    vs.addColorStop(0, 'rgba(0,0,0,0)');
+    vs.addColorStop(1, 'rgba(0,0,0,0.6)');
+    ctx.fillStyle = vs;
+    ctx.beginPath();
+    for (let i = 0; i <= 48; i++) ctx.lineTo(bottom[i].x, bottom[i].y);
+    for (let i = 48; i >= 0; i--) ctx.lineTo(top[i].x, top[i].y);
+    ctx.closePath();
+    ctx.fill();
+    // dessus
+    ctx.save();
+    path(top);
+    ctx.clip();
+    const minY = Math.min(...top.map((p) => p.y));
+    const maxY = Math.max(...top.map((p) => p.y));
+    const minX = Math.min(...top.map((p) => p.x));
+    const maxX = Math.max(...top.map((p) => p.x));
+    ctx.drawImage(this.daisCanvas(), minX, minY, maxX - minX, maxY - minY);
+    const cy = (minY + maxY) / 2;
+    const lg = ctx.createRadialGradient(0, cy, 10, 0, cy, (maxX - minX) / 2);
+    lg.addColorStop(0, 'rgba(170,180,215,0.14)');
+    lg.addColorStop(0.55, 'rgba(110,120,150,0.04)');
+    lg.addColorStop(1, 'rgba(0,0,0,0.55)');
+    ctx.fillStyle = lg;
+    ctx.fillRect(minX, minY, maxX - minX, maxY - minY);
+    // anneau intérieur gravé
+    ctx.strokeStyle = 'rgba(0,0,0,0.5)';
+    ctx.lineWidth = 3;
+    path(inner);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(200,205,225,0.08)';
+    ctx.lineWidth = 1;
+    ctx.translate(0, 2);
+    path(inner);
+    ctx.stroke();
+    ctx.restore();
+    // arête avant éclairée
+    ctx.strokeStyle = 'rgba(210,214,235,0.42)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 2; i <= 46; i++) {
+      const p = top[i];
+      if (i === 2) ctx.moveTo(p.x, p.y);
+      else ctx.lineTo(p.x, p.y);
+    }
+    ctx.stroke();
+  }
+
+  private drawTorch(ctx: CanvasRenderingContext2D, side: number, time: number): void {
+    const ch = this.chest;
+    const tp = ch.torchPos(side);
+    const s = tp.s / 133;
+    ctx.save();
+    ctx.translate(tp.x, tp.y);
+    ctx.scale(s, s);
+    // applique murale
+    ctx.fillStyle = '#121014';
+    ctx.beginPath();
+    ctx.moveTo(-10, 30);
+    ctx.lineTo(10, 30);
+    ctx.lineTo(6, 60);
+    ctx.lineTo(-6, 60);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#2a2420';
+    ctx.fillRect(-3, -2, 6, 40);
+    ctx.fillStyle = '#3a3230';
+    ctx.beginPath();
+    ctx.moveTo(-14, -6);
+    ctx.lineTo(14, -6);
+    ctx.lineTo(9, 6);
+    ctx.lineTo(-9, 6);
+    ctx.closePath();
+    ctx.fill();
+    // flamme
+    const lit = ch.torchesLit;
+    if (lit > 0.05) {
+      const c = ch.torchColor;
+      ctx.globalCompositeOperation = 'lighter';
+      const fl = this.flicker[side < 0 ? 0 : 1];
+      ctx.globalAlpha = lit;
+      const spr = glowSprite(c);
+      ctx.drawImage(spr, -60 * fl, -90 * fl, 120 * fl, 120 * fl);
+      ctx.globalAlpha = lit * 0.9;
+      for (let i = 0; i < 3; i++) {
+        const w = 14 - i * 4;
+        const h = (34 - i * 8) * fl;
+        const sway = Math.sin(time * 11 + i * 2 + side) * 3;
+        const g = ctx.createRadialGradient(sway, -h * 0.45, 1, 0, -h * 0.3, h);
+        g.addColorStop(0, i === 2 ? 'rgba(255,255,230,1)' : `rgba(${c.r},${Math.min(255, c.g + 60)},${c.b},0.9)`);
+        g.addColorStop(1, `rgba(${c.r},${c.g},${c.b},0)`);
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(-w, -4);
+        ctx.quadraticCurveTo(-w, -h * 0.6, sway, -h);
+        ctx.quadraticCurveTo(w, -h * 0.6, w, -4);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  render(time: number): void {
+    const r = this.r;
+    const ctx = r.beginScene();
+    const m = ctx.getTransform();
+    // arrière-plan
+    for (const side of [-1, 1]) this.drawTorch(ctx, side, time);
+    r.particles.render(ctx, m, PLayer.Back, time);
+    ctx.setTransform(m);
+    this.drawDais(ctx);
+    this.chest.drawFloorCircle(ctx, time);
+    this.chest.drawBack(ctx, time);
+    ctx.setTransform(m);
+    this.chest.drawChest(ctx, time);
+    ctx.setTransform(m);
+    this.chest.drawFront(ctx, time);
+    ctx.setTransform(m);
+    r.particles.render(ctx, m, PLayer.Front, time);
+    ctx.setTransform(m);
+  }
+}

@@ -1,0 +1,230 @@
+/**
+ * Game — façade de la logique de jeu. Détient le profil, applique les
+ * systèmes, émet des événements pour l'UI / l'audio et planifie la sauvegarde.
+ * Aucune dépendance au rendu : testable et réutilisable par l'hôte réseau.
+ */
+import { ChestId, CurrencyId, Rarity } from '../config/gameConfig';
+import { Emitter } from '../core/events';
+import type { Item } from '../loot/LootEngine';
+import type { Slot } from '../loot/itemData';
+import { canOpen, openChest, OpenResult, RandomSource, SECURE_RANDOM } from './ChestSystem';
+import { equip, statsOf, unequip } from './EquipmentSystem';
+import { bulkSalvage, expand, Result, salvage, sell, toggleLock } from './InventorySystem';
+import { AchievementDef, addXp, checkAchievements, checkUnlocks, claimObjective, FeatureDef } from './ProgressionSystem';
+import { SaveSystem } from './SaveSystem';
+import { newProfile, Profile, Settings } from './state';
+import { purify, upgrade, UpgradeOutcome } from './UpgradeSystem';
+
+export interface GameEvents {
+  change: void;
+  currency: { id: CurrencyId; delta: number };
+  levelUp: { level: number };
+  unlock: FeatureDef;
+  achievement: AchievementDef;
+  opened: OpenResult;
+  equip: { slot: Slot; item: Item };
+  upgrade: { item: Item; outcome: UpgradeOutcome };
+  toast: { text: string; kind?: 'info' | 'good' | 'bad' | 'rare'; sub?: string };
+  settings: Settings;
+}
+
+export class Game {
+  readonly events = new Emitter<GameEvents>();
+  profile: Profile;
+  rand: RandomSource = SECURE_RANDOM;
+
+  constructor(readonly save: SaveSystem = new SaveSystem()) {
+    const loaded = save.load();
+    this.profile = loaded.source === 'new' ? newProfile() : loaded.profile;
+    if (loaded.warning) queueMicrotask(() => this.events.emit('toast', { text: loaded.warning!, kind: 'bad' }));
+    save.attach(() => this.profile);
+    this.after(false);
+  }
+
+  get stats() {
+    return statsOf(this.profile);
+  }
+
+  /** Post-traitement commun après toute action : déblocages, succès, sauvegarde. */
+  private after(emitChange = true, before?: Record<CurrencyId, number>): void {
+    const p = this.profile;
+    for (const f of checkUnlocks(p)) this.events.emit('unlock', f);
+    for (const a of checkAchievements(p)) this.events.emit('achievement', a);
+    if (before) {
+      for (const k of Object.keys(before) as CurrencyId[]) {
+        const d = p.currencies[k] - before[k];
+        if (d !== 0) this.events.emit('currency', { id: k, delta: d });
+      }
+    }
+    if (emitChange) {
+      this.events.emit('change', undefined);
+      this.save.schedule();
+    }
+  }
+
+  private snapshot(): Record<CurrencyId, number> {
+    return { ...this.profile.currencies };
+  }
+
+  private wrap<T>(fn: () => Result<T>): Result<T> {
+    const before = this.snapshot();
+    const r = fn();
+    if (!r.ok) this.events.emit('toast', { text: r.reason, kind: 'bad' });
+    this.after(true, before);
+    return r;
+  }
+
+  canOpen(id: ChestId) {
+    return canOpen(this.profile, id);
+  }
+
+  /**
+   * Ouvre un coffre. Les conséquences visibles (monnaies, niveau) sont émises
+   * par l'appelant via `commitOpen` une fois l'animation de révélation jouée,
+   * pour ne jamais divulguer la rareté avant la mise en scène.
+   */
+  open(id: ChestId, force?: Rarity): Result<OpenResult> {
+    const before = this.snapshot();
+    const r = openChest(this.profile, id, this.rand, force);
+    if (!r.ok) {
+      this.events.emit('toast', { text: r.reason, kind: 'bad' });
+      return r;
+    }
+    this.pendingOpen = { result: r.value, before };
+    this.save.schedule(); // le résultat est enregistré tout de suite (pas d'abus par rechargement)
+    return r;
+  }
+
+  private pendingOpen: { result: OpenResult; before: Record<CurrencyId, number> } | null = null;
+
+  /** Appelé au moment de la révélation : déclenche les retours UI. */
+  commitOpen(): void {
+    const po = this.pendingOpen;
+    if (!po) return;
+    this.pendingOpen = null;
+    this.profile.seenRarity[po.result.item.rarity] = true;
+    this.events.emit('opened', po.result);
+    for (const lv of po.result.levelUps) this.events.emit('levelUp', { level: lv });
+    this.after(true, po.before);
+  }
+
+  equip(itemId: string, slot?: Slot) {
+    const r = this.wrap(() => equip(this.profile, itemId, slot));
+    if (r.ok) {
+      const item = this.profile.equipped[r.value.slot]!;
+      this.events.emit('equip', { slot: r.value.slot, item });
+    }
+    return r;
+  }
+
+  unequip(slot: Slot) {
+    return this.wrap(() => unequip(this.profile, slot));
+  }
+
+  sell(itemId: string) {
+    return this.wrap(() => sell(this.profile, itemId));
+  }
+
+  salvage(itemId: string) {
+    return this.wrap(() => salvage(this.profile, itemId));
+  }
+
+  bulkSalvage(maxRarity: Rarity, ids?: Set<string>) {
+    const before = this.snapshot();
+    const r = bulkSalvage(this.profile, maxRarity, ids);
+    this.after(true, before);
+    return r;
+  }
+
+  toggleLock(itemId: string) {
+    return this.wrap(() => toggleLock(this.profile, itemId));
+  }
+
+  expandInventory() {
+    return this.wrap(() => expand(this.profile));
+  }
+
+  upgrade(itemId: string) {
+    const r = this.wrap(() => upgrade(this.profile, itemId));
+    if (r.ok) {
+      const item = [...this.profile.inventory, ...Object.values(this.profile.equipped)].find((i) => i?.id === itemId)!;
+      this.events.emit('upgrade', { item, outcome: r.value });
+    }
+    return r;
+  }
+
+  purify(itemId: string) {
+    return this.wrap(() => purify(this.profile, itemId));
+  }
+
+  claim(objectiveId: string) {
+    const before = this.snapshot();
+    const r = claimObjective(this.profile, objectiveId);
+    this.after(true, before);
+    return r;
+  }
+
+  markSeen(itemId: string): void {
+    const it = this.profile.inventory.find((i) => i.id === itemId);
+    if (it && it.isNew) {
+      it.isNew = false;
+      this.save.schedule();
+    }
+  }
+
+  markAllSeen(): void {
+    let any = false;
+    for (const it of this.profile.inventory) if (it.isNew) ((it.isNew = false), (any = true));
+    if (any) this.after(true);
+  }
+
+  /** Récompenses de combat / donjon (déjà validées par l'appelant ou l'hôte). */
+  grant(rewards: Partial<Record<CurrencyId, number>>, xp = 0, items: Item[] = []): number[] {
+    const before = this.snapshot();
+    for (const [k, v] of Object.entries(rewards) as [CurrencyId, number][]) {
+      if (!Number.isFinite(v) || v <= 0) continue;
+      this.profile.currencies[k] += Math.floor(v);
+      if (k === 'gold') this.profile.stats.goldEarned += Math.floor(v);
+    }
+    const ups = xp > 0 ? addXp(this.profile, xp) : [];
+    for (const it of items) {
+      if (this.profile.inventory.length < this.profile.invSlots) this.profile.inventory.push(it);
+    }
+    for (const lv of ups) this.events.emit('levelUp', { level: lv });
+    this.after(true, before);
+    return ups;
+  }
+
+  updateSettings(patch: Partial<Settings>): void {
+    Object.assign(this.profile.settings, patch);
+    this.events.emit('settings', this.profile.settings);
+    this.save.schedule(200);
+  }
+
+  setAct(act: number): void {
+    if (act >= 1 && act <= this.profile.act) {
+      this.profile.currentAct = act;
+      this.after(true);
+    }
+  }
+
+  /** Force les vérifications (après des modifications directes du profil). */
+  touch(): void {
+    this.after(true);
+  }
+
+  reset(): void {
+    const settings = this.profile.settings;
+    this.save.wipe();
+    this.profile = newProfile();
+    this.profile.settings = settings;
+    this.save.save(this.profile);
+    this.after(true);
+  }
+
+  replaceProfile(p: Profile): void {
+    this.profile = p;
+    this.save.save(p);
+    this.after(true);
+  }
+}

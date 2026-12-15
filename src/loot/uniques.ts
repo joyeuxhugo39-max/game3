@@ -1,0 +1,253 @@
+/**
+ * OBJETS UNIQUES — 25 reliques nommées (20 Légendaires dont 4 exclusives aux
+ * boss, 5 Mythiques). Chaque unique a une identité visuelle (palette), des
+ * statistiques spécifiques, un pouvoir exclusif implémenté dans le combat et
+ * une description immersive.
+ */
+import { Rarity } from '../config/gameConfig';
+import type { StatKey } from './itemData';
+
+export interface UniquePalette {
+  /** Dégradé métallique [ombre, moyen, reflet]. */
+  metal: [string, string, string];
+  /** Couleur de l'aura. */
+  glow: string;
+  /** Couleur d'accent (gemmes, liseré). */
+  accent: string;
+}
+
+export type PowerId =
+  | 'burnAmp'
+  | 'critHaste'
+  | 'execute'
+  | 'pierceVolley'
+  | 'fireballStrike'
+  | 'bloodCrown'
+  | 'mirrorParry'
+  | 'ironBlood'
+  | 'stunStrike'
+  | 'windStep'
+  | 'avarice'
+  | 'brokenOath'
+  | 'hollowEye'
+  | 'frostHeart'
+  | 'doubleStrike'
+  | 'pilgrim'
+  | 'wardenParry'
+  | 'briarVenom'
+  | 'tideAmbush'
+  | 'abyssCrit'
+  | 'cataclysm'
+  | 'voidVeil'
+  | 'deadGod'
+  | 'deadStars'
+  | 'chainShot';
+
+export interface UniqueDef {
+  id: string;
+  name: string;
+  baseId: string;
+  rarity: Rarity.Legendary | Rarity.Mythic;
+  /** Niveau d'objet minimal pour apparaître. */
+  minIlvl: number;
+  /** Exclusif au coffre de boss de cet acte. */
+  bossAct?: number;
+  /** Affixes fixes : clé + multiplicateur de puissance (1 = max standard). */
+  affixes: { key: StatKey; mult: number }[];
+  power: { id: PowerId; name: string; text: string };
+  lore: string;
+  palette: UniquePalette;
+  /** Valeur des « objets très recherchés » (affichée dans le codex). */
+  coveted?: boolean;
+}
+
+export const UNIQUES: readonly UniqueDef[] = [
+  {
+    id: 'lament', name: 'Lamentation de Vel’Koroth', baseId: 'sword_bastard', rarity: Rarity.Legendary, minIlvl: 1,
+    affixes: [{ key: 'physPct', mult: 1.1 }, { key: 'fireFlat', mult: 1.2 }, { key: 'critChance', mult: 1 }, { key: 'lifeSteal', mult: 1 }],
+    power: { id: 'burnAmp', name: 'Brasier funèbre', text: 'Vos attaques enflamment la cible 3 s. Les ennemis enflammés subissent +20 % de dégâts.' },
+    lore: 'Vel’Koroth pleura sa cité en flammes, puis apprit à aimer l’odeur des cendres.',
+    palette: { metal: ['#3a0d0d', '#b5462a', '#ffd38a'], glow: '#ff6a2a', accent: '#ffcf6a' },
+  },
+  {
+    id: 'shadowfang', name: 'Croc de l’Ombre', baseId: 'dagger_plain', rarity: Rarity.Legendary, minIlvl: 1,
+    affixes: [{ key: 'critChance', mult: 1.2 }, { key: 'critDmg', mult: 1.1 }, { key: 'atkSpd', mult: 1 }, { key: 'poisonFlat', mult: 1 }],
+    power: { id: 'critHaste', name: 'Frénésie nocturne', text: 'Les coups critiques confèrent +30 % de vitesse d’attaque pendant 3 s.' },
+    lore: 'Il n’a jamais été forgé : on l’a arraché à la mâchoire d’une ombre.',
+    palette: { metal: ['#0b0b14', '#3c3a5a', '#a9a4ff'], glow: '#6a5cff', accent: '#c7c2ff' },
+  },
+  {
+    id: 'headsman', name: 'Hache du Bourreau', baseId: 'axe_battered', rarity: Rarity.Legendary, minIlvl: 5,
+    affixes: [{ key: 'physFlat', mult: 1.15 }, { key: 'physPct', mult: 1 }, { key: 'critDmg', mult: 1.2 }, { key: 'bossDmg', mult: 0.9 }],
+    power: { id: 'execute', name: 'Sentence', text: 'Inflige +100 % de dégâts aux ennemis sous 30 % de points de vie.' },
+    lore: 'Douze cents têtes. Le bourreau, lui, a gardé la sienne… quelque temps.',
+    palette: { metal: ['#1a1414', '#6b5a50', '#e8d5c0'], glow: '#ff3d2e', accent: '#ff8a6a' },
+    coveted: true,
+  },
+  {
+    id: 'sylvan', name: 'Murmure du Sylvain', baseId: 'bow_hunter', rarity: Rarity.Legendary, minIlvl: 8,
+    affixes: [{ key: 'atkSpd', mult: 1.1 }, { key: 'poisonFlat', mult: 1.2 }, { key: 'critChance', mult: 1 }, { key: 'physPct', mult: 0.9 }],
+    power: { id: 'pierceVolley', name: 'Volée sylvestre', text: 'Toutes les 5 attaques, une flèche perçante frappe tous les ennemis (120 % des dégâts).' },
+    lore: 'Le bois de l’arc chante encore la forêt qu’on a brûlée pour l’obtenir.',
+    palette: { metal: ['#0e1a0c', '#4c7a2c', '#d6ff9a'], glow: '#7dff5a', accent: '#e6ffb0' },
+  },
+  {
+    id: 'ashstaff', name: 'Bâton de la Cendre éternelle', baseId: 'staff_wizard', rarity: Rarity.Legendary, minIlvl: 12,
+    affixes: [{ key: 'fireFlat', mult: 1.3 }, { key: 'elePct', mult: 1.1 }, { key: 'cdr', mult: 1 }, { key: 'hpFlat', mult: 0.8 }],
+    power: { id: 'fireballStrike', name: 'Cendre vive', text: 'Frappe puissante devient une boule de feu qui touche tous les ennemis.' },
+    lore: 'Le pyromancien Aldric ne s’est jamais éteint. Il s’est seulement… déplacé.',
+    palette: { metal: ['#1c0a04', '#8a3a10', '#ffb347'], glow: '#ff7a1a', accent: '#ffd28a' },
+  },
+  {
+    id: 'hangedcrown', name: 'Couronne du Roi pendu', baseId: 'helm_barbute', rarity: Rarity.Legendary, minIlvl: 6,
+    affixes: [{ key: 'hpPct', mult: 1.1 }, { key: 'critChance', mult: 1 }, { key: 'defFlat', mult: 1 }, { key: 'bossDmg', mult: 1 }],
+    power: { id: 'bloodCrown', name: 'Soif royale', text: 'Gagne 3 % de vol de vie, triplé lorsque vous êtes sous 50 % de PV.' },
+    lore: 'Le roi a été pendu avec sa couronne. Elle n’a jamais voulu redescendre.',
+    palette: { metal: ['#1a1206', '#7a5a1c', '#ffe7a0'], glow: '#ff3a3a', accent: '#ffcf5a' },
+    coveted: true,
+  },
+  {
+    id: 'lastbastion', name: 'Égide du Dernier Rempart', baseId: 'shield_viking', rarity: Rarity.Legendary, minIlvl: 10,
+    affixes: [{ key: 'block', mult: 1.2 }, { key: 'defPct', mult: 1.1 }, { key: 'hpFlat', mult: 1 }, { key: 'thorns', mult: 1.2 }],
+    power: { id: 'mirrorParry', name: 'Miroir d’acier', text: 'Une parade parfaite renvoie 300 % des dégâts bloqués à l’attaquant.' },
+    lore: 'Toute une garnison est morte derrière ce bouclier. Lui n’a pas plié.',
+    palette: { metal: ['#10141c', '#5a6a80', '#e6f0ff'], glow: '#7ab8ff', accent: '#ffffff' },
+  },
+  {
+    id: 'bloodiron', name: 'Cuirasse de Sang-de-fer', baseId: 'armor_scale', rarity: Rarity.Legendary, minIlvl: 8,
+    affixes: [{ key: 'hpFlat', mult: 1.2 }, { key: 'hpPct', mult: 1 }, { key: 'regen', mult: 1.2 }, { key: 'fireRes', mult: 1 }],
+    power: { id: 'ironBlood', name: 'Sang-de-fer', text: 'Gagne une Défense égale à 4 % de vos PV max. Les soins reçus sont augmentés de 25 %.' },
+    lore: 'Les écailles ont été trempées dans le sang d’un dragon mourant. Elles en ont gardé l’appétit.',
+    palette: { metal: ['#1a0606', '#6a1a1a', '#ff9a8a'], glow: '#ff2a2a', accent: '#ffb0a0' },
+  },
+  {
+    id: 'titangrip', name: 'Poignes du Titan', baseId: 'gloves_gauntlet', rarity: Rarity.Legendary, minIlvl: 14,
+    affixes: [{ key: 'physFlat', mult: 1.2 }, { key: 'atkSpd', mult: 1 }, { key: 'critChance', mult: 1 }, { key: 'defFlat', mult: 1 }],
+    power: { id: 'stunStrike', name: 'Poigne écrasante', text: 'Frappe puissante étourdit la cible pendant 1,5 s (interrompt ses attaques).' },
+    lore: 'Un titan les portait pour broyer des montagnes. Vous, vous broierez des crânes.',
+    palette: { metal: ['#14100a', '#6a5a3a', '#f0dcb0'], glow: '#ffbf4a', accent: '#ffe6a0' },
+  },
+  {
+    id: 'palewind', name: 'Bottes du Vent pâle', baseId: 'boots_boots', rarity: Rarity.Legendary, minIlvl: 4,
+    affixes: [{ key: 'moveSpd', mult: 1.3 }, { key: 'hpFlat', mult: 1 }, { key: 'poisonRes', mult: 1 }, { key: 'defFlat', mult: 0.9 }],
+    power: { id: 'windStep', name: 'Pas du vent', text: 'Changer de couloir rend invulnérable 0,6 s (recharge 4 s).' },
+    lore: 'Celui qui les chausse ne laisse aucune trace, pas même dans la mémoire des morts.',
+    palette: { metal: ['#0c1418', '#5a8090', '#e6fbff'], glow: '#9af0ff', accent: '#ffffff' },
+  },
+  {
+    id: 'misers', name: 'Anneau de l’Avare', baseId: 'ring_band', rarity: Rarity.Legendary, minIlvl: 1,
+    affixes: [{ key: 'goldFind', mult: 2.0 }, { key: 'critChance', mult: 1 }, { key: 'fireRes', mult: 1 }],
+    power: { id: 'avarice', name: 'Avarice', text: '+60 % d’or trouvé, mais −10 % de points de vie maximum.' },
+    lore: 'L’avare est mort de faim sur son trésor. L’anneau, lui, n’a jamais été rassasié.',
+    palette: { metal: ['#1a1404', '#a07a1a', '#fff0a0'], glow: '#ffd84a', accent: '#fff6c0' },
+    coveted: true,
+  },
+  {
+    id: 'brokenoath', name: 'Sceau du Serment brisé', baseId: 'ring_set', rarity: Rarity.Legendary, minIlvl: 10,
+    affixes: [{ key: 'physFlat', mult: 1.1 }, { key: 'critDmg', mult: 1.2 }, { key: 'lifeSteal', mult: 1 }],
+    power: { id: 'brokenOath', name: 'Parjure', text: '+25 % de dégâts infligés, mais +15 % de dégâts subis.' },
+    lore: 'Un chevalier jura de ne jamais tuer. Le sceau se souvient de la nuit où il a menti.',
+    palette: { metal: ['#140808', '#5a2020', '#ff8080'], glow: '#ff3a5a', accent: '#ffb0c0' },
+  },
+  {
+    id: 'hollowEye', name: 'Amulette de l’Œil creux', baseId: 'amulet_pendant', rarity: Rarity.Legendary, minIlvl: 12,
+    affixes: [{ key: 'critDmg', mult: 1.2 }, { key: 'physPct', mult: 1 }, { key: 'hpPct', mult: 1 }],
+    power: { id: 'hollowEye', name: 'Regard vide', text: 'La première attaque contre chaque ennemi est toujours un coup critique.' },
+    lore: 'Il n’y a rien derrière la gemme. Et pourtant, quelque chose vous regarde.',
+    palette: { metal: ['#0a0a10', '#3a3a50', '#c0c0ff'], glow: '#b0b0ff', accent: '#ffffff' },
+  },
+  {
+    id: 'frostheart', name: 'Cœur de Givre', baseId: 'amulet_necklace', rarity: Rarity.Legendary, minIlvl: 16,
+    affixes: [{ key: 'frostFlat', mult: 1.3 }, { key: 'elePct', mult: 1 }, { key: 'hpFlat', mult: 1 }, { key: 'poisonRes', mult: 1 }],
+    power: { id: 'frostHeart', name: 'Cœur gelé', text: 'Quand vous êtes frappé, 20 % de chances de geler l’attaquant 1,5 s.' },
+    lore: 'Le cœur d’une reine des glaces, qui battait encore quand on l’a serti.',
+    palette: { metal: ['#081420', '#3a7aa0', '#e0f6ff'], glow: '#6ad8ff', accent: '#ffffff' },
+  },
+  {
+    id: 'thousandrains', name: 'Lame des Mille Pluies', baseId: 'sword_sabre', rarity: Rarity.Legendary, minIlvl: 20,
+    affixes: [{ key: 'atkSpd', mult: 1.2 }, { key: 'physFlat', mult: 1.1 }, { key: 'critChance', mult: 1.1 }],
+    power: { id: 'doubleStrike', name: 'Averse d’acier', text: 'Vos attaques frappent deux fois, à 65 % de puissance chacune.' },
+    lore: 'Le maître d’armes disait que la pluie ne frappe jamais une seule fois.',
+    palette: { metal: ['#0a1018', '#5a7a9a', '#dff0ff'], glow: '#8ac8ff', accent: '#e6f4ff' },
+    coveted: true,
+  },
+  {
+    id: 'pilgrim', name: 'Talisman du Pèlerin', baseId: 'amulet_key', rarity: Rarity.Legendary, minIlvl: 4,
+    affixes: [{ key: 'hpPct', mult: 1.1 }, { key: 'regen', mult: 1.2 }, { key: 'poisonRes', mult: 1.2 }, { key: 'cdr', mult: 1 }],
+    power: { id: 'pilgrim', name: 'Dernière étape', text: 'Les potions soignent 50 % de plus, purgent le poison et vous avez une charge supplémentaire.' },
+    lore: 'Le pèlerin n’est jamais arrivé. Mais il n’a jamais cessé de marcher.',
+    palette: { metal: ['#141008', '#7a6a3a', '#fff4c8'], glow: '#ffe68a', accent: '#ffffff' },
+  },
+  // --- Exclusifs de boss ---
+  {
+    id: 'wardenKnuckle', name: 'Phalange du Gardien', baseId: 'gloves_leather', rarity: Rarity.Legendary, minIlvl: 1, bossAct: 1,
+    affixes: [{ key: 'defFlat', mult: 1.2 }, { key: 'hpFlat', mult: 1.1 }, { key: 'physFlat', mult: 1 }, { key: 'atkSpd', mult: 1 }],
+    power: { id: 'wardenParry', name: 'Garde éternelle', text: 'Les parades parfaites restaurent 8 % de vos PV max.' },
+    lore: 'Le Gardien de la Crypte a protégé ces tombes mille ans. Ses phalanges s’en souviennent.',
+    palette: { metal: ['#10120e', '#5a6450', '#d8e8c0'], glow: '#a0ffd0', accent: '#e0fff0' },
+  },
+  {
+    id: 'briarSap', name: 'Sève de la Mère-Ronce', baseId: 'amulet_necklace', rarity: Rarity.Legendary, minIlvl: 10, bossAct: 2,
+    affixes: [{ key: 'poisonFlat', mult: 1.3 }, { key: 'poisonRes', mult: 1.2 }, { key: 'hpPct', mult: 1 }, { key: 'elePct', mult: 1 }],
+    power: { id: 'briarVenom', name: 'Venin des ronces', text: 'Vos attaques empoisonnent : 4 % des dégâts par seconde pendant 4 s, cumulable 5 fois.' },
+    lore: 'Une goutte de sève verte, qui ronge lentement le verre qui la contient.',
+    palette: { metal: ['#081408', '#2a6a2a', '#b0ff8a'], glow: '#6aff3a', accent: '#d8ffb0' },
+  },
+  {
+    id: 'tideHelm', name: 'Heaume de la Marée noire', baseId: 'helm_horned', rarity: Rarity.Legendary, minIlvl: 24, bossAct: 3,
+    affixes: [{ key: 'fireRes', mult: 1.3 }, { key: 'hpFlat', mult: 1.1 }, { key: 'defPct', mult: 1 }, { key: 'critChance', mult: 1 }],
+    power: { id: 'tideAmbush', name: 'Ressac', text: 'Après avoir esquivé une attaque télégraphiée, votre prochaine attaque inflige +200 % de dégâts.' },
+    lore: 'Le Roi noyé le portait quand la mer a repris sa citadelle. L’eau y ruisselle encore.',
+    palette: { metal: ['#061018', '#1a4a5a', '#8af0ff'], glow: '#3ad0ff', accent: '#c0f8ff' },
+    coveted: true,
+  },
+  {
+    id: 'abyssRing', name: 'Fragment de l’Abîme', baseId: 'ring_set', rarity: Rarity.Legendary, minIlvl: 40, bossAct: 4,
+    affixes: [{ key: 'critChance', mult: 1.2 }, { key: 'critDmg', mult: 1.2 }, { key: 'voidRes', mult: 1.2 }, { key: 'atkSpd', mult: 1 }],
+    power: { id: 'abyssCrit', name: 'Fissure', text: 'Vos critiques infligent 25 % de dégâts d’ombre en plus et réduisent la résistance de la cible de 10 % (3 cumuls).' },
+    lore: 'Un éclat de l’œil de Vel’Zhar. Il cligne parfois.',
+    palette: { metal: ['#0a0410', '#3a1a5a', '#e0a0ff'], glow: '#c03aff', accent: '#ffb0ff' },
+    coveted: true,
+  },
+  // --- MYTHIQUES ---
+  {
+    id: 'endofages', name: 'Fin des Âges', baseId: 'sword_rune', rarity: Rarity.Mythic, minIlvl: 1,
+    affixes: [{ key: 'physFlat', mult: 1.3 }, { key: 'physPct', mult: 1.3 }, { key: 'critChance', mult: 1.2 }, { key: 'critDmg', mult: 1.2 }, { key: 'atkSpd', mult: 1.1 }, { key: 'bossDmg', mult: 1.2 }],
+    power: { id: 'cataclysm', name: 'Cataclysme', text: 'Toutes les 8 s, déchaîne un cataclysme : 600 % des dégâts de l’arme à tous les ennemis.' },
+    lore: 'Les prophètes l’ont décrite. Aucun n’a survécu à la voir.',
+    palette: { metal: ['#100006', '#7a0a2a', '#ffd0dc'], glow: '#ff2d55', accent: '#fff0a0' },
+    coveted: true,
+  },
+  {
+    id: 'voidveil', name: 'Voile du Néant', baseId: 'armor_lamellar', rarity: Rarity.Mythic, minIlvl: 1,
+    affixes: [{ key: 'hpPct', mult: 1.3 }, { key: 'hpFlat', mult: 1.2 }, { key: 'defPct', mult: 1.2 }, { key: 'voidRes', mult: 1.3 }, { key: 'fireRes', mult: 1.2 }, { key: 'regen', mult: 1.2 }],
+    power: { id: 'voidVeil', name: 'Douleur différée', text: '25 % des dégâts subis sont différés sur 4 s. Immunité totale au poison.' },
+    lore: 'Tissé avec le vide entre deux étoiles mourantes. Il ne pèse rien, et pourtant tout.',
+    palette: { metal: ['#05000a', '#2a0a4a', '#ff7ab0'], glow: '#ff2d8a', accent: '#c0a0ff' },
+    coveted: true,
+  },
+  {
+    id: 'deadgodeye', name: 'Œil du Dieu mort', baseId: 'amulet_pendant', rarity: Rarity.Mythic, minIlvl: 1,
+    affixes: [{ key: 'critChance', mult: 1.3 }, { key: 'critDmg', mult: 1.4 }, { key: 'elePct', mult: 1.2 }, { key: 'physPct', mult: 1.2 }, { key: 'lifeSteal', mult: 1.2 }],
+    power: { id: 'deadGod', name: 'Regard divin', text: '+60 % de dégâts critiques. Vos critiques infligent en plus 2 % des PV max de la cible (0,5 % sur les boss).' },
+    lore: 'Un dieu est mort en regardant le monde. Son œil n’a pas encore compris.',
+    palette: { metal: ['#0a0400', '#6a2a0a', '#fff0c0'], glow: '#ff4a2a', accent: '#ffffff' },
+    coveted: true,
+  },
+  {
+    id: 'deadstars', name: 'Couronne des Étoiles éteintes', baseId: 'helm_crested', rarity: Rarity.Mythic, minIlvl: 1,
+    affixes: [{ key: 'fireRes', mult: 1.3 }, { key: 'poisonRes', mult: 1.3 }, { key: 'voidRes', mult: 1.3 }, { key: 'elePct', mult: 1.4 }, { key: 'hpPct', mult: 1.2 }, { key: 'cdr', mult: 1.2 }],
+    power: { id: 'deadStars', name: 'Firmament éteint', text: '+40 % à toutes les résistances et +60 % de dégâts élémentaires.' },
+    lore: 'Chaque pointe fut une étoile. Le ciel est plus sombre depuis.',
+    palette: { metal: ['#020210', '#1a1a5a', '#e0e8ff'], glow: '#ff3a6a', accent: '#a0c0ff' },
+  },
+  {
+    id: 'twilightbow', name: 'Arc du Crépuscule infini', baseId: 'bow_barbed', rarity: Rarity.Mythic, minIlvl: 1,
+    affixes: [{ key: 'atkSpd', mult: 1.3 }, { key: 'critChance', mult: 1.2 }, { key: 'physPct', mult: 1.2 }, { key: 'poisonFlat', mult: 1.2 }, { key: 'frostFlat', mult: 1.2 }, { key: 'critDmg', mult: 1.2 }],
+    power: { id: 'chainShot', name: 'Crépuscule', text: 'Vos flèches rebondissent sur 2 ennemis supplémentaires (70 % des dégâts).' },
+    lore: 'Tendu entre le dernier rayon du jour et le premier de la nuit.',
+    palette: { metal: ['#0a0408', '#5a1a3a', '#ffc0e0'], glow: '#ff3a8a', accent: '#ffd0a0' },
+  },
+];
+
+export const UNIQUES_BY_ID: Record<string, UniqueDef> = Object.fromEntries(UNIQUES.map((u) => [u.id, u]));

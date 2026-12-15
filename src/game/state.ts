@@ -1,0 +1,281 @@
+/**
+ * Profil du joueur : tout ce qui est sauvegardé. Les objets sont stockés sous
+ * forme compacte (spécification + état mutable) et régénérés au chargement :
+ * la sauvegarde ne contient jamais de statistiques modifiables à la main.
+ */
+import { CHEST_ORDER, ChestId, CurrencyId, Rarity } from '../config/gameConfig';
+import { randomId, secureSeed } from '../core/rng';
+import type { Item, ItemSource } from '../loot/LootEngine';
+import { createItem, generateItem } from '../loot/LootEngine';
+import type { Category, Slot } from '../loot/itemData';
+import type { PityState } from '../loot/RaritySystem';
+
+export const SAVE_VERSION = 1;
+
+export type FeatureId =
+  | 'inventory'
+  | 'character'
+  | 'objectives'
+  | 'salvage'
+  | 'codex'
+  | 'forge'
+  | 'chests'
+  | 'dungeon'
+  | 'coop'
+  | 'achievements';
+
+export interface Settings {
+  master: number;
+  sfx: number;
+  music: number;
+  muted: boolean;
+  quality: 'high' | 'medium' | 'low';
+  /** Réduit les secousses d'écran et flashs (accessibilité). */
+  reduceShake: boolean;
+  /** Accélère les ouvertures Commun / Inhabituel déjà découvertes. */
+  quickOpen: boolean;
+  /** Protection du Destin activée (documentée dans le panneau des taux). */
+  pity: boolean;
+}
+
+export interface LifetimeStats {
+  opened: number;
+  openedBy: Record<ChestId, number>;
+  byRarity: number[];
+  best: number;
+  sold: number;
+  salvaged: number;
+  upgrades: number;
+  upgradeFails: number;
+  kills: number;
+  elites: number;
+  bosses: number;
+  dungeons: number;
+  deaths: number;
+  goldEarned: number;
+  coopRuns: number;
+}
+
+export interface Profile {
+  version: number;
+  playerId: string;
+  name: string;
+  createdAt: number;
+  updatedAt: number;
+  level: number;
+  xp: number;
+  currencies: Record<CurrencyId, number>;
+  inventory: Item[];
+  equipped: Partial<Record<Slot, Item>>;
+  invSlots: number;
+  invExpansions: number;
+  pity: Record<ChestId, PityState>;
+  stats: LifetimeStats;
+  /** Codex : rareté max obtenue par base (bitmask des raretés). */
+  codexBases: Record<string, number>;
+  /** Codex : nombre d'exemplaires obtenus par objet unique. */
+  codexUniques: Record<string, number>;
+  /** Raretés dont l'animation complète a déjà été vue (autorise l'accélération). */
+  seenRarity: boolean[];
+  unlocks: Partial<Record<FeatureId, boolean>>;
+  /** Plus haut acte débloqué (1–4). */
+  act: number;
+  /** Acte actuellement sélectionné pour les coffres et donjons. */
+  currentAct: number;
+  bossesDefeated: string[];
+  /** Coffres de boss gagnés et pas encore ouverts (acte d'origine). */
+  bossChests: number[];
+  /** Profondeur max atteinte par acte (donjons). */
+  dungeonBest: Record<number, number>;
+  objectivesClaimed: string[];
+  achievements: Record<string, number>;
+  settings: Settings;
+}
+
+/** Forme sauvegardée d'un objet. */
+export interface SavedItem {
+  i: string;
+  s: number;
+  r: Rarity;
+  l: number;
+  src: ItemSource;
+  a: number;
+  b?: string;
+  c?: Category;
+  u?: string;
+  up: number;
+  lk?: 1;
+  n?: 1;
+  t: number;
+  p?: 1;
+}
+
+export function packItem(it: Item): SavedItem {
+  const o: SavedItem = { i: it.id, s: it.seed, r: it.rarity, l: it.ilvl, src: it.source, a: it.act, up: it.upgrade, t: it.obtainedAt };
+  if (it.source === 'starter') {
+    o.b = it.baseId;
+    o.c = it.category;
+    if (it.uniqueId) o.u = it.uniqueId;
+  }
+  if (it.locked) o.lk = 1;
+  if (it.isNew) o.n = 1;
+  if (it.purified) o.p = 1;
+  return o;
+}
+
+export function unpackItem(s: SavedItem): Item {
+  const it = generateItem({ seed: s.s, rarity: s.r, ilvl: s.l, source: s.src, act: s.a, baseId: s.b, category: s.c, uniqueId: s.u });
+  it.id = s.i;
+  it.upgrade = s.up | 0;
+  it.locked = !!s.lk;
+  it.isNew = !!s.n;
+  it.obtainedAt = s.t;
+  if (s.p) it.purified = true;
+  return it;
+}
+
+export function defaultSettings(): Settings {
+  return { master: 0.8, sfx: 0.9, music: 0.55, muted: false, quality: 'high', reduceShake: false, quickOpen: true, pity: true };
+}
+
+function emptyStats(): LifetimeStats {
+  return {
+    opened: 0,
+    openedBy: Object.fromEntries(CHEST_ORDER.map((c) => [c, 0])) as Record<ChestId, number>,
+    byRarity: [0, 0, 0, 0, 0, 0],
+    best: -1,
+    sold: 0,
+    salvaged: 0,
+    upgrades: 0,
+    upgradeFails: 0,
+    kills: 0,
+    elites: 0,
+    bosses: 0,
+    dungeons: 0,
+    deaths: 0,
+    goldEarned: 0,
+    coopRuns: 0,
+  };
+}
+
+/** Équipement de départ : modeste mais complet pour les premiers combats. */
+function starterItem(baseId: string, category: Category): Item {
+  return createItem({ seed: secureSeed(), rarity: Rarity.Common, ilvl: 1, source: 'starter', act: 1, baseId, category });
+}
+
+export function newProfile(now = Date.now()): Profile {
+  const weapon = starterItem('sword_short', 'sword');
+  const armor = starterItem('armor_leather', 'armor');
+  for (const it of [weapon, armor]) it.isNew = false;
+  return {
+    version: SAVE_VERSION,
+    playerId: randomId(16),
+    name: 'Pilleur',
+    createdAt: now,
+    updatedAt: now,
+    level: 1,
+    xp: 0,
+    currencies: { gold: 0, iron: 0, essence: 0, ember: 0, voidshard: 0, shadowKey: 0, cursedSigil: 0, legendSeal: 0 },
+    inventory: [],
+    equipped: { weapon, armor },
+    invSlots: 36,
+    invExpansions: 0,
+    pity: Object.fromEntries(CHEST_ORDER.map((c) => [c, { enabled: true, counter: 0 }])) as Record<ChestId, PityState>,
+    stats: emptyStats(),
+    codexBases: {},
+    codexUniques: {},
+    seenRarity: [false, false, false, false, false, false],
+    unlocks: { inventory: true, character: true },
+    act: 1,
+    currentAct: 1,
+    bossesDefeated: [],
+    bossChests: [],
+    dungeonBest: {},
+    objectivesClaimed: [],
+    achievements: {},
+    settings: defaultSettings(),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Sérialisation
+// ---------------------------------------------------------------------------
+
+type SavedProfile = Omit<Profile, 'inventory' | 'equipped'> & {
+  inventory: SavedItem[];
+  equipped: Partial<Record<Slot, SavedItem>>;
+};
+
+export function serializeProfile(p: Profile): string {
+  const out: SavedProfile = {
+    ...p,
+    inventory: p.inventory.map(packItem),
+    equipped: Object.fromEntries(Object.entries(p.equipped).filter(([, v]) => v).map(([k, v]) => [k, packItem(v as Item)])),
+  };
+  return JSON.stringify(out);
+}
+
+const isNum = (v: unknown, min = -Infinity, max = Infinity): v is number => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
+
+/**
+ * Désérialise et valide un profil. Toute valeur invalide est remplacée par la
+ * valeur par défaut correspondante : une sauvegarde partiellement corrompue ne
+ * doit jamais empêcher de jouer.
+ */
+export function deserializeProfile(json: string): Profile {
+  const raw = JSON.parse(json) as Partial<SavedProfile>;
+  if (!raw || typeof raw !== 'object') throw new Error('profil illisible');
+  const def = newProfile();
+  const p: Profile = { ...def };
+  if (typeof raw.playerId === 'string' && raw.playerId.length <= 40) p.playerId = raw.playerId;
+  if (typeof raw.name === 'string') p.name = raw.name.slice(0, 20);
+  if (isNum(raw.createdAt)) p.createdAt = raw.createdAt;
+  if (isNum(raw.level, 1, 60)) p.level = Math.floor(raw.level);
+  if (isNum(raw.xp, 0)) p.xp = raw.xp;
+  if (raw.currencies && typeof raw.currencies === 'object') {
+    for (const k of Object.keys(def.currencies) as CurrencyId[]) {
+      const v = (raw.currencies as Record<string, unknown>)[k];
+      if (isNum(v, 0, 1e12)) p.currencies[k] = Math.floor(v);
+    }
+  }
+  const unpack = (s: SavedItem): Item | null => {
+    try {
+      if (!s || typeof s.i !== 'string' || !isNum(s.s) || !isNum(s.r, 0, 5) || !isNum(s.l, 1, 75)) return null;
+      return unpackItem(s);
+    } catch {
+      return null;
+    }
+  };
+  if (Array.isArray(raw.inventory)) p.inventory = raw.inventory.map(unpack).filter((x): x is Item => !!x);
+  if (raw.equipped && typeof raw.equipped === 'object') {
+    const eq: Partial<Record<Slot, Item>> = {};
+    for (const [slot, s] of Object.entries(raw.equipped)) {
+      const it = unpack(s as SavedItem);
+      if (it) eq[slot as Slot] = it;
+    }
+    p.equipped = eq;
+  }
+  if (isNum(raw.invSlots, 36, 96)) p.invSlots = raw.invSlots;
+  if (isNum(raw.invExpansions, 0, 10)) p.invExpansions = raw.invExpansions;
+  if (raw.pity && typeof raw.pity === 'object') {
+    for (const c of CHEST_ORDER) {
+      const v = (raw.pity as Record<string, PityState>)[c];
+      if (v && isNum(v.counter, 0, 1000)) p.pity[c] = { enabled: true, counter: Math.floor(v.counter) };
+    }
+  }
+  if (raw.stats && typeof raw.stats === 'object') p.stats = { ...def.stats, ...raw.stats, openedBy: { ...def.stats.openedBy, ...(raw.stats.openedBy ?? {}) } };
+  if (raw.codexBases && typeof raw.codexBases === 'object') p.codexBases = raw.codexBases;
+  if (raw.codexUniques && typeof raw.codexUniques === 'object') p.codexUniques = raw.codexUniques;
+  if (Array.isArray(raw.seenRarity)) p.seenRarity = def.seenRarity.map((_, i) => !!raw.seenRarity![i]);
+  if (raw.unlocks && typeof raw.unlocks === 'object') p.unlocks = { ...def.unlocks, ...raw.unlocks };
+  if (isNum(raw.act, 1, 4)) p.act = Math.floor(raw.act);
+  if (isNum(raw.currentAct, 1, 4)) p.currentAct = Math.min(p.act, Math.floor(raw.currentAct));
+  if (Array.isArray(raw.bossesDefeated)) p.bossesDefeated = raw.bossesDefeated.filter((x) => typeof x === 'string');
+  if (Array.isArray(raw.bossChests)) p.bossChests = raw.bossChests.filter((x) => isNum(x, 1, 4)).slice(0, 50);
+  if (raw.dungeonBest && typeof raw.dungeonBest === 'object') p.dungeonBest = raw.dungeonBest;
+  if (Array.isArray(raw.objectivesClaimed)) p.objectivesClaimed = raw.objectivesClaimed.filter((x) => typeof x === 'string');
+  if (raw.achievements && typeof raw.achievements === 'object') p.achievements = raw.achievements;
+  if (raw.settings && typeof raw.settings === 'object') p.settings = { ...def.settings, ...raw.settings };
+  p.version = SAVE_VERSION;
+  return p;
+}
