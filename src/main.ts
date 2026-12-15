@@ -4,6 +4,7 @@
  */
 import './ui/styles.css';
 import './ui/panels.css';
+import './ui/dungeon.css';
 import { audio } from './audio/AudioManager';
 import { ACTS, CHESTS, ChestId, Rarity } from './config/gameConfig';
 import { Game } from './game/Game';
@@ -16,6 +17,8 @@ import { h } from './ui/dom';
 import { renderAchievements, renderCharacter, renderCodex, renderForge, renderInventory, renderRates, renderSettings } from './ui/panels';
 import { UI } from './ui/UI';
 import { registerAdventurePanels } from './modes/adventurePanels';
+import { DungeonMode } from './modes/DungeonMode';
+import { detectLayout } from './modes/dungeonUI';
 
 const params = new URLSearchParams(location.search);
 const stage = document.getElementById('stage')!;
@@ -50,8 +53,11 @@ function applyAct(): void {
 }
 applyAct();
 
+let dungeon!: DungeonMode;
 renderer.onUpdate((dt, time) => {
+  if (dungeon?.active) dungeon.update(dt);
   scene.update(dt, time);
+  if (dungeon?.active) return;
   if (pendingOpen && chest.phase === 'idle' && !ui.panelOpen) {
     pendingOpen = false;
     doOpen();
@@ -156,7 +162,12 @@ ui.registerPanel({
       },
     }),
 });
-registerAdventurePanels(ui, { game, renderer, scene, chest, applyAct });
+dungeon = new DungeonMode(game, ui, renderer, scene, () => {
+  applyAct();
+  chest.arrive(ui.selectedChest);
+}, stage);
+void detectLayout();
+registerAdventurePanels(ui, { game, renderer, scene, chest, applyAct, dungeon });
 
 game.events.on('settings', applySettings);
 game.events.on('change', () => {
@@ -168,7 +179,7 @@ applySettings();
 // Entrées sur la scène
 // ---------------------------------------------------------------------------
 stage.addEventListener('pointerdown', (e) => {
-  if (ui.panelOpen) return;
+  if (ui.panelOpen || dungeon.active) return;
   const v = renderer.toVirtual(e.clientX, e.clientY);
   if (chest.phase === 'opening' || chest.phase === 'revealed' || chest.hitTest(v.x, v.y)) {
     if (chest.phase === 'idle') chest.pokeHover();
@@ -176,6 +187,10 @@ stage.addEventListener('pointerdown', (e) => {
   }
 });
 stage.addEventListener('pointermove', (e) => {
+  if (dungeon.active) {
+    chest.hovered = false;
+    return;
+  }
   const v = renderer.toVirtual(e.clientX, e.clientY);
   const over = chest.phase === 'idle' && chest.hitTest(v.x, v.y);
   if (over && !chest.hovered) audio.uiHover();
@@ -227,6 +242,7 @@ if (import.meta.env.DEV) {
     renderer,
     chest,
     scene,
+    dungeon,
     openChest: (force?: Rarity) => {
       if (chest.phase === 'revealed') ui.closeReveal('keep');
       doOpen(force);

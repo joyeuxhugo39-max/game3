@@ -288,6 +288,24 @@ export class UI {
     } else this.pityLine.textContent = '';
   }
 
+  /** Mode de l'interface : la salle des coffres ou une expédition. */
+  mode: 'hall' | 'dungeon' = 'hall';
+  setMode(m: 'hall' | 'dungeon'): void {
+    this.mode = m;
+    document.body.classList.toggle('mode-dungeon', m === 'dungeon');
+    if (m === 'hall') {
+      this.refresh();
+      if (!this.bannerBusy && this.bannerQueue.length) setTimeout(() => this.nextBanner(), 900);
+    }
+  }
+
+  selectChest(id: ChestId): void {
+    if (!chestUnlocked(this.game.profile, id)) return;
+    this.selectedChest = id;
+    this.hooks.onChestChange(id);
+    this.refreshChest();
+  }
+
   private cycleChest(dir: number): void {
     if (this.busy || this.revealedItem) return;
     const avail = CHEST_ORDER.filter((c) => chestUnlocked(this.game.profile, c));
@@ -295,12 +313,6 @@ export class UI {
     this.selectedChest = avail[(i + dir + avail.length) % avail.length];
     audio.uiClick();
     this.hooks.onChestChange(this.selectedChest);
-    this.refreshChest();
-  }
-
-  selectChest(id: ChestId): void {
-    this.selectedChest = id;
-    this.hooks.onChestChange(id);
     this.refreshChest();
   }
 
@@ -514,6 +526,11 @@ export class UI {
   }
 
   private nextBanner(): void {
+    // En expédition, les annonces du hall attendent le retour (pas de texte par-dessus le combat).
+    if (this.mode !== 'hall') {
+      this.bannerBusy = false;
+      return;
+    }
     const b = this.bannerQueue.shift();
     if (!b) {
       this.bannerBusy = false;
@@ -627,7 +644,7 @@ export class UI {
       if (this.modalLayer) this.closePanel();
       return;
     }
-    if (this.modalLayer) return;
+    if (this.modalLayer || this.mode !== 'hall') return;
     if (k === ' ' || k === 'enter') {
       e.preventDefault();
       this.hooks.onOpenRequest();

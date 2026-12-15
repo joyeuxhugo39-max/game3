@@ -3,6 +3,7 @@
  * poussière en suspension, lumières dynamiques et coffre.
  */
 import { hexToRgb, RGB } from '../core/math';
+import type { ArenaRenderer } from './ArenaRenderer';
 import type { ChestAnimationController } from './ChestAnimationController';
 import type { Light } from './Compositor';
 import { PKind, PLayer } from './ParticleSystem';
@@ -15,6 +16,9 @@ export class HallScene {
   private flicker = [1, 1];
   private dais: HTMLCanvasElement | null = null;
   private envTint: RGB = hexToRgb('#1a2233');
+  /** Mode arène : la salle sert de champ de bataille (pas d'estrade ni de coffre). */
+  arena: ArenaRenderer | null = null;
+  private arenaDark = 0;
 
   constructor(
     private readonly r: Renderer,
@@ -25,10 +29,24 @@ export class HallScene {
     this.envTint = hexToRgb(hex);
   }
 
+  setArena(a: ArenaRenderer | null): void {
+    this.arena = a;
+    this.arenaDark = 0;
+    this.r.room.darkness = 0;
+    this.r.room.voidAmount = 0;
+    this.r.particles.clear();
+  }
+
   update(dt: number, time: number): void {
     const r = this.r;
     const ch = this.chest;
-    ch.update(dt);
+    if (this.arena) {
+      this.arena.update(dt);
+      const target = this.arena.view?.darken ? 0.6 : 0;
+      this.arenaDark += (target - this.arenaDark) * Math.min(1, dt * 1.5);
+      r.room.darkness = this.arenaDark;
+      r.room.voidAmount = this.arenaDark * 0.5;
+    } else ch.update(dt);
     // flammes des torches
     this.flameT -= dt;
     const lit = ch.torchesLit;
@@ -66,6 +84,16 @@ export class HallScene {
     for (let i = 0; i < 2; i++) {
       const side = i === 0 ? -1 : 1;
       lights.push({ x: side * 4.2, y: 0.3, z: 7.1, radius: 0.7, r: tc.r / 255, g: tc.g / 255, b: tc.b / 255, intensity: 8 * this.flicker[i] * lit });
+    }
+    if (this.arena) {
+      const key = 1 - r.room.darkness;
+      lights.push({ x: 0, y: 3.4, z: 4.2, radius: 3.6, r: 0.6, g: 0.64, b: 0.8, intensity: 1.25 * key, spot: 0.86 });
+      lights.push(...this.arena.lights());
+      r.lights = lights.slice(0, 10);
+      const t = this.envTint;
+      const dark = r.room.darkness;
+      r.room.ambient = [(t.r / 255) * 0.24 * (1 - dark), (t.g / 255) * 0.24 * (1 - dark), (t.b / 255) * 0.28 * (1 - dark)];
+      return;
     }
     // lumière du coffre
     const gc = ch.pose.glowColor;
@@ -328,6 +356,13 @@ export class HallScene {
     for (const side of [-1, 1]) this.drawTorch(ctx, side, time);
     r.particles.render(ctx, m, PLayer.Back, time);
     ctx.setTransform(m);
+    if (this.arena) {
+      this.arena.render(ctx, time);
+      ctx.setTransform(m);
+      r.particles.render(ctx, m, PLayer.Front, time);
+      ctx.setTransform(m);
+      return;
+    }
     this.drawDais(ctx);
     this.shadeDais(ctx);
     this.chest.drawFloorCircle(ctx, time);

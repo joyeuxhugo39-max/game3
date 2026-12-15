@@ -1,0 +1,326 @@
+/**
+ * Interface du donjon (DOM) : HUD de combat, barre de boss, carte de
+ * l'expédition, fenêtres de choix et d'information. Réutilisée en solo et en
+ * coopération.
+ */
+import { audio } from '../audio/AudioManager';
+import { CurrencyId, RARITIES } from '../config/gameConfig';
+import { formatNumber } from '../core/math';
+import { ENEMIES } from '../combat/content';
+import type { CombatView, EnemyView, HeroCommand, HeroView } from '../combat/CombatSim';
+import { NODE_INFO, reachable, RunNode, RunState } from '../combat/DungeonRun';
+import type { Item } from '../loot/LootEngine';
+import { iconDataUrl, specForItem } from '../render/ItemIcons';
+import { animate, currencyChip, EASE, glyph, h } from '../ui/dom';
+
+/** Libellés de touches (adaptés à la disposition du clavier quand c'est possible). */
+export const KEYS = { left: 'A', right: 'D', parry: 'Espace', skill: 'E', potion: 'R' };
+
+export async function detectLayout(): Promise<void> {
+  try {
+    const kb = (navigator as unknown as { keyboard?: { getLayoutMap(): Promise<Map<string, string>> } }).keyboard;
+    if (!kb) return;
+    const map = await kb.getLayoutMap();
+    const a = map.get('KeyA');
+    const d = map.get('KeyD');
+    if (a) KEYS.left = a.toUpperCase();
+    if (d) KEYS.right = d.toUpperCase();
+  } catch {
+    /* indisponible : libellés QWERTY */
+  }
+}
+
+// ===========================================================================
+// HUD de combat
+// ===========================================================================
+
+export class CombatHud {
+  readonly el: HTMLElement;
+  private hpFill: HTMLElement;
+  private hpLag: HTMLElement;
+  private hpText: HTMLElement;
+  private hpBox: HTMLElement;
+  private btns: Record<'left' | 'right' | 'parry' | 'skill' | 'potion', { el: HTMLElement; cd: HTMLElement; sub: HTMLElement }>;
+  private boss: HTMLElement;
+  private bossFill: HTMLElement;
+  private bossLag: HTMLElement;
+  private bossShield: HTMLElement;
+  private bossName: HTMLElement;
+  private bossCast: HTMLElement;
+  private title: HTMLElement;
+  private callouts: HTMLElement;
+  private party: HTMLElement;
+  private lagHp = 1;
+  private lagBoss = 1;
+  private lastHp = -1;
+
+  constructor(onCmd: (c: HeroCommand) => void) {
+    const mk = (id: keyof CombatHud['btns'], label: string, key: string, icon: string, cmd: HeroCommand) => {
+      const cd = h('i', { class: 'cd' });
+      const sub = h('small');
+      const el = h(
+        'button',
+        { class: `dg-btn b-${id}`, title: `${label} (${key})`, onpointerdown: (e: Event) => (e.preventDefault(), onCmd(cmd)) },
+        cd,
+        glyph(icon, '#f6dc98'),
+        h('span', { class: 'lbl' }, label),
+        h('kbd', null, key),
+        sub,
+      );
+      return { el, cd, sub };
+    };
+    this.btns = {
+      left: mk('left', '', KEYS.left + ' / ←', 'run', { t: 'lane', dir: -1 }),
+      parry: mk('parry', 'Parade', KEYS.parry, 'shield-reflect', { t: 'parry' }),
+      skill: mk('skill', 'Frappe', KEYS.skill, 'sword-clash', { t: 'skill' }),
+      potion: mk('potion', 'Potion', KEYS.potion, 'health-potion', { t: 'potion' }),
+      right: mk('right', '', KEYS.right + ' / →', 'run', { t: 'lane', dir: 1 }),
+    };
+    this.hpFill = h('i', { class: 'fill' });
+    this.hpLag = h('i', { class: 'lag' });
+    this.hpText = h('span', { class: 'txt' });
+    this.hpBox = h('div', { class: 'dg-hp' }, this.hpLag, this.hpFill, this.hpText);
+    const bar = h('div', { class: 'dg-hud' }, this.hpBox, h('div', { class: 'dg-btns' }, this.btns.left.el, this.btns.parry.el, this.btns.skill.el, this.btns.potion.el, this.btns.right.el));
+    this.bossFill = h('i', { class: 'fill' });
+    this.bossLag = h('i', { class: 'lag' });
+    this.bossShield = h('i', { class: 'shield' });
+    this.bossName = h('div', { class: 'bname' });
+    this.bossCast = h('div', { class: 'bcast' });
+    this.boss = h('div', { class: 'dg-boss hidden' }, this.bossName, h('div', { class: 'bbar' }, this.bossLag, this.bossFill, this.bossShield, h('b', { class: 'mark', style: 'left:60%' })), this.bossCast);
+    this.title = h('div', { class: 'dg-title' });
+    this.callouts = h('div', { class: 'dg-callouts' });
+    this.party = h('div', { class: 'dg-party' });
+    this.el = h('div', { class: 'dg-combat' }, this.title, this.boss, this.callouts, this.party, bar);
+  }
+
+  setTitle(text: string, sub = ''): void {
+    this.title.replaceChildren(h('div', { class: 't' }, text), sub ? h('div', { class: 's' }, sub) : '');
+    animate(this.title, [{ opacity: 0, transform: 'translate(-50%, -10px)' }, { opacity: 1, transform: 'translate(-50%, 0)', offset: 0.15 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: 3200, fill: 'forwards' });
+  }
+
+  callout(text: string, kind: 'phase' | 'info' | 'bad' | 'good' = 'info'): void {
+    const el = h('div', { class: `dg-callout ${kind}` }, text);
+    this.callouts.append(el);
+    animate(el, [{ opacity: 0, transform: 'scale(0.8)' }, { opacity: 1, transform: 'scale(1.04)', offset: 0.1 }, { opacity: 1, transform: 'scale(1)', offset: 0.8 }, { opacity: 0 }], { duration: kind === 'phase' ? 3200 : 2200, easing: 'ease-out' }).then(() => el.remove());
+  }
+
+  setBoss(e: EnemyView | null): void {
+    if (!e) {
+      this.boss.classList.add('hidden');
+      return;
+    }
+    const def = ENEMIES[e.id];
+    this.boss.classList.remove('hidden');
+    const marks = def.boss?.phases.map((p) => `<b class="mark" style="left:${p.at * 100}%"></b>`).join('') ?? '';
+    this.boss.querySelector('.bbar')!.querySelectorAll('.mark').forEach((m) => m.remove());
+    this.boss.querySelector('.bbar')!.insertAdjacentHTML('beforeend', marks);
+    this.bossName.replaceChildren(h('span', null, def.name), h('small', null, def.boss?.title ?? ''));
+  }
+
+  update(view: CombatView, localId: string, dt: number): void {
+    const me = view.heroes.find((x) => x.id === localId);
+    if (me) {
+      const k = Math.max(0, me.hp / me.hpMax);
+      this.hpFill.style.width = `${k * 100}%`;
+      this.lagHp = Math.max(k, this.lagHp - dt * 0.35);
+      if (this.lagHp < k) this.lagHp = k;
+      this.hpLag.style.width = `${this.lagHp * 100}%`;
+      this.hpText.textContent = `${formatNumber(Math.ceil(me.hp))} / ${formatNumber(me.hpMax)}`;
+      this.hpBox.classList.toggle('low', k < 0.3);
+      this.hpBox.classList.toggle('poison', me.poisoned);
+      if (this.lastHp >= 0 && me.hp < this.lastHp - me.hpMax * 0.02) animate(this.hpBox, [{ transform: 'translateX(-6px)' }, { transform: 'translateX(5px)' }, { transform: 'none' }], { duration: 180 });
+      this.lastHp = me.hp;
+      const b = this.btns;
+      b.skill.cd.style.height = `${(me.skillLeft / me.skillCd) * 100}%`;
+      b.skill.el.classList.toggle('ready', me.skillLeft <= 0);
+      b.parry.cd.style.height = `${Math.min(1, me.parryLeft / 0.85) * 100}%`;
+      b.parry.el.classList.toggle('active', me.parrying);
+      b.potion.sub.textContent = `×${me.potions}`;
+      b.potion.el.classList.toggle('empty', me.potions <= 0);
+      b.left.el.classList.toggle('disabled', me.lane <= 0 || me.rooted);
+      b.right.el.classList.toggle('disabled', me.lane >= 2 || me.rooted);
+      this.el.classList.toggle('down', !me.alive);
+    }
+    // boss
+    const boss = view.enemies.find((e) => ENEMIES[e.id]?.boss);
+    if (boss) {
+      if (this.boss.classList.contains('hidden')) this.setBoss(boss);
+      const k = Math.max(0, boss.hp / boss.hpMax);
+      this.bossFill.style.width = `${k * 100}%`;
+      this.lagBoss = Math.max(k, this.lagBoss - dt * 0.25);
+      this.bossLag.style.width = `${this.lagBoss * 100}%`;
+      this.bossShield.style.width = boss.shield > 0 ? `${(boss.shield / Math.max(1, boss.shieldMax)) * 100}%` : '0';
+      this.bossCast.textContent = boss.cast ? boss.cast.name : '';
+      this.boss.classList.toggle('dead', !boss.alive);
+    }
+    this.renderParty(view.heroes.filter((x) => x.id !== localId));
+  }
+
+  private renderParty(others: HeroView[]): void {
+    if (!others.length) {
+      if (this.party.childElementCount) this.party.replaceChildren();
+      return;
+    }
+    if (this.party.childElementCount !== others.length) this.party.replaceChildren(...others.map(() => h('div', { class: 'pf' }, h('span'), h('div', { class: 'pbar' }, h('i')))));
+    others.forEach((o, i) => {
+      const el = this.party.children[i] as HTMLElement;
+      (el.firstChild as HTMLElement).textContent = o.name + (o.alive ? '' : ' — à terre');
+      ((el.lastChild as HTMLElement).firstChild as HTMLElement).style.width = `${Math.max(0, o.hp / o.hpMax) * 100}%`;
+      el.classList.toggle('down', !o.alive);
+    });
+  }
+
+  flashButton(id: keyof CombatHud['btns']): void {
+    animate(this.btns[id].el, [{ transform: 'scale(0.9)', filter: 'brightness(2)' }, { transform: 'scale(1)', filter: 'brightness(1)' }], { duration: 220, easing: EASE.outBack });
+  }
+
+  reset(): void {
+    this.lagHp = 1;
+    this.lagBoss = 1;
+    this.lastHp = -1;
+    this.boss.classList.add('hidden');
+    this.callouts.replaceChildren();
+  }
+}
+
+// ===========================================================================
+// Carte de l'expédition
+// ===========================================================================
+
+export interface MapOptions {
+  onPick: (id: number) => void;
+  onLeave: () => void;
+  /** Statut d'équipe (coopération) : votes par nœud. */
+  votes?: Record<number, string[]>;
+  /** En coopération, seul l'hôte valide : message d'attente. */
+  note?: string;
+  actName: string;
+  hpFrac: number;
+  potions: number;
+  blessings: string[];
+}
+
+export function mapView(run: RunState, o: MapOptions): HTMLElement {
+  const W = 760;
+  const H = 520;
+  const pos = (n: RunNode) => {
+    const row = run.map.nodes.filter((x) => x.floor === n.floor);
+    const x = row.length === 1 ? W / 2 : 140 + (n.col / (row.length - 1)) * (W - 280);
+    const y = H - 50 - (n.floor / (run.map.floors - 1)) * (H - 100);
+    return { x, y };
+  };
+  const reach = new Set(reachable(run).map((n) => n.id));
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(svgNS, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('class', 'dg-map-svg');
+  for (const n of run.map.nodes) {
+    const a = pos(n);
+    for (const id of n.next) {
+      const b = pos(run.map.nodes[id]);
+      const path = document.createElementNS(svgNS, 'path');
+      const midY = (a.y + b.y) / 2;
+      path.setAttribute('d', `M${a.x},${a.y} C${a.x},${midY} ${b.x},${midY} ${b.x},${b.y}`);
+      const walked = run.cleared.includes(n.id) && (run.cleared.includes(id) || run.at === id);
+      const open = run.at === n.id && reach.has(id);
+      path.setAttribute('class', `link${walked ? ' walked' : ''}${open ? ' open' : ''}`);
+      svg.append(path);
+    }
+  }
+  const wrap = h('div', { class: 'dg-map-nodes' });
+  for (const n of run.map.nodes) {
+    const p = pos(n);
+    const info = NODE_INFO[n.kind];
+    const can = reach.has(n.id);
+    const done = run.cleared.includes(n.id);
+    const cur = run.at === n.id;
+    const votes = o.votes?.[n.id];
+    const el = h(
+      'button',
+      {
+        class: `dg-node k-${n.kind}${can ? ' can' : ''}${done ? ' done' : ''}${cur ? ' cur' : ''}`,
+        style: `left:${(p.x / W) * 100}%;top:${(p.y / H) * 100}%;--nc:${info.color}`,
+        title: `${info.name} — ${info.text}`,
+        disabled: !can,
+        onclick: () => {
+          if (!can) return;
+          audio.uiClick();
+          o.onPick(n.id);
+        },
+      },
+      glyph(info.icon, can || cur ? info.color : '#6d6458'),
+      h('span', { class: 'nl' }, info.name),
+      votes?.length ? h('span', { class: 'votes' }, votes.join(', ')) : null,
+    );
+    wrap.append(el);
+  }
+  const hpPct = Math.round(o.hpFrac * 100);
+  const side = h(
+    'div',
+    { class: 'dg-runinfo panel' },
+    h('h3', null, o.actName),
+    h('div', { class: 'ri-row' }, h('span', null, 'Points de vie'), h('div', { class: 'ri-hp' }, h('i', { style: `width:${hpPct}%` })), h('b', null, `${hpPct} %`)),
+    h('div', { class: 'ri-row' }, h('span', null, 'Potions'), h('b', null, `×${o.potions}`)),
+    o.blessings.length ? h('div', { class: 'ri-bless' }, h('span', null, 'Bénédictions'), ...o.blessings.map((b) => h('em', null, b))) : null,
+    h('p', { class: 'small muted' }, 'Les PV et les potions sont conservés d’une salle à l’autre. Choisissez votre route : une élite rapporte plus, un feu de camp soigne.'),
+    o.note ? h('p', { class: 'small gold' }, o.note) : null,
+    h('button', { class: 'btn ghost small', onclick: () => o.onLeave() }, 'Abandonner l’expédition'),
+  );
+  const legend = h('div', { class: 'dg-legend' }, ...(['fight', 'elite', 'shrine', 'treasure', 'rest', 'boss'] as const).map((k) => h('span', null, glyph(NODE_INFO[k].icon, NODE_INFO[k].color), NODE_INFO[k].name)));
+  const board = h('div', { class: 'dg-board' }, svg, wrap);
+  return h('div', { class: 'dg-map' }, h('div', { class: 'dg-map-inner' }, h('div', { class: 'dg-map-head' }, h('h2', null, 'Choisissez votre route'), legend), board), side);
+}
+
+// ===========================================================================
+// Fenêtres
+// ===========================================================================
+
+export interface ModalAction {
+  label: string;
+  primary?: boolean;
+  onClick: () => void;
+  disabled?: boolean;
+}
+
+export function dgModal(title: string, body: (HTMLElement | string | null)[], actions: ModalAction[], cls = ''): HTMLElement {
+  const box = h(
+    'div',
+    { class: `dg-modal panel ${cls}` },
+    h('h2', null, title),
+    h('div', { class: 'dg-modal-body' }, ...body.filter((x): x is HTMLElement | string => x !== null)),
+    h('div', { class: 'dg-modal-actions' }, ...actions.map((a) => h('button', { class: `btn${a.primary ? ' primary' : ''}`, disabled: !!a.disabled, onclick: () => (audio.uiClick(), a.onClick()) }, a.label))),
+  );
+  const layer = h('div', { class: 'dg-modal-layer' }, box);
+  animate(box, [{ opacity: 0, transform: 'translateY(16px) scale(0.96)' }, { opacity: 1, transform: 'none' }], { duration: 360, easing: EASE.outBack });
+  return layer;
+}
+
+/** Carte de choix (sanctuaire, feu de camp). */
+export function choiceCard(title: string, text: string, onClick: () => void, pact = false): HTMLElement {
+  return h('button', { class: `dg-choice${pact ? ' pact' : ''}`, onclick: () => (audio.uiClick(), onClick()) }, h('b', null, title), h('span', null, text), pact ? h('em', null, 'Pacte') : null);
+}
+
+/** Butin d'une salle : monnaies + objets (tuiles cliquables). */
+export function lootView(currencies: Partial<Record<CurrencyId, number>>, xp: number, items: Item[], recycled: Item[], onItem: (it: Item) => void): HTMLElement {
+  const chips = h('div', { class: 'dg-loot-cur' }, ...(Object.entries(currencies) as [CurrencyId, number][]).filter(([, v]) => v > 0).map(([k, v]) => currencyChip(k, v, { plus: true })), xp > 0 ? h('span', { class: 'cost xp' }, `+${formatNumber(xp)} XP`) : null);
+  const tiles = h(
+    'div',
+    { class: 'dg-loot-items' },
+    ...items.map((it, i) => {
+      const t = h('button', { class: `tile r${it.rarity}`, title: it.name, onclick: () => onItem(it) }, h('img', { src: iconDataUrl(specForItem(it), 96), alt: '' }), h('span', { class: 't-lvl' }, String(it.ilvl)));
+      const cap = h('div', { class: `dg-loot-name r${it.rarity}` }, it.name, h('small', null, RARITIES[it.rarity].name));
+      const cell = h('div', { class: 'dg-loot-cell' }, t, cap);
+      animate(cell, [{ opacity: 0, transform: 'translateY(12px) scale(0.8)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 200 + i * 140, easing: EASE.outBack, fill: 'backwards' });
+      return cell;
+    }),
+  );
+  const note = recycled.length ? h('p', { class: 'small muted' }, `Sac plein : ${recycled.map((r) => r.name).join(', ')} recyclé(s) automatiquement.`) : null;
+  return h('div', { class: 'dg-loot' }, chips, items.length ? tiles : null, note);
+}
+
+/** Carte du tutoriel : apparaît une seule fois par notion. */
+export function tipCard(title: string, text: string, color: string, onOk: () => void): HTMLElement {
+  const el = h('div', { class: 'dg-tip panel', style: `--tc:${color}` }, h('b', null, title), h('p', null, text), h('button', { class: 'btn small', onclick: () => onOk() }, 'Compris'));
+  animate(el, [{ opacity: 0, transform: 'translate(-50%, 20px)' }, { opacity: 1, transform: 'translate(-50%, 0)' }], { duration: 300, easing: EASE.outBack });
+  return el;
+}

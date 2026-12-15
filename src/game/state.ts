@@ -85,6 +85,8 @@ export interface Profile {
   bossesDefeated: string[];
   /** Coffres de boss gagnés et pas encore ouverts (acte d'origine). */
   bossChests: number[];
+  /** Conseils de tutoriel déjà affichés. */
+  tips: string[];
   /** Profondeur max atteinte par acte (donjons). */
   dungeonBest: Record<number, number>;
   objectivesClaimed: string[];
@@ -190,6 +192,7 @@ export function newProfile(now = Date.now()): Profile {
     currentAct: 1,
     bossesDefeated: [],
     bossChests: [],
+    tips: [],
     dungeonBest: {},
     objectivesClaimed: [],
     achievements: {},
@@ -272,6 +275,7 @@ export function deserializeProfile(json: string): Profile {
   if (isNum(raw.currentAct, 1, 4)) p.currentAct = Math.min(p.act, Math.floor(raw.currentAct));
   if (Array.isArray(raw.bossesDefeated)) p.bossesDefeated = raw.bossesDefeated.filter((x) => typeof x === 'string');
   if (Array.isArray(raw.bossChests)) p.bossChests = raw.bossChests.filter((x) => isNum(x, 1, 4)).slice(0, 50);
+  if (Array.isArray(raw.tips)) p.tips = raw.tips.filter((x) => typeof x === 'string' && x.length < 40).slice(0, 64);
   if (raw.dungeonBest && typeof raw.dungeonBest === 'object') p.dungeonBest = raw.dungeonBest;
   if (Array.isArray(raw.objectivesClaimed)) p.objectivesClaimed = raw.objectivesClaimed.filter((x) => typeof x === 'string');
   if (raw.achievements && typeof raw.achievements === 'object') p.achievements = raw.achievements;

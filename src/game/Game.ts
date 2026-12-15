@@ -3,13 +3,13 @@
  * systèmes, émet des événements pour l'UI / l'audio et planifie la sauvegarde.
  * Aucune dépendance au rendu : testable et réutilisable par l'hôte réseau.
  */
-import { ChestId, CurrencyId, Rarity } from '../config/gameConfig';
+import { ACTS, ChestId, CurrencyId, Rarity } from '../config/gameConfig';
 import { Emitter } from '../core/events';
 import type { Item } from '../loot/LootEngine';
 import type { Slot } from '../loot/itemData';
 import { canOpen, openChest, OpenResult, RandomSource, SECURE_RANDOM } from './ChestSystem';
 import { equip, statsOf, unequip } from './EquipmentSystem';
-import { bulkSalvage, expand, Result, salvage, sell, toggleLock } from './InventorySystem';
+import { addItem, bulkSalvage, canAdd, expand, Result, salvage, salvageYield, sell, toggleLock } from './InventorySystem';
 import { AchievementDef, addXp, checkAchievements, checkUnlocks, claimObjective, FeatureDef } from './ProgressionSystem';
 import { SaveSystem } from './SaveSystem';
 import { newProfile, Profile, Settings } from './state';
@@ -193,6 +193,78 @@ export class Game {
     for (const lv of ups) this.events.emit('levelUp', { level: lv });
     this.after(true, before);
     return ups;
+  }
+
+  /**
+   * Butin d'une salle de donjon (calculé et validé par l'hôte / la simulation).
+   * Les objets sans place dans le sac sont recyclés automatiquement.
+   */
+  grantLoot(currencies: Partial<Record<CurrencyId, number>>, xp: number, items: Item[]): { kept: Item[]; recycled: Item[]; levelUps: number[] } {
+    const p = this.profile;
+    const before = this.snapshot();
+    for (const [k, v] of Object.entries(currencies) as [CurrencyId, number][]) {
+      if (!Number.isFinite(v) || v <= 0 || !(k in p.currencies)) continue;
+      p.currencies[k] += Math.floor(v);
+      if (k === 'gold') p.stats.goldEarned += Math.floor(v);
+    }
+    const kept: Item[] = [];
+    const recycled: Item[] = [];
+    for (const it of items) {
+      p.codexBases[it.baseId] = (p.codexBases[it.baseId] ?? 0) | (1 << it.rarity);
+      if (it.uniqueId) p.codexUniques[it.uniqueId] = (p.codexUniques[it.uniqueId] ?? 0) + 1;
+      p.stats.byRarity[it.rarity]++;
+      p.stats.best = Math.max(p.stats.best, it.rarity);
+      if (canAdd(p)) {
+        addItem(p, it);
+        kept.push(it);
+      } else {
+        for (const [k, v] of Object.entries(salvageYield(it)) as [CurrencyId, number][]) p.currencies[k] += v;
+        recycled.push(it);
+      }
+    }
+    const levelUps = xp > 0 ? addXp(p, Math.round(xp)) : [];
+    for (const lv of levelUps) this.events.emit('levelUp', { level: lv });
+    this.after(true, before);
+    return { kept, recycled, levelUps };
+  }
+
+  /** Boss vaincu : coffre de boss, acte suivant débloqué, statistiques. */
+  bossDefeated(act: number, coop: boolean): void {
+    const p = this.profile;
+    const boss = ACTS[act - 1].bossId;
+    p.bossChests.push(act);
+    if (!p.bossesDefeated.includes(boss)) p.bossesDefeated.push(boss);
+    p.stats.bosses++;
+    if (act === p.act && p.act < ACTS.length) p.act++;
+    this.endRun(act, 4, coop, true);
+  }
+
+  /** Fin d'expédition (victoire ou non). */
+  endRun(act: number, floorReached: number, coop: boolean, completed = false): void {
+    const p = this.profile;
+    p.dungeonBest[act] = Math.max(p.dungeonBest[act] ?? 0, floorReached);
+    if (completed) {
+      p.stats.dungeons++;
+      if (coop) p.stats.coopRuns++;
+    }
+    this.after(true);
+    this.save.flush();
+  }
+
+  firstBossKill(act: number): boolean {
+    return !this.profile.bossesDefeated.includes(ACTS[act - 1].bossId);
+  }
+
+  /** Conseils du tutoriel déjà montrés. */
+  tipSeen(id: string): boolean {
+    return this.profile.tips.includes(id);
+  }
+
+  markTip(id: string): void {
+    if (!this.profile.tips.includes(id)) {
+      this.profile.tips.push(id);
+      this.save.schedule();
+    }
   }
 
   updateSettings(patch: Partial<Settings>): void {

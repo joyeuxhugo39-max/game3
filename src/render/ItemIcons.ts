@@ -174,3 +174,24 @@ export function glyphDataUrl(name: string, color: string, size = 64): string {
   }
   return u;
 }
+
+/** Icônes d'armes dont la pointe est dessinée en bas à droite (les autres : en haut à droite). */
+const TIP_DOWN = new Set(['bloody-sword', 'bowie-knife', 'plain-dagger', 'stiletto', 'curvy-knife', 'bone-knife', 'barbed-arrow', 'spine-arrow']);
+const weaponCache = new Map<string, HTMLCanvasElement>();
+
+/** Sprite d'arme normalisé : pointe toujours en haut à droite (tenue en main). */
+export function weaponSprite(spec: IconSpec, size = 128): HTMLCanvasElement {
+  const src = renderIcon(spec, size);
+  if (!TIP_DOWN.has(spec.icon)) return src;
+  const key = `${spec.icon}|${spec.rarity}|${spec.uniqueId ?? ''}|${size}`;
+  let c = weaponCache.get(key);
+  if (!c) {
+    c = createCanvas(size, size);
+    const g = c.getContext('2d')!;
+    g.translate(0, size);
+    g.scale(1, -1);
+    g.drawImage(src, 0, 0);
+    weaponCache.set(key, c);
+  }
+  return c;
+}
