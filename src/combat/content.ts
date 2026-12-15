@@ -1,0 +1,337 @@
+/**
+ * CONTENU DU COMBAT — ennemis, élites, boss et rencontres des 4 actes.
+ *
+ * Principe de difficulté : on n'augmente pas seulement les PV. Chaque palier
+ * (Début → Endgame) ajoute des mécaniques qui demandent des décisions :
+ * - attaques PARABLES (or) : parer au bon moment, ou changer de couloir ;
+ * - attaques IMPARABLES (rouge) : il faut changer de couloir ;
+ * - attaques de ZONE totale (violet) : impossible d'esquiver, il faut parer ;
+ * - REGARD (bleu nuit) : parer est puni, il faut esquiver ;
+ * - canalisations à interrompre (Frappe puissante), boucliers à briser,
+ *   zones persistantes qui réduisent l'espace, racines, invocations.
+ * Les fenêtres de réaction raccourcissent avec les actes, les résistances
+ * élémentaires deviennent décisives contre les boss 2 à 4.
+ */
+
+export type DmgType = 'physical' | 'fire' | 'poison' | 'void';
+
+/** Couloirs visés : relatif au couloir du héros ciblé au début du télégraphe. */
+export type LaneTarget = 'target' | 'adjacent' | 'allButOne' | 'all';
+
+export interface AttackPattern {
+  id: string;
+  name: string;
+  /** Durée du télégraphe (s), avant le multiplicateur de l'acte. */
+  windup: number;
+  /** Multiplicateur des dégâts de base de l'ennemi. */
+  mult: number;
+  type: DmgType;
+  lanes: LaneTarget;
+  /** Peut être paré (or). Sinon il faut esquiver (rouge). */
+  parry: boolean;
+  /** Parer est puni (dégâts doublés) : mécanique « Regard ». */
+  punishParry?: boolean;
+  /** Recharge propre au motif (s). */
+  cd: number;
+  weight: number;
+  /** Nombre de coups successifs (combo), espacés de `gap` s. */
+  hits?: number;
+  gap?: number;
+  /** Laisse une zone persistante sur les couloirs touchés. */
+  hazard?: { dur: number; dps: number; type: DmgType };
+  /** Applique un poison : fraction des dégâts par seconde pendant `dur`. */
+  dot?: { dur: number; frac: number };
+  /** Projectile (visuel) plutôt que coup au contact. */
+  ranged?: boolean;
+  /** Canalisation interrompable par la Frappe puissante. */
+  channel?: 'summon' | 'heal' | 'shield';
+  /** Immobilise le héros touché (il ne peut plus changer de couloir). */
+  root?: number;
+  /** Motif disponible à partir de cette phase (boss). */
+  minPhase?: number;
+  /** Motif forcé immédiatement après celui-ci. */
+  then?: string;
+}
+
+export type Look = 'skeleton' | 'archer' | 'brute' | 'caster' | 'shade' | 'warden' | 'briarmother' | 'drownedking' | 'velzhar';
+
+export interface EnemyDef {
+  id: string;
+  name: string;
+  look: Look;
+  hp: number;
+  dmg: number;
+  /** Délai moyen entre deux attaques (s). */
+  tempo: number;
+  patterns: AttackPattern[];
+  /** Couleur d'accent (yeux, magie). */
+  accent: string;
+  /** Teinte du corps. */
+  tint: string;
+  boss?: BossDef;
+  /** Hauteur relative du sprite. */
+  size: number;
+}
+
+export interface BossPhase {
+  /** Seuil de PV (fraction) déclenchant la phase. */
+  at: number;
+  text: string;
+  summon?: { id: string; count: number };
+  /** Accélère le boss (multiplicateur de télégraphe et de tempo). */
+  haste?: number;
+  /** Assombrit l'arène (effet d'environnement). */
+  darken?: boolean;
+  /** Le boss lance immédiatement ce motif. */
+  cast?: string;
+}
+
+export interface BossDef {
+  title: string;
+  intro: string;
+  phases: BossPhase[];
+  /** Point faible affiché au joueur avant le combat (choix d'équipement). */
+  hint: string;
+  element: DmgType;
+}
+
+// ---------------------------------------------------------------------------
+// Barèmes par acte (calibrés sur le héros de référence de chaque palier :
+// voir tests/combat.test.ts). hp = PV d'un ennemi de base, phys/ele = dégâts
+// bruts d'un coup normal (physique réduit par la Défense, élémentaire par la
+// résistance correspondante).
+// ---------------------------------------------------------------------------
+
+export interface ActCombat {
+  hp: number;
+  phys: number;
+  ele: number;
+  /** Multiplicateur des télégraphes : les fenêtres de réaction raccourcissent. */
+  windup: number;
+  /** Puissance recommandée affichée. */
+  power: number;
+}
+
+export const ACT_COMBAT: readonly ActCombat[] = [
+  { hp: 500, phys: 38, ele: 24, windup: 1.15, power: 440 },
+  { hp: 2100, phys: 85, ele: 48, windup: 1.0, power: 1050 },
+  { hp: 4800, phys: 165, ele: 88, windup: 0.9, power: 2300 },
+  { hp: 9200, phys: 240, ele: 124, windup: 0.82, power: 3900 },
+];
+
+/** Multiplicateur de PV des ennemis selon le nombre de joueurs. */
+export function partyHpMult(n: number): number {
+  return 1 + 0.8 * (Math.max(1, n) - 1);
+}
+
+// ---------------------------------------------------------------------------
+// Motifs d'attaque réutilisables
+// ---------------------------------------------------------------------------
+
+const strike = (o: Partial<AttackPattern> = {}): AttackPattern => ({ id: 'strike', name: 'Coup', windup: 0.85, mult: 1, type: 'physical', lanes: 'target', parry: true, cd: 0, weight: 3, ...o });
+const heavy = (o: Partial<AttackPattern> = {}): AttackPattern => ({ id: 'heavy', name: 'Coup écrasant', windup: 1.35, mult: 2.6, type: 'physical', lanes: 'target', parry: false, cd: 5, weight: 2, ...o });
+const shot = (o: Partial<AttackPattern> = {}): AttackPattern => ({ id: 'shot', name: 'Tir', windup: 1.0, mult: 0.9, type: 'physical', lanes: 'target', parry: true, cd: 0, weight: 3, ranged: true, ...o });
+const volley = (o: Partial<AttackPattern> = {}): AttackPattern => ({ id: 'volley', name: 'Salve', windup: 1.35, mult: 0.85, type: 'physical', lanes: 'allButOne', parry: false, cd: 6, weight: 1.5, ranged: true, ...o });
+
+// ---------------------------------------------------------------------------
+// Ennemis par acte (même archétypes, identités et éléments différents)
+// ---------------------------------------------------------------------------
+
+const E: EnemyDef[] = [
+  // ===== ACTE 1 — Crypte des Oubliés (physique, apprentissage) =====
+  { id: 'a1_skel', name: 'Squelette', look: 'skeleton', hp: 1, dmg: 1, tempo: 2.2, accent: '#7fd3ff', tint: '#d8d0bc', size: 1, patterns: [strike({ weight: 4 }), strike({ id: 'double', name: 'Double taille', hits: 2, gap: 0.45, mult: 0.7, cd: 5, weight: 1.5 })] },
+  { id: 'a1_archer', name: 'Archer squelette', look: 'archer', hp: 0.75, dmg: 1, tempo: 2.6, accent: '#7fd3ff', tint: '#cfc6b0', size: 0.95, patterns: [shot(), volley({ weight: 1 })] },
+  { id: 'a1_brute', name: 'Brute d’ossuaire', look: 'brute', hp: 2.4, dmg: 1.15, tempo: 2.8, accent: '#ffb347', tint: '#bfb39a', size: 1.35, patterns: [strike({ windup: 1, mult: 1.2, weight: 2 }), heavy({ weight: 2.5 })] },
+  {
+    id: 'a1_necro', name: 'Nécromancien', look: 'caster', hp: 0.9, dmg: 0.9, tempo: 2.8, accent: '#9d7bff', tint: '#2a2433', size: 1.05,
+    patterns: [strike({ id: 'bolt', name: 'Trait d’ombre', type: 'void', ranged: true, windup: 1, mult: 1.1 }), { id: 'raise', name: 'Rappel des morts', windup: 3, mult: 0, type: 'void', lanes: 'target', parry: false, cd: 14, weight: 2, channel: 'summon' }],
+  },
+  // ===== ACTE 2 — Forêt Cendrée (poison, zones) =====
+  { id: 'a2_ghoul', name: 'Goule des cendres', look: 'skeleton', hp: 1, dmg: 1, tempo: 2.0, accent: '#c9ff6a', tint: '#6b6a55', size: 1, patterns: [strike({ weight: 4 }), strike({ id: 'rake', name: 'Griffes', hits: 3, gap: 0.35, mult: 0.5, cd: 5, weight: 1.5, type: 'poison', dot: { dur: 3, frac: 0.15 } })] },
+  { id: 'a2_thorn', name: 'Épineux', look: 'archer', hp: 0.8, dmg: 1, tempo: 2.4, accent: '#c9ff6a', tint: '#4b5a34', size: 0.95, patterns: [shot({ type: 'poison', dot: { dur: 4, frac: 0.12 } }), volley({ type: 'poison', weight: 1.2 })] },
+  { id: 'a2_sylvan', name: 'Sylvain corrompu', look: 'brute', hp: 2.5, dmg: 1.15, tempo: 2.7, accent: '#d4ff4a', tint: '#3d3a2a', size: 1.4, patterns: [heavy({ weight: 2.5 }), heavy({ id: 'stomp', name: 'Piétinement', lanes: 'adjacent', mult: 1.9, windup: 1.5, cd: 6, weight: 1.5, hazard: { dur: 5, dps: 0.35, type: 'poison' } })] },
+  {
+    id: 'a2_druid', name: 'Druidesse cendrée', look: 'caster', hp: 0.9, dmg: 1, tempo: 2.6, accent: '#a6ff3d', tint: '#2a3020', size: 1.05,
+    patterns: [strike({ id: 'spore', name: 'Spore', type: 'poison', ranged: true, windup: 1, dot: { dur: 4, frac: 0.15 } }), { id: 'bloom', name: 'Floraison toxique', windup: 1.4, mult: 0.6, type: 'poison', lanes: 'target', parry: false, cd: 7, weight: 2, ranged: true, hazard: { dur: 6, dps: 0.45, type: 'poison' } }, { id: 'mend', name: 'Sève régénératrice', windup: 3, mult: 0, type: 'poison', lanes: 'target', parry: false, cd: 12, weight: 1.5, channel: 'heal' }],
+  },
+  // ===== ACTE 3 — Citadelle Engloutie (feu froid, balayages) =====
+  { id: 'a3_drowned', name: 'Noyé', look: 'skeleton', hp: 1, dmg: 1, tempo: 1.9, accent: '#4fd2ff', tint: '#55707a', size: 1, patterns: [strike({ weight: 4, windup: 0.75 }), strike({ id: 'lunge', name: 'Ruée', lanes: 'adjacent', parry: false, mult: 1.3, windup: 1.1, cd: 5, weight: 1.5 })] },
+  { id: 'a3_xbow', name: 'Arbalétrier noyé', look: 'archer', hp: 0.8, dmg: 1.05, tempo: 2.4, accent: '#4fd2ff', tint: '#3e5660', size: 0.95, patterns: [shot({ windup: 0.9, mult: 1 }), volley({ type: 'fire', weight: 1.4 })] },
+  { id: 'a3_colossus', name: 'Colosse de corail', look: 'brute', hp: 2.6, dmg: 1.2, tempo: 2.6, accent: '#66e0ff', tint: '#5a4a48', size: 1.45, patterns: [heavy({ weight: 2 }), heavy({ id: 'sweep', name: 'Balayage', lanes: 'allButOne', mult: 1.6, windup: 1.4, cd: 6, weight: 2 })] },
+  {
+    id: 'a3_priest', name: 'Prêtre de la flamme froide', look: 'caster', hp: 0.95, dmg: 1, tempo: 2.4, accent: '#5fe8ff', tint: '#1d2a33', size: 1.05,
+    patterns: [strike({ id: 'coldfire', name: 'Flamme froide', type: 'fire', ranged: true, windup: 0.95, mult: 1.15 }), { id: 'ward', name: 'Égide glacée', windup: 3, mult: 0, type: 'fire', lanes: 'target', parry: false, cd: 13, weight: 1.5, channel: 'shield' }, { id: 'pyre', name: 'Bûcher froid', windup: 1.3, mult: 0.7, type: 'fire', lanes: 'adjacent', parry: false, cd: 8, weight: 1.5, ranged: true, hazard: { dur: 5, dps: 0.4, type: 'fire' } }],
+  },
+  // ===== ACTE 4 — Abîme du Néant (ombre, tout combiné) =====
+  { id: 'a4_spawn', name: 'Rejeton du Néant', look: 'shade', hp: 1, dmg: 1, tempo: 1.8, accent: '#ff2d55', tint: '#1a1020', size: 1, patterns: [strike({ weight: 4, windup: 0.7, type: 'void' }), strike({ id: 'flurry', name: 'Frénésie', hits: 3, gap: 0.3, mult: 0.55, cd: 5, weight: 1.5 })] },
+  { id: 'a4_eye', name: 'Œil errant', look: 'archer', hp: 0.8, dmg: 1.05, tempo: 2.3, accent: '#ff4d7a', tint: '#2b1730', size: 0.95, patterns: [shot({ type: 'void' }), { id: 'gaze', name: 'Regard', windup: 1.1, mult: 1.3, type: 'void', lanes: 'target', parry: false, punishParry: true, cd: 6, weight: 2, ranged: true }] },
+  { id: 'a4_devourer', name: 'Dévoreur', look: 'brute', hp: 2.7, dmg: 1.2, tempo: 2.5, accent: '#ff2d55', tint: '#24141f', size: 1.5, patterns: [heavy({ weight: 2, type: 'void' }), heavy({ id: 'maw', name: 'Gueule béante', lanes: 'allButOne', mult: 1.7, windup: 1.35, cd: 6, weight: 2, type: 'void', hazard: { dur: 6, dps: 0.4, type: 'void' } })] },
+  {
+    id: 'a4_voice', name: 'Voix du Néant', look: 'caster', hp: 1, dmg: 1.05, tempo: 2.3, accent: '#ff3d6e', tint: '#150b18', size: 1.1,
+    patterns: [strike({ id: 'whisper', name: 'Murmure', type: 'void', ranged: true, windup: 0.9, mult: 1.15 }), { id: 'chorus', name: 'Chœur', windup: 1.2, mult: 1, type: 'void', lanes: 'all', parry: true, cd: 7, weight: 1.5, ranged: true }, { id: 'call', name: 'Appel du vide', windup: 3, mult: 0, type: 'void', lanes: 'target', parry: false, cd: 13, weight: 1.5, channel: 'summon' }],
+  },
+];
+
+// ---------------------------------------------------------------------------
+// Boss d'acte
+// ---------------------------------------------------------------------------
+
+const BOSSES: EnemyDef[] = [
+  {
+    id: 'warden', name: 'Le Gardien des Ossuaires', look: 'warden', hp: 12, dmg: 1.1, tempo: 1.55, accent: '#7fd3ff', tint: '#cfc6b0', size: 2.1,
+    patterns: [
+      strike({ name: 'Taille', mult: 1.3, windup: 0.9, weight: 3 }),
+      strike({ id: 'combo', name: 'Double taille', hits: 2, gap: 0.5, mult: 1, cd: 5, weight: 2 }),
+      heavy({ name: 'Couperet', mult: 3, windup: 1.45, cd: 6, weight: 2 }),
+      heavy({ id: 'quake', name: 'Fracas des tombes', lanes: 'allButOne', mult: 2, windup: 1.7, cd: 9, weight: 2, minPhase: 1 }),
+    ],
+    boss: {
+      title: 'Gardien de la Crypte',
+      intro: 'Les os se lèvent pour défendre ce qui n’est plus.',
+      hint: 'Parez ses tailles (or), esquivez le Couperet (rouge).',
+      element: 'physical',
+      phases: [
+        { at: 0.6, text: 'Le Gardien appelle ses serviteurs !', summon: { id: 'a1_skel', count: 2 }, cast: 'quake' },
+        { at: 0.25, text: 'La fureur du Gardien s’éveille.', haste: 0.82 },
+      ],
+    },
+  },
+  {
+    id: 'briarmother', name: 'La Mère-Ronce', look: 'briarmother', hp: 12.5, dmg: 1.1, tempo: 1.5, accent: '#c9ff6a', tint: '#3d3a2a', size: 2.2,
+    patterns: [
+      strike({ name: 'Fouet de ronces', type: 'poison', mult: 1.1, dot: { dur: 4, frac: 0.15 }, weight: 3 }),
+      volley({ id: 'spores', name: 'Nuée de spores', type: 'poison', mult: 1, dot: { dur: 4, frac: 0.2 }, cd: 6, weight: 2 }),
+      { id: 'roots', name: 'Racines', windup: 1.2, mult: 0.4, type: 'poison', lanes: 'target', parry: false, cd: 11, weight: 2, root: 3, then: 'crush', minPhase: 1 },
+      heavy({ id: 'crush', name: 'Étreinte', type: 'poison', mult: 3, windup: 1.8, cd: 99, weight: 0 }),
+      { id: 'thicket', name: 'Fourré vénéneux', windup: 1.5, mult: 0.5, type: 'poison', lanes: 'target', parry: false, cd: 8, weight: 2, hazard: { dur: 7, dps: 0.5, type: 'poison' } },
+    ],
+    boss: {
+      title: 'Cœur de la Forêt Cendrée',
+      intro: 'Chaque racine de cette forêt lui obéit.',
+      hint: 'Résistance au poison recommandée. Les Racines vous immobilisent : brisez-les avec la Frappe puissante.',
+      element: 'poison',
+      phases: [
+        { at: 0.5, text: 'La forêt répond à son appel !', summon: { id: 'a2_thorn', count: 2 }, cast: 'roots' },
+        { at: 0.2, text: 'La Mère-Ronce se déchaîne.', haste: 0.8 },
+      ],
+    },
+  },
+  {
+    id: 'drownedking', name: 'Le Roi Noyé', look: 'drownedking', hp: 13, dmg: 1.3, tempo: 1.35, accent: '#5fe8ff', tint: '#55707a', size: 2.2,
+    patterns: [
+      strike({ name: 'Trident', mult: 1.25, windup: 0.85, weight: 3 }),
+      heavy({ id: 'tide', name: 'Marée', lanes: 'allButOne', mult: 2.2, windup: 1.4, cd: 5, weight: 2.5 }),
+      strike({ id: 'coldflame', name: 'Flamme froide', type: 'fire', ranged: true, mult: 1.2, windup: 0.9, weight: 2, cd: 3 }),
+      { id: 'crown', name: 'Couronne de flamme froide', windup: 8, mult: 0, type: 'fire', lanes: 'all', parry: false, cd: 99, weight: 0, channel: 'shield' },
+      { id: 'deluge', name: 'Déferlante', windup: 0.6, mult: 7, type: 'fire', lanes: 'all', parry: false, cd: 99, weight: 0 },
+    ],
+    boss: {
+      title: 'Souverain des Profondeurs',
+      intro: 'Sa couronne brûle d’une flamme qui ne réchauffe pas.',
+      hint: 'Résistance au feu recommandée. Brisez la Couronne (bouclier) avant la Déferlante : la Frappe puissante inflige ×3 aux boucliers.',
+      element: 'fire',
+      phases: [
+        { at: 0.66, text: 'La couronne s’embrase de froid…', cast: 'crown' },
+        { at: 0.33, text: 'La couronne s’embrase de nouveau !', cast: 'crown', haste: 0.85 },
+      ],
+    },
+  },
+  {
+    id: 'velzhar', name: 'Vel’Zhar, Avatar du Néant', look: 'velzhar', hp: 13.5, dmg: 1.1, tempo: 1.35, accent: '#ff2d55', tint: '#150b18', size: 2.4,
+    patterns: [
+      { id: 'blade', name: 'Lame du Néant', windup: 1.0, mult: 1.5, type: 'void', lanes: 'all', parry: true, cd: 4, weight: 2.5 },
+      { id: 'gaze', name: 'Regard de Vel’Zhar', windup: 1.1, mult: 2, type: 'void', lanes: 'target', parry: false, punishParry: true, cd: 4, weight: 2.5, ranged: true },
+      strike({ name: 'Griffe', type: 'void', mult: 1.2, windup: 0.75, weight: 2 }),
+      { id: 'rift', name: 'Faille', windup: 1.4, mult: 0.8, type: 'void', lanes: 'target', parry: false, cd: 9, weight: 2, hazard: { dur: 8, dps: 0.5, type: 'void' } },
+      heavy({ id: 'collapse', name: 'Effondrement', lanes: 'allButOne', type: 'void', mult: 2.4, windup: 1.3, cd: 6, weight: 3, minPhase: 2 }),
+    ],
+    boss: {
+      title: 'Ce qui attend au fond',
+      intro: 'La lumière renonce. Il ne reste que lui.',
+      hint: 'Résistance à l’ombre recommandée. Parez la Lame (violet), mais ne parez JAMAIS le Regard (bleu nuit) : esquivez-le.',
+      element: 'void',
+      phases: [
+        { at: 0.5, text: 'L’Abîme engloutit la lumière.', darken: true, summon: { id: 'a4_spawn', count: 2 } },
+        { at: 0.2, text: 'Vel’Zhar s’effondre sur le monde !', haste: 0.8, cast: 'collapse' },
+      ],
+    },
+  },
+];
+
+export const ENEMIES: Record<string, EnemyDef> = Object.fromEntries([...E, ...BOSSES].map((e) => [e.id, e]));
+
+export const ACT_ROSTER: readonly string[][] = [
+  ['a1_skel', 'a1_archer', 'a1_brute', 'a1_necro'],
+  ['a2_ghoul', 'a2_thorn', 'a2_sylvan', 'a2_druid'],
+  ['a3_drowned', 'a3_xbow', 'a3_colossus', 'a3_priest'],
+  ['a4_spawn', 'a4_eye', 'a4_devourer', 'a4_voice'],
+];
+
+// ---------------------------------------------------------------------------
+// Élites
+// ---------------------------------------------------------------------------
+
+export type EliteMod = 'armored' | 'vampiric' | 'frenzied' | 'cursed';
+
+export const ELITE_MODS: Record<EliteMod, { name: string; text: string; color: string }> = {
+  armored: { name: 'Blindé', text: '−60 % de dégâts subis tant que son armure n’est pas brisée par une Frappe puissante.', color: '#c9d2dc' },
+  vampiric: { name: 'Vampirique', text: 'Se soigne de 40 % des dégâts qu’il inflige.', color: '#ff4d6a' },
+  frenzied: { name: 'Frénétique', text: 'Attaque bien plus vite, télégraphes plus courts.', color: '#ffb347' },
+  cursed: { name: 'Maudit', text: 'Laisse une zone maudite en mourant. Lâche un Sceau maudit.', color: '#9dff5c' },
+};
+
+export const ELITE_HP = 2.6;
+export const ELITE_DMG = 1.2;
+
+// ---------------------------------------------------------------------------
+// Rencontres
+// ---------------------------------------------------------------------------
+
+export interface SpawnDef {
+  id: string;
+  lane: number;
+  /** 0 = rang avant, 1 = rang arrière. */
+  row: number;
+  elite?: EliteMod;
+}
+
+export interface Encounter {
+  kind: 'fight' | 'elite' | 'boss';
+  spawns: SpawnDef[];
+  /** Renforts déclenchés quand il reste ≤ n ennemis. */
+  wave2?: SpawnDef[];
+}
+
+/** Rencontres possibles par acte (indices dans ACT_ROSTER : 0 grunt, 1 archer, 2 brute, 3 caster). */
+const FIGHTS: number[][][] = [
+  [[0, 0], [0, 1], [0, 0, 1]],
+  [[0, 1, 0], [2, 0], [0, 3, 0], [1, 1, 0]],
+  [[2, 1, 0], [0, 3, 1], [0, 0, 0, 1]],
+  [[2, 3, 1], [0, 2, 0, 1], [1, 3, 1]],
+];
+
+export function buildEncounter(act: number, kind: Encounter['kind'], depth: number, rand: () => number): Encounter {
+  const roster = ACT_ROSTER[act - 1];
+  const pick = <T>(a: readonly T[]) => a[Math.floor(rand() * a.length)];
+  if (kind === 'boss') {
+    const bossId = ['warden', 'briarmother', 'drownedking', 'velzhar'][act - 1];
+    return { kind, spawns: [{ id: bossId, lane: 1, row: 1 }] };
+  }
+  // Profondeur : les premières salles de l'acte 1 restent douces (apprentissage).
+  const tier = Math.min(3, (act - 1) + (depth >= 2 ? 1 : 0));
+  const layout = pick(FIGHTS[Math.min(FIGHTS.length - 1, act === 1 && depth === 0 ? 0 : tier)]);
+  const lanesFor = (n: number) => (n === 1 ? [1] : n === 2 ? (rand() < 0.5 ? [0, 2] : [1, rand() < 0.5 ? 0 : 2]) : n === 3 ? [0, 1, 2] : [0, 1, 2, 1]);
+  const lanes = lanesFor(layout.length);
+  const spawns: SpawnDef[] = layout.map((idx, i) => ({ id: roster[idx], lane: lanes[i], row: i >= 3 || idx === 1 || idx === 3 ? 1 : 0 }));
+  if (kind === 'elite') {
+    const mods: EliteMod[] = ['armored', 'vampiric', 'frenzied', 'cursed'];
+    // l'élite est l'ennemi le plus robuste de la rencontre
+    let best = 0;
+    for (let i = 0; i < spawns.length; i++) if (ENEMIES[spawns[i].id].hp > ENEMIES[spawns[best].id].hp) best = i;
+    spawns[best].elite = pick(mods);
+    if (spawns.length > 2) spawns.splice(spawns.length - 1, 1);
+  }
+  const enc: Encounter = { kind, spawns };
+  if (depth >= 2 && kind === 'fight' && act >= 2) enc.wave2 = [{ id: roster[0], lane: Math.floor(rand() * 3), row: 0 }];
+  return enc;
+}

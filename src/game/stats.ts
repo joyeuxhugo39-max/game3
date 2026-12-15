@@ -78,6 +78,18 @@ export function computeStats(level: number, equipment: Equipment): CharacterStat
     const u = uniqueOf(item);
     if (u) powers.push(u.power.id);
   }
+  // Pouvoirs passifs des uniques qui modifient directement la fiche.
+  const has = (id: PowerId) => powers.includes(id);
+  if (has('deadStars')) {
+    raw.elePct += 60;
+    raw.fireRes += 40;
+    raw.poisonRes += 40;
+    raw.voidRes += 40;
+  }
+  if (has('deadGod')) raw.critDmg += 60;
+  if (has('avarice')) raw.goldFind += 60;
+  if (has('brokenOath')) raw.dmgTaken += 15;
+  const dmgMult = has('brokenOath') ? 1.25 : 1;
   // Arme : dégâts de base (mains nues = 2–4).
   let wMin = 2;
   let wMax = 4;
@@ -103,7 +115,7 @@ export function computeStats(level: number, equipment: Equipment): CharacterStat
   elements.fire += raw.fireFlat * eleMult;
   elements.frost += raw.frostFlat * eleMult;
   elements.poison += raw.poisonFlat * eleMult;
-  for (const k of Object.keys(elements) as Element[]) elements[k] *= levelBonus;
+  for (const k of Object.keys(elements) as Element[]) elements[k] *= levelBonus * dmgMult;
   const spread = wMax > 0 ? (wMax - wMin) / (wMax + wMin) : 0.3;
   const avgHit = Object.values(elements).reduce((a, b) => a + b, 0);
   const hitMin = avgHit * (1 - spread);
@@ -114,8 +126,8 @@ export function computeStats(level: number, equipment: Equipment): CharacterStat
   const critFactor = 1 + (critChance / 100) * ((critDmg - 100) / 100);
   const dps = avgHit * atkSpeed * critFactor;
 
-  const hpMax = Math.max(1, (100 + 14 * (level - 1) + raw.hpFlat) * (1 + raw.hpPct / 100));
-  const defense = Math.max(0, (baseDef + raw.defFlat + level * 2) * (1 + raw.defPct / 100));
+  const hpMax = Math.max(1, (100 + 14 * (level - 1) + raw.hpFlat) * (1 + raw.hpPct / 100) * (has('avarice') ? 0.9 : 1));
+  const defense = Math.max(0, (baseDef + raw.defFlat + level * 2) * (1 + raw.defPct / 100) + (has('ironBlood') ? hpMax * 0.04 : 0));
   const fireRes = Math.min(STAT_CAPS.res, raw.fireRes);
   const poisonRes = Math.min(STAT_CAPS.res, raw.poisonRes);
   const voidRes = Math.min(STAT_CAPS.res, raw.voidRes);
