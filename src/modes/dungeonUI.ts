@@ -99,9 +99,20 @@ export class CombatHud {
   }
 
   callout(text: string, kind: 'phase' | 'info' | 'bad' | 'good' = 'info'): void {
+    const dur = kind === 'phase' ? 3200 : 2200;
+    if (!this.boss.classList.contains('hidden') && !this.boss.classList.contains('dead')) {
+      // combat de boss : l'annonce prend la place du nom dans la barre du haut, le temps de sa lecture — le boss
+      // occupe tout le centre de l'écran, une annonce ailleurs serait écrite sur lui (A9)
+      for (const old of this.boss.querySelectorAll('.bcall')) old.remove();
+      const call = h('div', { class: `bcall ${kind}` }, text);
+      this.boss.append(call);
+      void animate(this.bossName, [{ opacity: 1 }, { opacity: 0, offset: 0.06 }, { opacity: 0, offset: 0.9 }, { opacity: 1 }], { duration: dur });
+      animate(call, [{ opacity: 0, transform: 'translate(-50%, 4px)' }, { opacity: 1, transform: 'translate(-50%, 0)', offset: 0.08 }, { opacity: 1, offset: 0.86 }, { opacity: 0 }], { duration: dur, easing: 'ease-out' }).then(() => call.remove());
+      return;
+    }
     const el = h('div', { class: `dg-callout ${kind}` }, text);
     this.callouts.append(el);
-    animate(el, [{ opacity: 0, transform: 'scale(0.8)' }, { opacity: 1, transform: 'scale(1.04)', offset: 0.1 }, { opacity: 1, transform: 'scale(1)', offset: 0.8 }, { opacity: 0 }], { duration: kind === 'phase' ? 3200 : 2200, easing: 'ease-out' }).then(() => el.remove());
+    animate(el, [{ opacity: 0, transform: 'scale(0.8)' }, { opacity: 1, transform: 'scale(1.04)', offset: 0.1 }, { opacity: 1, transform: 'scale(1)', offset: 0.8 }, { opacity: 0 }], { duration: dur, easing: 'ease-out' }).then(() => el.remove());
   }
 
   setBoss(e: EnemyView | null): void {

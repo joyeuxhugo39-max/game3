@@ -272,10 +272,12 @@ body.mode-dungeon .hud-right .icon-btn {
 /* ---------- Barre du boss ---------- */
 .dg-boss {
   position: absolute;
-  top: calc(86px + var(--safe-top));
+  /* bande du haut, entre la plaque du joueur et les ressources (comme la bannière de combat) : le haut du boss
+     monte jusqu'à l'horizon (≈ 96 px en 1280×720), la barre doit rester au-dessus (A9) */
+  top: calc(14px + var(--safe-top));
   left: 50%;
   transform: translateX(-50%);
-  width: min(620px, 80vw);
+  width: clamp(440px, 36vw, 620px);
   text-align: center;
   transition: opacity 0.6s;
 }
@@ -310,6 +312,50 @@ body.mode-dungeon .hud-right .icon-btn {
   font-style: italic;
   color: var(--ink-dim);
   font-size: 13px;
+}
+
+.dg-boss .bname span,
+.dg-boss .bname small {
+  white-space: nowrap;
+}
+
+/* sous 1440 px, le nom et le titre ne tiennent pas sur une ligne entre la plaque et les ressources : le titre
+   (déjà annoncé par l'intro du boss) s'efface plutôt que de pousser la barre sur la couronne du boss (A9) */
+@media (max-width: 1439px) {
+  .dg-boss .bname small {
+    display: none;
+  }
+}
+
+/* annonce de phase (et autres annonces) pendant un combat de boss : à la place du nom, jamais sur le boss (A9) */
+.dg-boss .bcall {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-family: var(--font-title);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #f6dc98;
+  text-shadow:
+    0 0 14px rgba(0, 0, 0, 0.9),
+    0 2px 4px #000;
+  pointer-events: none;
+}
+
+.dg-boss .bcall.phase {
+  color: #ffb08a;
+}
+
+.dg-boss .bcall.bad {
+  color: #ff7a6e;
+}
+
+.dg-boss .bcall.good {
+  color: #8ff0a8;
 }
 
 .dg-boss .bbar {
@@ -1262,7 +1308,7 @@ body.mode-dungeon .hud-right .icon-btn {
 }
 
 /* En combat : notifications en haut à gauche, sous la plaque du joueur (en bas à gauche, elles couvraient le
-   héros dans le couloir de gauche) ; annonces sous la barre du gardien */
+   héros dans le couloir de gauche) ; annonces de combat de boss : dans la barre du gardien (dungeonUI.callout) */
 body:has(.dg-combat:not(.idle)) #ui .toasts {
   top: calc(112px + var(--safe-top));
   bottom: auto;
@@ -1270,6 +1316,7 @@ body:has(.dg-combat:not(.idle)) #ui .toasts {
   flex-direction: column;
 }
 
+/* boss vaincu (barre estompée) : « GARDIEN VAINCU » au-dessus du tas d'os */
 .dg-combat:has(.dg-boss:not(.hidden)) .dg-callouts {
   top: calc(170px + var(--safe-top));
 }

@@ -51,6 +51,12 @@ test(`animation ${name}`, async ({ page, browser }) => {
     if (process.env.LR_TIPS) await page.evaluate(() => ((window as any).__test.game.profile.tips = []));
     await enterDungeon(page, Number(process.env.LR_ACT ?? 1));
     if (scene === 'boss') await jumpToBoss(page);
+    // --boss-hp : vie du gardien ramenée juste au-dessus d'un seuil de phase (le prochain coup du héros le franchit)
+    if (scene === 'boss' && process.env.LR_BOSS_HP)
+      await page.evaluate((f) => {
+        const e = (window as any).__test.dungeon.sim.enemies.find((x: any) => x.def.boss);
+        e.hp = Math.round(e.hpMax * f);
+      }, Number(process.env.LR_BOSS_HP));
     else await startFirstFight(page);
     if (scene === 'act1') await stageFight(page, ACT1_ROSTER);
     await advance(page, 0.5);

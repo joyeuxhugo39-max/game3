@@ -178,7 +178,7 @@ const E: EnemyDef[] = [
 
 const BOSSES: EnemyDef[] = [
   {
-    id: 'warden', name: 'Le Gardien des Ossuaires', look: 'warden', hp: 12, dmg: 1.1, tempo: 1.55, accent: '#7fd3ff', tint: '#cfc6b0', size: 2.1,
+    id: 'warden', name: 'Le Gardien des Ossuaires', look: 'warden', hp: 12, dmg: 1.1, tempo: 1.55, accent: '#7fd3ff', tint: '#cfc6b0', size: 1.56,
     patterns: [
       strike({ name: 'Taille', mult: 1.3, windup: 0.9, weight: 3 }),
       strike({ id: 'combo', name: 'Double taille', hits: 2, gap: 0.5, mult: 1, cd: 5, weight: 2 }),

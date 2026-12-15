@@ -1,6 +1,6 @@
 /**
  * Outil (pas un test) : planche de personnage — skill `perfect-animation`, agent `art-director`.
- *   npm run visual:sheet -- [--subject hero|skeleton|archer|brute|necro] [--scale 240] [--name nom]
+ *   npm run visual:sheet -- [--subject hero|skeleton|archer|brute|necro|warden] [--scale 240] [--name nom]
  *
  * Rend le personnage hors combat, en grand, sur fond neutre sombre.
  * hero :
@@ -24,7 +24,7 @@ import { join } from 'node:path';
 import { bootGame } from '../harness';
 
 const subject = process.env.LR_SUBJECT ?? 'hero';
-const tall = subject === 'skeleton' || subject === 'archer' || subject === 'brute' || subject === 'necro';
+const tall = subject === 'skeleton' || subject === 'archer' || subject === 'brute' || subject === 'necro' || subject === 'warden';
 const scale = Number(process.env.LR_SCALE ?? (tall ? 200 : 240));
 const name = process.env.LR_NAME || subject;
 
@@ -88,8 +88,8 @@ test(`planche ${subject}`, async ({ page }) => {
         lots.sort((a, b) => a - b);
         return lots[5];
       };
-      // la brute (massue, bras écartés) et le nécromancien (bâton, cercle runique) sont plus larges
-      const cw = Math.round(scale * (subject === 'brute' ? 1.35 : subject === 'necro' ? 1.15 : 0.95));
+      // la brute (massue, bras écartés), le nécromancien (bâton, cercle runique) et le Gardien (espadon) sont plus larges
+      const cw = Math.round(scale * (subject === 'brute' ? 1.35 : subject === 'necro' ? 1.15 : subject === 'warden' ? 1.5 : 0.95));
       const ch = Math.round(scale * (tall ? 1.75 : 1.35));
       const cols = subject === 'hero' ? 10 : 8;
       const head = 34;
@@ -239,6 +239,38 @@ test(`planche ${subject}`, async ({ page }) => {
         row2.forEach(([label, look, size, over], i) => cell(i, 2, label, (ctx, x, y) => actors.drawEnemy(ctx, look, x, y, scale, size, { ...ep, ...over }), true));
         deathRow('caster', 1.05, ep);
         return { img: c.toDataURL('image/png'), bench: bench((ctx, i) => actors.drawEnemy(ctx, 'caster', 200, 330, 190 * 1.05, 1, { ...ep, t: i * 0.016, windup: (i % 60) / 60, rim: { a: 0.45, x: 0.6 } })) };
+      }
+      if (subject === 'warden') {
+        g.fillText('Le Gardien des Ossuaires — repos, trois attaques (armé / frappe), phases, échelle, silhouette (taille 1)', 12, 24);
+        const ep = { t: 0.35, windup: 0, attack: 0, hurt: 0, stun: false, dead: 0, spawn: 1, channel: false, accent: '#7fd3ff', tint: '#cfc6b0', phase: 0, move: 0 } as Parameters<typeof actors.drawEnemy>[6];
+        // move : 0 = taille (parable), 1 = couperet (coup lourd), 2 = fracas (zone) ; windup = progression²
+        const wpos: [string, Partial<typeof ep>][] = [
+          ['repos', {}],
+          ['taille armée', { move: 0, windup: 1 }],
+          ['taille', { move: 0, attack: 1 }],
+          ['couperet armé', { move: 1, windup: 1 }],
+          ['couperet', { move: 1, attack: 1 }],
+          ['fracas armé', { move: 2, windup: 1 }],
+          ['fracas', { move: 2, attack: 1 }],
+          ['étourdi', { stun: true, t: 0.6 }],
+        ];
+        // le squelette qu'il invoque, à l'échelle du bestiaire (1 contre 1,56)
+        const row2: [string, string, number, Partial<typeof ep>][] = [
+          ['repos +0,8 s', 'warden', 1, { t: 1.15 }],
+          ['couperet 50 %', 'warden', 1, { move: 1, windup: 0.25 }],
+          ['taille, retour', 'warden', 1, { move: 0, attack: 0.45 }],
+          ['coup reçu', 'warden', 1, { hurt: 0.9 }],
+          ['phase 2', 'warden', 1, { phase: 1, t: 0.9 }],
+          ['fracas 50 %', 'warden', 1, { move: 2, windup: 0.25 }],
+          ['squelette (échelle)', 'skeleton', 1 / 1.56, { tint: '#d8d0bc' }],
+          ['contre-jour', 'warden', 1, { rim: { a: 0.45, x: 0.6 } }],
+        ];
+        wpos.forEach(([label, over], i) => cell(i, 0, label, (ctx, x, y) => actors.drawEnemy(ctx, 'warden', x, y, scale, 1, { ...ep, ...over })));
+        row2.forEach(([label, look, size, over], i) => cell(i, 1, label, (ctx, x, y) => actors.drawEnemy(ctx, look, x, y, scale, size, { ...ep, ...over })));
+        // silhouettes des poses d'attaque : chaque armé doit se lire sans couleur
+        wpos.forEach(([label, over], i) => cell(i, 2, label, (ctx, x, y) => actors.drawEnemy(ctx, 'warden', x, y, scale, 1, { ...ep, ...over }), true));
+        deathRow('warden', 1, ep);
+        return { img: c.toDataURL('image/png'), bench: bench((ctx, i) => actors.drawEnemy(ctx, 'warden', 200, 330, 190 * 1.56, 1, { ...ep, t: i * 0.016, move: (i / 60) % 3 | 0, windup: (i % 60) / 60, rim: { a: 0.45, x: 0.6 } })) };
       }
       if (subject === 'archer') {
         g.fillText('Archer squelette — cycle de tir, orientations, variantes, test de silhouette', 12, 24);

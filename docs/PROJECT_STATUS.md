@@ -1,7 +1,7 @@
 # LOOT RUSH — état du projet
 
 > Mis à jour à chaque fin d'étape. La section **Journal des décisions** fait foi en cas de contradiction.
-> Dernière mise à jour : 15/12/2026 — phase 2 validée (étapes 1 à 7) ; phase 3 en cours : héros (P3.1), Brute d’ossuaire (P3.2), Nécromancien (P3.3) validés ; D10 (pas de version mobile).
+> Dernière mise à jour : 15/12/2026 — phase 2 validée (étapes 1 à 7) ; phase 3 en cours : héros (P3.1), Brute d’ossuaire (P3.2), Nécromancien (P3.3), Gardien des Ossuaires (P3.4) validés — bestiaire de l'acte 1 complet ; D10 (pas de version mobile).
 
 ## 1. Où en est-on ?
 
@@ -10,7 +10,7 @@
 | 0. Studio : agents, skills, hooks, contrôle visuel, mémoire | **validé** (rapport §7) |
 | 1. Audit complet + plan | **fait** (ce document, §2 à §4) |
 | 2. Scène de référence parfaite (héros, 2 ennemis, 1er donjon, lumière, UI, animations) | **étapes 1 à 7 validées** (héros, squelette guerrier, archer, crypte, lumière, animations, UI de combat) ; critère « 60 i/s » en attente d'une mesure sur GPU réel (P1) |
-| 3. Polissage dans l'ordre : héros → animations héros → 1er ennemi → ses animations → environnement → lumière → FX de combat → UI → FX de loot → cohérence | **en cours** : P3.1 héros, P3.2 Brute d’ossuaire, P3.3 Nécromancien validés ; suite : Gardien (A9), puis A7, A8, lumière, FX, UI (U3-U5, U8), FX de loot |
+| 3. Polissage dans l'ordre : héros → animations héros → 1er ennemi → ses animations → environnement → lumière → FX de combat → UI → FX de loot → cohérence | **en cours** : P3.1 héros, P3.2 Brute d’ossuaire, P3.3 Nécromancien, P3.4 Gardien des Ossuaires validés ; suite : A7, A8, lumière, FX, UI (U3-U5, U8), FX de loot |
 | 4. Gameplay (5 zones, ≥ 15 types d'ennemis, équilibrage) | à faire |
 | 5. Multijoueur compétitif (profils, comparateur, duels 1v1, classement, saisons) | à faire |
 | 6. Validation finale (release-check) | à faire |
@@ -43,8 +43,9 @@ Répartition d'effort visée : 35 % art · 25 % animations/VFX · 15 % gameplay/
 | U7 | ~~Étiquette d'attaque collée au nom de l'ennemi ; bannière « COMBAT / ÉTAGE » sur l'ennemi central~~ **corrigé en P2.7** (étiquette 31 px au-dessus de la tête ; bannière dans la bande du haut) | 2 | `npm run visual:anim -- --scene combat` |
 | A3 | 16 ennemis partagent 5 silhouettes (`skeleton`, `archer`, `brute`, `caster`, `shade`) : l'acte change surtout la teinte. L'archer squelette a sa silhouette propre depuis P2.3, mais Épineux, Arbalétrier noyé et Œil errant réutilisent encore le look `archer` (teinte seule) | 3-4 | `combat/content.ts` |
 | A7 | ~~Capuche de l'archer anthracite sur mur sombre~~ **corrigé en P2.5** (contre-jour de lune). Reste : boucle de la sangle du carquois, petit carré brun sur le sternum | 3 | `artifacts/captures/revue-archer/` |
-| A9 | Boss de l'acte 1 (Gardien des Ossuaires, look `warden`) : formes géométriques (cape en trapèze, côtes en arcs, tête en écu) très en dessous du squelette P2.2 ; à redessiner avec les primitives de `SkeletonArt`. Trop grand : la tête sort du cadre et passe sous la barre du gardien (la refonte doit tenir sous la barre, tête vers y ≈ 160 px en 1280×720) | 3 | `dungeon-boss` |
+| A9 | ~~Boss de l'acte 1 (Gardien des Ossuaires, look `warden`) : formes géométriques (cape en trapèze, côtes en arcs, tête en écu) très en dessous du squelette P2.2 ; trop grand : la tête sort du cadre et passe sous la barre du gardien~~ **corrigé en P3.4** (`WardenArt.ts` : chevalier squelette en bronze patiné, primitives de `SkeletonArt` ; taille 2,1 → 1,56 ≈ 1,75 m, rapproché à Z 5,25 ; barre du boss remontée dans la bande du haut — couronne sous le nom d'attaque en 1280×720) | 3 | `dungeon-boss` |
 | A10 | Ennemis de l'acte 1 hors squelette et archer : ~~Brute d’ossuaire (look `brute` : masse en goutte, bras en traits, massue en ellipse)~~ **corrigée en P3.2** (`BruteArt.ts` ; les brutes des actes 2-4 en héritent, teinte seule — cf. A3) ; ~~Nécromancien (`caster` : cône)~~ **corrigé en P3.3** (`NecroArt.ts` ; druidesse, prêtre et Voix du Néant en héritent, teinte seule — cf. A3) ; bestiaire de l'acte 1 complet (reste son boss, A9). Le Rejeton (`shade` : ombre floue) figurait ici par erreur : c'est un ennemi de l'**acte 4** (et l'invocation du Rappel des morts en acte 4) — reporté en phase 4 avec A3 | 3 | `artifacts/sheet/p3-ennemis.png` |
+| A11 | Boss des actes 2-4 (Mère-Ronce, Roi Noyé, Vel’Zhar) : formes anciennes, taille 2,2 à Z 6,1 — le réglage de l'ancien Gardien, dont la tête sortait du cadre : même défaut **probable, non vérifié** (la séquence `--scene boss --act 2` a bloqué dans sa mise en place, avant la première image ; outil à corriger). À refaire comme le Gardien (taille ≈ 1,6, Z propre `BOSS_Z_LOOK`) | 4 | à capturer |
 | A4 | ~~Arène : sol et murs génériques ; pas encore de crypte gothique (colonnes, arches, tombeaux)~~ **corrigé en P2.4** pour l'acte 1 (`CryptDecor.ts`) ; les actes 2 à 4 gardent le mur générique (G1, phase 4) | 2 | captures |
 | A8 | Sol de l'arène : pavés moussus génériques (texture ambientCG), pas les « dalles usées » d'ART_DIRECTION §5 ; la mousse verte sort de la palette. Aucune dalle CC0 convenable trouvée (PavingStones131 : même pavé moussu) — dalles à peindre ou texture à retoucher | 3 | `artifacts/captures/p2-crypte-e/` |
 | U1 | ~~Carte de conseil du tutoriel masque le héros~~ **corrigé en P2.7** (colonne de droite, sous les ressources ; notifications en haut à gauche pendant un combat) | 2 | `npm run visual:anim -- --scene combat --tips` |
@@ -55,6 +56,8 @@ Répartition d'effort visée : 35 % art · 25 % animations/VFX · 15 % gameplay/
 | U8 | Hall : la plaque du joueur recouvre la pointe du losange « Sac » de la navigation (≈ 10 px) | 3 (UI) | `hall` |
 | U9 | ~~Deux ennemis dans un même couloir (rangs 1 et 2) : noms, barres et noms d'attaque superposés~~ **corrigé en P3.3** (`labelAnchor` : les étiquettes de l'ennemi de derrière s'empilent au-dessus de celles de l'ennemi de devant) | 3 (UI) | `dungeon-act1` |
 | U10 | ~~Nom d'attaque dessiné avant les acteurs : la lanterne du nécromancien (et la massue levée de la brute) le masquaient~~ **corrigé en P3.3** (`drawCastLabels`, après les acteurs et les barres) | 3 (UI) | `dungeon-act1` |
+| U11 | ~~Barre du boss en 1280×720 : nom et titre sur deux lignes chacun, nom d'attaque poussé sur la couronne du boss~~ **corrigé en P3.4** (une ligne ; titre masqué sous 1440 px de large, l'intro du boss l'annonce déjà) | 3 (UI) | `dungeon-boss` (1280) |
+| U12 | ~~Annonces de phase du boss (« Le Gardien appelle ses serviteurs ! ») écrites en travers du boss (pile d'annonces à 170 px)~~ **corrigé en P3.4** (pendant un combat de boss, l'annonce prend la place du nom dans la barre, le temps de sa lecture) | 3 (UI) | `artifacts/anim/p34-phase-b/` |
 | G1 | 4 actes aux noms différents des 5 zones demandées | 4 | voir D2 |
 | G2 | 16 types d'ennemis + 4 boss, mais silhouettes insuffisamment distinctes (cf. A3) ; cible ≥ 15 types **visuellement** distincts | 4 | spec |
 | M1 | Restes du mode coopératif : onglet « Co-op » (`ui/UI.ts`), déblocage et exploits (`game/ProgressionSystem.ts`), `ItemSource 'coop'`, `stats.coopRuns`, relève en coopération (`combat/CombatSim.ts`), lien d'invitation `#room=` qui ouvre le panneau coop (`main.ts`), méta-description de `index.html` | 5 | D1 |
@@ -237,8 +240,8 @@ propriétaire avant la publication. La phase 3 (polissage) commence.
 1. ~~Héros (A5)~~ **validé le 15/12/2026** (revue P3.1 ci-dessous).
 2. Animations du héros : déjà reprises en P2.6 ; reste la chute au sol (N1, phase 5).
 3. Premier ennemi et ses animations, puis le reste du bestiaire de l'acte 1 (A10) : ~~Brute d’ossuaire~~ **validée le
-   15/12/2026** (revue P3.2 ci-dessous) ; ~~Nécromancien~~ **validé le 15/12/2026** (revue P3.3) ; boss de l'acte 1,
-   le Gardien des Ossuaires (A9) ; Rejeton (acte 4) reporté en phase 4 ; silhouettes propres pour Goule et Noyé (A6), boucle du
+   15/12/2026** (revue P3.2 ci-dessous) ; ~~Nécromancien~~ **validé le 15/12/2026** (revue P3.3) ; ~~boss de l'acte 1,
+   le Gardien des Ossuaires (A9)~~ **validé le 15/12/2026** (revue P3.4) ; Rejeton (acte 4) reporté en phase 4 ; silhouettes propres pour Goule et Noyé (A6), boucle du
    carquois de l'archer (A7).
 4. Environnement : dalles usées du sol (A8).
 5. Lumière, FX de combat, UI (U3, U4, U5, U8), FX de loot, cohérence.
@@ -311,6 +314,39 @@ même mise en scène) : act1 p50 132,5 → 127,5 ms, p95 167,9 → 170,3 (+1,4 %
 Verdict : **VALIDÉ**. Druidesse cendrée, prêtre de la flamme froide et Voix du Néant héritent de la forme (A3, phase 4).
 Suite : boss de l'acte 1, le Gardien des Ossuaires (A9).
 
+### Revue P3.4 — Gardien des Ossuaires (boss de l'acte 1) — 15/12/2026 (skills `perfect-animation`, `perfect-ui`, `game-review`)
+
+Preuves : avant `e2e/__screenshots__/linux/dungeon-boss.png` (version précédente : formes géométriques, tête et épée hors
+cadre au-dessus de la barre) ; planches `artifacts/sheet/p3-warden-a.png` (premier jet : pointes d'os de l'épaulière lues
+comme une main levée, plaques en carton, vert-de-gris en camouflage, jambes en grenouille, armé du couperet invisible —
+épée derrière, mains devant le visage) → `p3-warden-b(-zoom).png` (bronze vieilli, deux pointes, armé du couperet en
+travers des épaules) → `p3-warden-c-zoom.png` (coques courbes, haute-pièce, lambeaux irréguliers, garde en croix) →
+`p3-warden-e.png` (silhouettes des armés, mort amortie) ; en jeu `artifacts/captures/p34-a/` (1600) et `p34-a-1280/`
+(barre sur deux lignes, nom d'attaque sur la couronne : U11) → `p34-b-1280/` ; séquences `artifacts/anim/p34-boss/`
+(8 s, 8 i/s : taille parable à 2,6 s, couperet à esquiver armé à 6,4 s) et `p34-phase/` (changement de phase : annonce
+écrite sur le boss, U12) → `p34-phase-b/` (annonce dans la barre ; invocation des deux squelettes, armé du fracas) ;
+`npm run check` 58/58 ; `npm run perf -- --scenes boss` (travail mis de côté le temps de la mesure « avant ») : p50
+120,6 → 117,1 ms, p95 127,7 → 124,7 ; coût de dessin seul (sonde, sans contre-jour) 0,9 ms — comme la brute (0,87) —
+le contre-jour (composition hors écran commune à tous les ennemis) domine ; `npm run ui:audit -- --only dungeon-boss
+--strict` : 0 erreur (2 avertissements anciens : libellés secondaires de 11 px) ; `npm run test:smoke` 8/8 ;
+`npm run test:visual` 11/12 puis référence `dungeon-boss` régénérée et regardée (seule scène changée).
+
+| Axe | Note | Constats |
+|---|---|---|
+| Lisibilité | 8,5 | trois armés distincts sur la pose et en aplat : lame basse ramenée à droite (taille, or), lame en travers des épaules, poings à gauche du crâne (couperet, rouge), épée soulevée pointe en bas (fracas) ; la lame s'embrase à la couleur de l'ennemi ; boss entier à l'écran, couronne sous le nom d'attaque en 1280×720 ; ≈ 1,56 fois le squelette qu'il invoque |
+| Direction artistique | 8 | bronze patiné (reflet en bande, creux vert-de-gris) sur os ivoire, tabard rouge sombre aux os croisés, cape anthracite en lambeaux, anneau de clés : chevalier funéraire, même anatomie que le bestiaire de l'acte. Reste : bronze un peu clair face aux murs sombres (point focal voulu) |
+| Animation | 8 | respiration, épée plantée au repos ; traînées en arc ; couperet abattu jambes écartées ; fracas planté (fissures d'âme) ; mort : genoux qui cèdent, buste qui bascule, heaume qui roule, épée à plat, épaulières amorties |
+| Game feel | 8 | télégraphe porté par la lame pendant tout l'armé ; fissures et halo à l'impact du fracas |
+| UI/UX | 8 | barre dans la bande du haut entre plaque et ressources, une ligne à toutes les tailles ; annonces dans la barre ; audit 0 erreur |
+| Robustesse technique | 8,5 | tests verts ; image du boss non dégradée (cadre de composition propre au Gardien, deux fois plus petit) ; aucune règle de combat touchée (`size` est purement visuel) |
+| Cohérence documentaire | 8 | ART_DIRECTION §4 et §6, TECHNICAL_ARCHITECTURE (`WardenArt`, `ActorPose.move`, `BOSS_Z_LOOK`, `BOX_LOOK`, annonces de boss), TESTING_GUIDE (sujet `warden`, `--boss-hp`) |
+| Règles du projet | 10 | aucun asset ajouté ; aucune décision remise en cause |
+
+Défaut mineur : l'aplat de l'armé du fracas est proche du repos (épée devant le corps) — il se lit par la lame embrasée
+et le télégraphe au sol des couloirs touchés. Verdict : **VALIDÉ**. Bestiaire de l'acte 1 complet. Les boss des actes 2-4
+(Mère-Ronce, Roi Noyé, Vel’Zhar) gardent leurs formes anciennes (phase 4, A11). Suite : boucle du carquois (A7), dalles du
+sol (A8).
+
 ## 4. Matrice des capacités de l'environnement (audit vérifié)
 
 | Capacité | Statut | Vérification |
@@ -347,6 +383,7 @@ Voir le rapport final de la mission (fin de ce document, §7) : chaque élément
 | D9 | 15/12/2026 | Complément de D4 : Chromium lancé avec `--disable-partial-raster` et comparaison **exacte** (`threshold: 0`, `maxDiffPixels: 0`). Sans cette option, une page figée alterne entre 2-3 rendus (anticrénelage des bords pivotés/courbes, 4 à 184 px, jusqu'à 21 niveaux) ; avec, 10 captures identiques sur 10 dans chaque scène testée. Le seuil par défaut de Playwright (0,1) est proscrit : il laissait passer un écart de ~80/255 (contre-test raté). | `npm run visual:stability` ; contre-tests TESTING_GUIDE §3 |
 | D8 | 15/12/2026 | Noms de modules demandés (CombatSystem, EnemySystem, PvPManager…) : correspondance documentée dans TECHNICAL_ARCHITECTURE §3 ; les nouveaux modules prennent les noms demandés ; pas de renommage massif de l'existant. | éviter un remaniement risqué |
 | D10 | 15/12/2026 | **Pas de version mobile.** Cible : navigateur d'ordinateur (clavier + souris), fenêtres de 1280×720 à 1920×1080. Plus aucune capture, audit ni critère mobile n'est exigé ; la mise en page mobile existante est laissée en l'état, sans entretien ni test, et pourra être retirée si elle gêne. Les options `--mobile` des outils restent disponibles mais facultatives. | demande du propriétaire du projet |
+| D11 | 15/12/2026 | **Taille des boss : la tête reste sous la barre du boss.** Dans la projection de l'arène, toute figure de plus de 1,7 m passe l'horizon quelle que soit sa profondeur ; la barre occupe la bande du haut. Un boss mesure donc ≈ 1,75 m (`size` ≈ 1,5-1,6 contre 1 pour un squelette) et domine par la **proximité** (profondeur propre, `BOSS_Z_LOOK`), la carrure, l'armure et la lumière, pas par la hauteur. Remplace la règle « 2 à 2,5 × la taille du héros » d'ART_DIRECTION §4 (intenable : tête et arme hors cadre, A9). | captures `dungeon-boss` avant / après P3.4 |
 
 ## 7. Rapport de la mission « studio » (validation du 15/12/2026)
 

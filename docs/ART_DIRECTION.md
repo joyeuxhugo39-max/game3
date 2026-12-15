@@ -100,7 +100,24 @@ Exigence : un personnage se reconnaît **à sa silhouette seule** (test : rempli
   l'armure du dos ; parade : bouclier levé dégagé à gauche de la tête (vu de dos, un bouclier tenu droit devant
   serait caché par le corps). Contrôle : `npm run visual:sheet` (planche poses × tenues × silhouettes).
 - **Ennemis** : chaque type a une silhouette propre (gabarit, posture, arme, accessoire) — pas une recoloration.
-- **Boss** : 2 à 2,5 × la taille du héros, élément de signature (couronne, ronces, trident…), phases visibles.
+- **Boss** : ~~2 à 2,5 × la taille du héros~~ (remplacé par D11) — ≈ 1,75 m, la tête **sous la barre du boss** ; il domine
+  par la proximité (profondeur propre), la carrure, l'armure et la lumière ; élément de signature (couronne, ronces,
+  trident…), phases visibles, une pose d'armé distincte par attaque.
+- **Gardien des Ossuaires** (boss de l'acte 1, `src/render/WardenArt.ts`, primitives de `SkeletonArt`, défaut A9) :
+  chevalier mort-vivant, même anatomie que le squelette guerrier, ≈ 1,56 fois sa taille, sous une armure funéraire
+  **incomplète** de bronze patiné — reflet en bande en haut à gauche, creux qui virent au vert-de-gris (jamais en
+  aplat). Pièces : heaume ouvert à nasal et couvre-joues, couronne de phalanges ; gorgerin ; cuirasse brisée sur le flanc
+  gauche, la cage visible à droite où brûle une âme froide (couleur de l'ennemi) ; épaulières en coque et deux lames
+  courbes — haute-pièce dressée contre le cou côté épée, petit crâne riveté de l'autre (des pointes d'os en éventail se
+  lisaient comme une main levée) ; canons d'avant-bras ; braconnière et tabard rouge sombre aux os croisés, anneau de
+  clés ; cuisses nues, genouillères, grèves galbées, solerets ; cape anthracite en lambeaux irréguliers. Espadon à
+  garde en croix (quillons droits à boutons), poignée de cuir, pommeau à gemme d'âme ; runes de la lame embrasées à
+  l'armé. Repos : épée plantée devant lui, mains sur la poignée. Armés : **taille** (parable) — lame basse et
+  horizontale ramenée à droite ; **couperet** (à esquiver) — lame en travers des épaules derrière la nuque, poings à
+  gauche du crâne, pointe au-delà de l'épaulière droite ; **fracas** (zone) — épée soulevée pointe en bas devant la
+  poitrine, puis plantée (fissures d'âme). Rien ne monte au-dessus de la couronne. Phase 2 : flammes d'âme sur la
+  couronne. Mort : genoux qui cèdent, buste qui bascule, heaume qui roule, épée à plat, tas d'armure. Contrôle :
+  `npm run visual:sheet -- --subject warden`, `npm run visual:capture -- --only dungeon-boss`.
 - Lisibilité de jeu : l'attaque en préparation se lit sur la **pose** avant le halo de télégraphe.
 
 ## 5. Décors
@@ -129,6 +146,9 @@ Exigence : un personnage se reconnaît **à sa silhouette seule** (test : rempli
   gauche, bannière de combat au centre, ressources à droite ; colonne de droite : conseil du tutoriel ; colonne de
   gauche : notifications ; bas : barre de vie à gauche des boutons. Dans l'arène : nom de l'attaque au-dessus du nom
   de l'ennemi, consigne (PAREZ / ESQUIVEZ) à côté du héros, dans son couloir, jamais sur un ennemi.
+  Combat de boss (P3.4) : la barre du boss prend la bande du haut (nom, barre, nom de l'attaque en cours), sur une
+  ligne à toutes les tailles (le titre du boss s'efface sous 1440 px) ; les annonces (phase, alertes) prennent la place
+  du nom dans cette barre le temps de leur lecture — le boss occupe le centre, rien n'est écrit sur lui.
 - Animations d'UI : 120–260 ms, courbes `--ease-out-expo` / `--ease-out-back` ; jamais d'animation bloquante.
 
 ## 7. Animation et VFX (détail : skill `perfect-animation`)

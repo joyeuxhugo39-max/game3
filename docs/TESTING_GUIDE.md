@@ -79,11 +79,13 @@ Le hook de protection refuse toute écriture directe dans `e2e/__screenshots__/`
 
 ## 5. Inspection des animations
 
-`npm run visual:anim -- --scene <chest|idle|combat|boss|act1> [--rarity mythic] [--act 2] [--fps 15] [--duration 5] [--size 1600x900] [--keys 0.3:KeyE,1.2:Space] [--tips]`
+`npm run visual:anim -- --scene <chest|idle|combat|boss|act1> [--rarity mythic] [--act 2] [--fps 15] [--duration 5] [--size 1600x900] [--keys 0.3:KeyE,1.2:Space] [--tips] [--boss-hp 0.61]`
 (`--keys` : touches pressées à l'instant donné, en secondes de temps de jeu — frappe `KeyE`, parade `Space`, déplacement `KeyA`/`KeyD` ;
-`--tips` : conseils du tutoriel réactivés, pour vérifier la place de leur carte.)
+`--tips` : conseils du tutoriel réactivés, pour vérifier la place de leur carte ; `--boss-hp` : scène `boss`, vie du
+gardien ramenée à cette fraction — juste au-dessus d'un seuil de phase (0,6 ; 0,25), le coup suivant du héros déclenche
+le changement de phase, l'invocation et l'annonce. Limite connue : `--scene boss --act 2` bloque dans sa mise en place, A11.)
 
-Planche de personnage : `npm run visual:sheet [-- --subject hero|skeleton|archer|brute|necro --scale 240 --name hero-v2]` → `artifacts/sheet/<nom>.png`.
+Planche de personnage : `npm run visual:sheet [-- --subject hero|skeleton|archer|brute|necro|warden --scale 240 --name hero-v2]` → `artifacts/sheet/<nom>.png`.
 `hero` — ligne 1 : une tenue dans toutes les poses (repos, armé 50/100 %, impact, retour de frappe, parade, coup reçu,
 pas, à terre 35/100 %) ; ligne 2 : 8 tenues au repos (l'équipement doit changer la silhouette). `skeleton` — ligne 1 : repos, armé 50/100 %, frappe,
 retour, coup reçu, étourdi ; ligne 2 : variantes (goule, noyé) et autres ennemis. `archer` — ligne 1 : cycle de tir
@@ -92,7 +94,10 @@ orientation à droite, demi-tour, variantes de teinte, guerrier pour comparaison
 ligne 1 : repos, armé 50/100 %, frappe (avec traînée), retour, coup reçu, étourdi ; ligne 2 : variantes des actes 2 à 4,
 squelette à l'échelle relative du bestiaire, armé 75 %, frappe 0,8, contre-jour. `necro` (taille 1,05) — ligne 1 : repos,
 armé 50/100 %, lâcher, canalisation, coup reçu, étourdi ; ligne 2 : variantes des actes 2 à 4, squelette et archer à
-l'échelle, canalisation +0,5 s, contre-jour. Ligne 3 : la ligne 2 en aplat noir,
+l'échelle, canalisation +0,5 s, contre-jour. `warden` (Gardien des Ossuaires, taille 1, cellules larges) — ligne 1 :
+repos, armé puis frappe de chaque attaque (taille, couperet, fracas), étourdi ; ligne 2 : repos +0,8 s, couperet 50 %,
+retour de taille, coup reçu, phase 2, fracas 50 %, squelette à l'échelle (1/1,56), contre-jour ; ligne 3 : la ligne 1 en
+aplat (chaque armé doit se lire sans couleur). Ligne 3 des autres sujets : la ligne 2 en aplat noir,
 seuil d'opacité à 50 % (halos et ombre douce exclus) — test de silhouette d'ART_DIRECTION §4. Ligne 4 (ennemis) : la mort image par image (0 → 1,35 s, durée réelle `deathDuration`). À regarder avant toute
 capture d'arène. L'outil affiche aussi le **coût CPU d'un dessin** du personnage à l'échelle du jeu (page en temps
 réel, médiane de 10 lots de 30 ; ennemis : contre-jour de lune compris, comme en jeu) : à comparer avant / après une

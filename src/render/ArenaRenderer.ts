@@ -25,6 +25,12 @@ const HERO_X = [-1.15, 0, 1.15];
 const ENEMY_X = [-1.3, 0, 1.3];
 const ROW_Z = [4.9, 5.75];
 const BOSS_Z = 6.1;
+/**
+ * Profondeur propre à un boss redessiné (look → Z). La caméra est à 1,7 m : la tête d'une figure plus haute passe
+ * au-dessus de l'horizon (≈ 96 px en 1280×720), sous la barre du boss ; plus proche, le boss domine les serviteurs
+ * qu'il invoque au premier rang (Z 4,9) sans sortir du cadre (A9).
+ */
+const BOSS_Z_LOOK: Record<string, number> = { warden: 5.25 };
 
 const TYPE_COLOR: Record<string, string> = { physical: '#ffd9a0', fire: '#5fe8ff', poison: '#a6ff3d', void: '#ff2d55', frost: '#9fe8ff' };
 const HAZ_COLOR: Record<string, string> = { physical: '#c9b48a', fire: '#4fd2ff', poison: '#8cff3a', void: '#ff2d55' };
@@ -68,6 +74,8 @@ interface EnemyFx {
   faceTo: number;
   /** Effondrement : les os ont touché le sol (poussière émise une fois). */
   landed: boolean;
+  /** Dernière attaque au corps à corps télégraphiée (voir `ActorPose.move`), gardée pendant l'élan. */
+  move: number;
 }
 
 /** Armé de l'attaque automatique du héros (s) : visible avant l'impact, sans retarder le coup (N1). */
@@ -208,7 +216,7 @@ export class ArenaRenderer {
 
   enemyPos(e: EnemyView): { X: number; Z: number } {
     const def = ENEMIES[e.id];
-    if (def?.boss) return { X: 0, Z: BOSS_Z };
+    if (def?.boss) return { X: 0, Z: BOSS_Z_LOOK[def.look] ?? BOSS_Z };
     return { X: ENEMY_X[e.lane], Z: ROW_Z[e.row] ?? ROW_Z[0] };
   }
 
@@ -626,7 +634,7 @@ export class ArenaRenderer {
     if (!fx) {
       const pos = this.enemyPos(e);
       const face = pos.X < -0.2 ? 1 : -1;
-      fx = { x: pos.X, z: pos.Z, hurt: 0, attack: 0, shake: 0, seen: this.time, face, faceTo: face, landed: false };
+      fx = { x: pos.X, z: pos.Z, hurt: 0, attack: 0, shake: 0, seen: this.time, face, faceTo: face, landed: false, move: 0 };
       this.enemyFx.set(e.uid, fx);
     }
     return fx;
@@ -986,11 +994,13 @@ export class ArenaRenderer {
     for (const e of v.enemies) {
       const c = e.cast;
       if (!e.alive || !c) continue;
-      const head = this.labelAnchor(e, v);
+      const def = ENEMIES[e.id];
+      // boss : le nom de l'attaque est sous sa barre (DOM) ; la consigne de canalisation passe à hauteur de poitrine
+      if (def?.boss && !c.channel) continue;
+      const head = def?.boss ? this.enemyChest(e) : this.labelAnchor(e, v);
       ctx.save();
       ctx.textAlign = 'center';
       if (c.channel) {
-        const def = ENEMIES[e.id];
         const col = def?.accent ?? '#9d7bff';
         const breakable = c.channel === 'shield' && def?.boss;
         const label = breakable ? 'BRISEZ LA COURONNE !' : `INTERROMPEZ (${this.skillKey})`;
@@ -1114,6 +1124,7 @@ export class ArenaRenderer {
     const windup = c && !c.channel ? clamp01(c.t / c.dur) : 0;
     const shot = c && !c.channel && c.ranged ? c : null;
     const release = shot ? Math.max(0.05, shot.dur - ENEMY_FLIGHT) : 1;
+    if (c && !c.channel && !c.ranged) fx.move = c.lanes.length > 1 ? 2 : c.parry ? 0 : 1;
     const pose: ActorPose = {
       t: time + e.uid * 1.7,
       windup: windup * windup,
@@ -1130,6 +1141,7 @@ export class ArenaRenderer {
       loose: shot ? clamp01((shot.t - release) / ENEMY_FLIGHT) : undefined,
       shots: shot ? shot.lanes.length : undefined,
       face: fx.face,
+      move: fx.move,
       // clair de lune : vient du haut, et du rai central pour les couloirs latéraux (coûteux : coupé en qualité basse)
       rim: this.r.quality === 'low' ? undefined : { a: 0.45 * (1 - this.r.room.darkness), x: clamp01((0.1 - fx.x) / 2.6 + 0.5) * 2 - 1 },
     };

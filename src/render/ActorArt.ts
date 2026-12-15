@@ -11,6 +11,7 @@ import { clamp01, DEATH_DUR, drawSkeletonWarrior } from './SkeletonArt';
 import { drawSkeletonArcher } from './SkeletonArcher';
 import { drawBrute } from './BruteArt';
 import { drawNecro } from './NecroArt';
+import { drawWarden } from './WardenArt';
 
 export interface ActorPose {
   t: number;
@@ -44,6 +45,12 @@ export interface ActorPose {
    * de la gauche, +1 : de la droite, 0 : d'en haut). Absent : pas de contre-jour.
    */
   rim?: { a: number; x: number };
+  /**
+   * Attaque au corps à corps en cours ou dont l'élan s'achève : 0 = taille (parable, un couloir), 1 = coup lourd
+   * (à esquiver, un couloir), 2 = frappe de zone (plusieurs couloirs). Retenue pendant l'élan (`attack`) ; seul le
+   * Gardien s'en sert pour choisir sa pose. Absent : 0.
+   */
+  move?: number;
 }
 
 /** Couleur du clair de lune (ART_DIRECTION §3 : source froide). */
@@ -53,6 +60,8 @@ const RIM_W = 1.7;
 /** Cadre de peinture des figures (unités de la figure, pieds en 0) : couvre armes levées et salves. */
 const BOX_ACTOR: [number, number, number, number] = [-100, -192, 100, 14];
 const BOX_BOSS: [number, number, number, number] = [-150, -215, 150, 16];
+/** Cadres propres à un look (unités locales, avant `size`) : le Gardien tient dans ±96 × 154 (épée armée, flammes). */
+const BOX_LOOK: Partial<Record<string, [number, number, number, number]>> = { warden: [-96, -140, 96, 14] };
 
 const rgbCache = new Map<string, RGB>();
 function rgb(hex: string): RGB {
@@ -97,7 +106,6 @@ function eyes(ctx: CanvasRenderingContext2D, x: number, y: number, gap: number, 
     glow(ctx, x + s * gap, y, size * 6, color, intensity);
   }
 }
-
 
 // Tampon hors écran : le flash de coup reçu ne teinte que la silhouette.
 let buf: HTMLCanvasElement | null = null;
@@ -244,105 +252,6 @@ function shade(ctx: CanvasRenderingContext2D, p: ActorPose): void {
 // ===========================================================================
 // BOSS
 // ===========================================================================
-
-function warden(ctx: CanvasRenderingContext2D, p: ActorPose): void {
-  const c = rgb(p.tint);
-  const breathe = Math.sin(p.t * 1.4) * 1.2;
-  const lift = p.windup;
-  // cape en lambeaux
-  ctx.fillStyle = bodyFill(ctx, -92, 0, rgb('#2b2320'), 1);
-  ctx.beginPath();
-  ctx.moveTo(-20, -84);
-  ctx.lineTo(-34, -20);
-  for (let i = 0; i <= 8; i++) ctx.lineTo(-34 + i * 8.5, -6 + (i % 2) * 8 + Math.sin(p.t * 2 + i) * 1.5);
-  ctx.lineTo(20, -84);
-  ctx.closePath();
-  ctx.fill();
-  // jambes (armure)
-  for (const s of [-1, 1]) {
-    ctx.fillStyle = bodyFill(ctx, -44, 0, rgb('#6b6660'), 1);
-    ctx.beginPath();
-    ctx.moveTo(s * 4, -44);
-    ctx.lineTo(s * 14, -44);
-    ctx.lineTo(s * 13, 0);
-    ctx.lineTo(s * 5, 0);
-    ctx.closePath();
-    ctx.fill();
-  }
-  // cuirasse
-  ctx.fillStyle = bodyFill(ctx, -86, -40, rgb('#7c766e'), 1.1);
-  ctx.beginPath();
-  ctx.moveTo(-18, -84 - breathe);
-  ctx.lineTo(18, -84 - breathe);
-  ctx.lineTo(14, -44);
-  ctx.lineTo(-14, -44);
-  ctx.closePath();
-  ctx.fill();
-  rim(ctx, 'rgba(255,230,200,0.35)');
-  // côtes visibles à travers la cuirasse brisée
-  ctx.strokeStyle = css(c, 0.8);
-  ctx.lineWidth = 1.6;
-  for (let i = 0; i < 3; i++) {
-    ctx.beginPath();
-    ctx.ellipse(4, -70 + i * 6, 7, 2.5, 0, 0, Math.PI);
-    ctx.stroke();
-  }
-  // épaulières
-  for (const s of [-1, 1]) {
-    ctx.fillStyle = bodyFill(ctx, -94, -76, rgb('#8a847c'), 1.2);
-    ctx.beginPath();
-    ctx.ellipse(s * 20, -84 - breathe, 11, 7, s * 0.3, 0, Math.PI * 2);
-    ctx.fill();
-    rim(ctx, 'rgba(255,230,200,0.4)');
-  }
-  // heaume à cornes
-  ctx.fillStyle = bodyFill(ctx, -112, -88, rgb('#5d5852'), 1.2);
-  ctx.beginPath();
-  ctx.moveTo(-9, -88 - breathe);
-  ctx.lineTo(-10, -104 - breathe);
-  ctx.quadraticCurveTo(0, -112 - breathe, 10, -104 - breathe);
-  ctx.lineTo(9, -88 - breathe);
-  ctx.closePath();
-  ctx.fill();
-  rim(ctx);
-  ctx.strokeStyle = '#d8d0bc';
-  ctx.lineWidth = 3;
-  for (const s of [-1, 1]) {
-    ctx.beginPath();
-    ctx.moveTo(s * 9, -102 - breathe);
-    ctx.quadraticCurveTo(s * 22, -108 - breathe, s * 20, -122 - breathe);
-    ctx.stroke();
-  }
-  ctx.fillStyle = '#050304';
-  ctx.fillRect(-7, -99 - breathe, 14, 3);
-  eyes(ctx, 0, -97.5 - breathe, 3.5, 1, p.accent, 0.9 + lift * 0.6 + p.phase * 0.2);
-  // espadon
-  const a = -0.25 - lift * 1.7 + p.attack * 2.4;
-  const hx = 18;
-  const hy = -66;
-  const tx = hx + Math.sin(a) * 78;
-  const ty = hy - Math.cos(a) * 78;
-  ctx.strokeStyle = 'rgba(0,0,0,0.6)';
-  ctx.lineWidth = 7;
-  ctx.beginPath();
-  ctx.moveTo(hx, hy);
-  ctx.lineTo(tx, ty);
-  ctx.stroke();
-  const bl = ctx.createLinearGradient(hx, hy, tx, ty);
-  bl.addColorStop(0, '#6a5f55');
-  bl.addColorStop(0.5, '#b8b4ae');
-  bl.addColorStop(1, '#eeeae4');
-  ctx.strokeStyle = bl;
-  ctx.lineWidth = 4.5;
-  ctx.stroke();
-  ctx.strokeStyle = '#3a2c20';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(hx - Math.cos(a) * 8, hy - Math.sin(a) * 8);
-  ctx.lineTo(hx + Math.cos(a) * 8, hy + Math.sin(a) * 8);
-  ctx.stroke();
-  if (lift > 0) glow(ctx, tx, ty, 24 + lift * 30, p.accent, lift);
-}
 
 function briarmother(ctx: CanvasRenderingContext2D, p: ActorPose): void {
   const c = rgb(p.tint);
@@ -589,7 +498,7 @@ const DRAW: Record<string, (ctx: CanvasRenderingContext2D, p: ActorPose) => void
   brute: drawBrute,
   caster: drawNecro,
   shade,
-  warden,
+  warden: drawWarden,
   briarmother,
   drownedking,
   velzhar,
@@ -599,7 +508,7 @@ const DRAW: Record<string, (ctx: CanvasRenderingContext2D, p: ActorPose) => void
  * Dessine un ennemi. (x, y) = pieds en espace virtuel, s = pixels par mètre.
  */
 /** Looks dont la mort est un effondrement des os (sur `DEATH_DUR`) ; les autres s'enfoncent dans le sol. */
-const COLLAPSE = new Set(['skeleton', 'archer', 'brute', 'caster']);
+const COLLAPSE = new Set(['skeleton', 'archer', 'brute', 'caster', 'warden']);
 
 /** Durée de la mort d'un look (s) : `p.dead` va de 0 à 1 sur cette durée. */
 export function deathDuration(look: string): number {
@@ -647,7 +556,7 @@ export function drawEnemy(ctx: CanvasRenderingContext2D, look: string, x: number
   ctx.globalAlpha = alpha;
   const fn = DRAW[look] ?? drawSkeletonWarrior;
   const flash = p.hurt > 0.02 ? `rgba(255,245,235,${p.hurt * 0.75})` : null;
-  paintFigure(ctx, size > 1.3 ? BOX_BOSS : BOX_ACTOR, flash, p.rim ?? null, (g) => fn(g, p));
+  paintFigure(ctx, BOX_LOOK[look] ?? (size > 1.3 ? BOX_BOSS : BOX_ACTOR), flash, p.rim ?? null, (g) => fn(g, p));
   ctx.restore();
   if (p.stun) {
     ctx.save();
