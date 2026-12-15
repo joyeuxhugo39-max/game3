@@ -15,6 +15,11 @@
 import type { ActorPose } from './ActorArt';
 import {
   type BoneMat,
+  type Fall,
+  fallLimb,
+  fallOf,
+  fallSkull,
+  fallTrunk,
   type V,
   INK,
   STRAP,
@@ -192,7 +197,7 @@ function archerRig(p: ActorPose): ARig {
   const knB = add(mix(hipB, anB, 0.5), X(1.2 + aim * 0.9, 0.6));
   const knD = add(mix(hipD, anD, 0.5), X(-0.4, 0.6));
 
-  return {
+  const r: ARig = {
     f,
     pelvis,
     pelvisA: torsoA * 0.3,
@@ -225,6 +230,77 @@ function archerRig(p: ActorPose): ARig {
     nocked: nock,
     quiverTop,
     quiverBot,
+  };
+  const F = fallOf(p.dead, -f);
+  return F ? fallArcher(r, F) : r;
+}
+
+/**
+ * Mort de l'archer : il s'effondre en arrière (à l'opposé de sa cible), capuche sur le crâne qui retombe ;
+ * l'arc lui échappe et se couche à plat, la flèche tombe.
+ */
+function fallArcher(r: ARig, F: Fall): ARig {
+  const T = fallTrunk(r.pelvis, r.torsoA, F);
+  const sd = F.side;
+  const dA = T.torsoA - r.torsoA;
+  // points portés par le buste : tournent avec lui autour du cou
+  const onTorso = (q: V) => add(T.neck, rot(sub(q, r.neck), dA));
+  const shBN = onTorso(r.shB);
+  const shDN = onTorso(r.shD);
+  const hipBN = add(T.pelvis, rot(sub(r.hipB, r.pelvis), T.pelvisA - r.pelvisA));
+  const hipDN = add(T.pelvis, rot(sub(r.hipD, r.pelvis), T.pelvisA - r.pelvisA));
+  const knBN = fallLimb(r.hipB, r.knB, hipBN, v(-sd * 13 + sd * 3, 6), F.k1);
+  const knDN = fallLimb(r.hipD, r.knD, hipDN, v(sd * 13 + sd * 3, 6), F.k1);
+  const elBN = fallLimb(r.shB, r.elB, shBN, v(-sd * 6, 13), F.k1);
+  const elDN = fallLimb(r.shD, r.elD, shDN, v(sd * 8, 13), F.k1);
+  const haBN = fallLimb(r.elB, r.haB, elBN, v(-sd * 9, 10), F.k1);
+  const haDN = fallLimb(r.elD, r.haD, elDN, v(sd * 9, 11), F.k1);
+  // arc : solide indéformable, suit la main puis se couche (branche à l'horizontale)
+  const a0 = Math.atan2(r.U.y, r.U.x);
+  const aFlat = -sd > 0 ? 0 : Math.PI;
+  let da = aFlat - a0;
+  while (da > Math.PI) da -= Math.PI * 2;
+  while (da < -Math.PI) da += Math.PI * 2;
+  const bowA = da * F.k2;
+  const onBow = (q: V) => add(haBN, rot(sub(q, r.haB), bowA));
+  let grip = onBow(r.grip);
+  // la poignée ne passe pas sous le sol (branches de part et d'autre, à plat)
+  const lift = Math.min(0, -4.5 - grip.y);
+  grip = add(grip, v(0, lift));
+  const lifted = (q: V) => add(onBow(q), v(0, lift));
+  const sk = fallSkull(add(T.neck, rot(v(0, -6.5), T.torsoA)), r.headA, r.jaw, T.neck, F, false);
+  return {
+    ...r,
+    pelvis: T.pelvis,
+    pelvisA: T.pelvisA,
+    neck: T.neck,
+    torsoA: T.torsoA,
+    atlas: sk.atlas,
+    headA: sk.headA,
+    jaw: sk.jaw,
+    shB: shBN,
+    elB: elBN,
+    haB: haBN,
+    shD: shDN,
+    elD: elDN,
+    haD: haDN,
+    hipB: hipBN,
+    knB: knBN,
+    anB: fallLimb(r.knB, r.anB, knBN, v(-sd * 5, 10), F.k1),
+    hipD: hipDN,
+    knD: knDN,
+    anD: fallLimb(r.knD, r.anD, knDN, v(sd * 5, 10), F.k1),
+    grip,
+    U: rot(r.U, bowA),
+    B: rot(r.B, bowA),
+    tipT: lifted(r.tipT),
+    tipB: lifted(r.tipB),
+    S: lifted(r.S),
+    pull: 0,
+    arrow: null,
+    nocked: 0,
+    quiverTop: onTorso(r.quiverTop),
+    quiverBot: add(T.pelvis, rot(sub(r.quiverBot, r.pelvis), dA)),
   };
 }
 

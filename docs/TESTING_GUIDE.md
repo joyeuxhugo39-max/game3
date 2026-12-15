@@ -81,12 +81,13 @@ Le hook de protection refuse toute écriture directe dans `e2e/__screenshots__/`
 (`--keys` : touches pressées à l'instant donné, en secondes de temps de jeu — frappe `KeyE`, parade `Space`, déplacement `KeyA`/`KeyD`.)
 
 Planche de personnage : `npm run visual:sheet [-- --subject hero|skeleton|archer --scale 240 --name hero-v2]` → `artifacts/sheet/<nom>.png`.
-`hero` — ligne 1 : une tenue dans toutes les poses (repos, impact, retour de frappe, parade, coup reçu, pas) ; ligne 2 :
-8 tenues au repos (l'équipement doit changer la silhouette). `skeleton` — ligne 1 : repos, armé 50/100 %, frappe,
+`hero` — ligne 1 : une tenue dans toutes les poses (repos, armé 50/100 %, impact, retour de frappe, parade, coup reçu,
+pas, à terre 35/100 %) ; ligne 2 : 8 tenues au repos (l'équipement doit changer la silhouette). `skeleton` — ligne 1 : repos, armé 50/100 %, frappe,
 retour, coup reçu, étourdi ; ligne 2 : variantes (goule, noyé) et autres ennemis. `archer` — ligne 1 : cycle de tir
 (repos, carquois, encoche, traction, pleine traction, lâcher, salve, coup reçu) ; ligne 2 : retour, étourdi,
 orientation à droite, demi-tour, variantes de teinte, guerrier pour comparaison. Ligne 3 : la ligne 2 en aplat noir,
-seuil d'opacité à 50 % (halos et ombre douce exclus) — test de silhouette d'ART_DIRECTION §4. À regarder avant toute
+seuil d'opacité à 50 % (halos et ombre douce exclus) — test de silhouette d'ART_DIRECTION §4. Ligne 4 (`skeleton`,
+`archer`) : la mort image par image (0 → 1,35 s, durée réelle `deathDuration`). À regarder avant toute
 capture d'arène. L'outil affiche aussi le **coût CPU d'un dessin** du personnage à l'échelle du jeu (page en temps
 réel, médiane de 10 lots de 30 ; ennemis : contre-jour de lune compris, comme en jeu) : à comparer avant / après une
 retouche, sur la même machine.

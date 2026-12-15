@@ -29,6 +29,72 @@ export function rot(p: V, a: number): V {
 }
 
 // ---------------------------------------------------------------------------
+// Mort : effondrement des os (défaut A6)
+// ---------------------------------------------------------------------------
+
+/** Durée de la mort d'un squelette (s) : chute ≈ 0,7 s, os au sol, puis fondu sur le dernier quart. */
+export const DEATH_DUR = 1.6;
+
+/** Avancement de l'effondrement, en temps de jeu, à partir de `p.dead` (0..1 sur `DEATH_DUR`). */
+export interface Fall {
+  /** Les jambes cèdent (accélération de la chute). */
+  k1: number;
+  /** Le buste bascule et se couche. */
+  k2: number;
+  /** Le crâne se détache et tombe. */
+  k3: number;
+  /** Le crâne roule après l'impact. */
+  roll: number;
+  /** Cliquetis des os qui rebondissent au sol (oscillation amortie). */
+  rattle: number;
+  /** Côté de la chute à l'écran (−1 / +1). */
+  side: number;
+}
+
+export function fallOf(dead: number, side: number): Fall | null {
+  if (dead <= 0) return null;
+  const s = dead * DEATH_DUR;
+  const grav = (x: number) => x * x;
+  const land = 0.66;
+  return {
+    k1: grav(clamp01((s - 0.06) / 0.4)),
+    k2: grav(clamp01((s - 0.2) / 0.46)),
+    k3: grav(clamp01((s - 0.3) / 0.36)),
+    roll: 1 - (1 - clamp01((s - land) / 0.55)) ** 3,
+    rattle: s > land ? Math.exp(-(s - land) * 8) * Math.sin((s - land) * 38) : 0,
+    side,
+  };
+}
+
+/** Sol du repère local : aucun os ne passe dessous. */
+const GROUND = -1.5;
+
+/** Bassin et buste couchés : le bassin tombe sur les talons, le buste bascule sur le côté. */
+export function fallTrunk(pelvis: V, torsoA: number, F: Fall): { pelvis: V; pelvisA: number; torsoA: number; neck: V } {
+  // le bassin recule à l'opposé de la chute : le tas d'os reste centré sur l'ombre de contact
+  const pN = v(pelvis.x - F.side * 13 * F.k1, pelvis.y + (-12 - pelvis.y) * F.k1 + F.rattle * 0.8);
+  const tA = torsoA + (F.side * 1.42 - torsoA) * F.k2;
+  return { pelvis: pN, pelvisA: F.side * 0.35 * F.k1, torsoA: tA, neck: add(pN, rot(v(0, -35.5), tA)) };
+}
+
+/**
+ * Segment d'un membre pendant la chute : l'enfant garde son décalage au parent (os de longueur constante),
+ * amené vers sa pose couchée `lying`, et jamais sous le sol.
+ */
+export function fallLimb(parent0: V, child0: V, parentN: V, lying: V, k: number): V {
+  const p = add(parentN, mix(sub(child0, parent0), lying, k));
+  return v(p.x, Math.min(GROUND, p.y));
+}
+
+/** Crâne : suit le cou, se détache (k3), tombe au sol à côté du buste et roule. */
+export function fallSkull(attached: V, headA: number, jaw: number, neckN: V, F: Fall, detach: boolean): { atlas: V; headA: number; jaw: number } {
+  if (!detach) return { atlas: attached, headA: headA + (F.side * 0.9 - headA) * F.k2, jaw: jaw + (0.7 - jaw) * F.k2 };
+  const hA = headA + (F.side * (0.5 + F.roll * 1.1) - headA) * F.k3;
+  const ground = v(neckN.x + F.side * (5 + F.roll * 9), -5 - 3 * Math.abs(Math.sin(hA)) + F.rattle * 1.5);
+  return { atlas: mix(attached, ground, F.k3), headA: hA, jaw: jaw + (0.95 - jaw) * F.k3 - F.roll * 0.35 };
+}
+
+// ---------------------------------------------------------------------------
 // Matière
 // ---------------------------------------------------------------------------
 
@@ -271,7 +337,42 @@ function rigFor(p: ActorPose): SRig {
   const anR = v(11 + w * 1.2, -3.2);
   const knL = add(mix(hipL, anL, 0.5), v(-0.6 - crouch * 0.5, 0.6));
   const knR = add(mix(hipR, anR, 0.5), v(0.6 + crouch * 0.5, 0.6));
-  return { pelvis, pelvisA: torsoA * 0.3, neck, torsoA, atlas, headA, jaw, shL, shR, elL, elR, haL, haR, hipL, hipR, knL, knR, anL, anR, swordA };
+  const F = fallOf(p.dead, 1);
+  if (!F) return { pelvis, pelvisA: torsoA * 0.3, neck, torsoA, atlas, headA, jaw, shL, shR, elL, elR, haL, haR, hipL, hipR, knL, knR, anL, anR, swordA };
+  // mort : les jambes cèdent, le buste se couche côté épée, le crâne roule, l'épée tombe à plat
+  const T = fallTrunk(pelvis, torsoA, F);
+  const sd = F.side;
+  const shLN = add(T.neck, rot(v(-14.5, 3.2), T.torsoA));
+  const shRN = add(T.neck, rot(v(14.5, 3.2), T.torsoA));
+  const hipLN = add(T.pelvis, rot(v(-9.3, 0.6), T.pelvisA));
+  const hipRN = add(T.pelvis, rot(v(9.3, 0.6), T.pelvisA));
+  const knLN = fallLimb(hipL, knL, hipLN, v(-13 + sd * 3, 6), F.k1);
+  const knRN = fallLimb(hipR, knR, hipRN, v(13 + sd * 3, 6), F.k1);
+  const elLN = fallLimb(shL, elL, shLN, v(sd * 8 - 3, 13), F.k1);
+  const elRN = fallLimb(shR, elR, shRN, v(sd * 8 + 3, 13), F.k1);
+  const sk = fallSkull(add(T.neck, rot(v(0, -6.5), T.torsoA)), headA, jaw, T.neck, F, true);
+  return {
+    pelvis: T.pelvis,
+    pelvisA: T.pelvisA,
+    neck: T.neck,
+    torsoA: T.torsoA,
+    atlas: sk.atlas,
+    headA: sk.headA,
+    jaw: sk.jaw,
+    shL: shLN,
+    shR: shRN,
+    elL: elLN,
+    elR: elRN,
+    haL: fallLimb(elL, haL, elLN, v(sd * 9 - 2, 11), F.k1),
+    haR: fallLimb(elR, haR, elRN, v(sd * 9 + 2, 11), F.k1),
+    hipL: hipLN,
+    hipR: hipRN,
+    knL: knLN,
+    knR: knRN,
+    anL: fallLimb(knL, anL, knLN, v(-5 + sd * 4, 10), F.k1),
+    anR: fallLimb(knR, anR, knRN, v(5 + sd * 4, 10), F.k1),
+    swordA: swordA + (sd * 1.55 - swordA) * F.k2,
+  };
 }
 
 // ----- Membres -----
@@ -919,7 +1020,7 @@ export function drawSkeletonWarrior(ctx: CanvasRenderingContext2D, p: ActorPose)
   ctx.restore();
   drawArm(ctx, r.shR, r.elR, r.haR, 1, m, true);
   // télégraphe : la pointe s'illumine pendant l'armé
-  if (p.windup > 0) {
+  if (p.windup > 0 && p.dead <= 0) {
     const tip = add(gripAt, rot(v(0, -40), r.swordA));
     glowAt(ctx, tip.x, tip.y, 14 + p.windup * 16, p.accent, p.windup * 0.9);
   }

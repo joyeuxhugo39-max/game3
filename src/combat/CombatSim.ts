@@ -199,7 +199,8 @@ export interface HeroView {
   rooted: boolean;
   invuln: boolean;
   poisoned: boolean;
-  atkProgress: number;
+  /** Temps avant la prochaine attaque automatique (s), pour l'armé du coup à l'écran ; 1 sans cible. */
+  atkIn: number;
 }
 
 export interface EnemyView {
@@ -1091,7 +1092,7 @@ export class CombatSim {
         rooted: now < h.rootedUntil,
         invuln: now < h.invulnUntil,
         poisoned: h.dots.length > 0,
-        atkProgress: 0,
+        atkIn: this.enemies.some((e) => e.alive && now >= e.spawnAt) ? Math.max(0, h.atkT) : 1,
       })),
       enemies: this.enemies
         .filter((e) => e.alive || now - e.deadAt < 2)

@@ -1,7 +1,7 @@
 # LOOT RUSH — état du projet
 
 > Mis à jour à chaque fin d'étape. La section **Journal des décisions** fait foi en cas de contradiction.
-> Dernière mise à jour : 15/12/2026 — phase 2, étapes 1 à 5 validées (héros, squelette guerrier, archer, décor de crypte, lumière) ; D10 (pas de version mobile).
+> Dernière mise à jour : 15/12/2026 — phase 2, étapes 1 à 6 validées (héros, squelette guerrier, archer, décor de crypte, lumière, animations) ; D10 (pas de version mobile).
 
 ## 1. Où en est-on ?
 
@@ -9,7 +9,7 @@
 |---|---|
 | 0. Studio : agents, skills, hooks, contrôle visuel, mémoire | **validé** (rapport §7) |
 | 1. Audit complet + plan | **fait** (ce document, §2 à §4) |
-| 2. Scène de référence parfaite (héros, 2 ennemis, 1er donjon, lumière, UI, animations) | **en cours** — étapes 1 (héros), 2 (squelette guerrier), 3 (archer squelette), 4 (décor de crypte) et 5 (lumière) validées, étape 6 (animations) suivante |
+| 2. Scène de référence parfaite (héros, 2 ennemis, 1er donjon, lumière, UI, animations) | **en cours** — étapes 1 (héros), 2 (squelette guerrier), 3 (archer squelette), 4 (décor de crypte), 5 (lumière) et 6 (animations) validées, étape 7 (UI de combat) suivante |
 | 3. Polissage dans l'ordre : héros → animations héros → 1er ennemi → ses animations → environnement → lumière → FX de combat → UI → FX de loot → cohérence | à faire |
 | 4. Gameplay (5 zones, ≥ 15 types d'ennemis, équilibrage) | à faire |
 | 5. Multijoueur compétitif (profils, comparateur, duels 1v1, classement, saisons) | à faire |
@@ -35,10 +35,10 @@ Répartition d'effort visée : 35 % art · 25 % animations/VFX · 15 % gameplay/
 | # | Défaut | Phase | Source |
 |---|---|---|---|
 | A1 | ~~Squelettes « en bâtons » : pas de crâne détaillé, cage thoracique, vertèbres, bassin, articulations~~ **corrigé en P2.2** (`SkeletonArt.ts`) | 2 | captures donjon |
-| A6 | Goule et Noyé réutilisent le squelette guerrier (teinte seule) : griffes, chairs, algues et coquillages à ajouter (cf. A3/G2) ; mort = enfoncement dans le sol, pas d'effondrement des os | 3-4 (mort : étape 6) | `npm run visual:sheet -- --subject skeleton` |
+| A6 | Goule et Noyé réutilisent le squelette guerrier (teinte seule) : griffes, chairs, algues et coquillages à ajouter (cf. A3/G2). ~~Mort = enfoncement dans le sol~~ **corrigé en P2.6** : effondrement des os pour tous les looks `skeleton` et `archer` | 3-4 | `npm run visual:sheet -- --subject skeleton` |
 | A2 | ~~Héros = grande silhouette sombre encapuchonnée, peu lisible ; arme petite~~ **corrigé en P2.1** (`HeroArt.ts`) ; reste A5 | 2-3 | captures donjon |
 | A5 | Héros, finitions : jambes encore tubulaires (mollet, genou peu modelés), mains en boules, casque/capuche sombre peu détaillé à l'échelle du jeu, contre-jour discret | 3 | `artifacts/sheet/hero-v5.png`, revue P2.1 |
-| N1 | Frappe du héros sans anticipation : le combat émet `swing` à l'impact, la pose passe du repos à l'impact en 1 image (la traînée et le retour sont corrects). Il faut un évènement d'armé dans `CombatSim` | 2 (étape 6) | `npm run visual:anim -- --scene combat --fps 30` |
+| N1 | ~~Frappe du héros sans anticipation~~ **corrigé en P2.6** : armé sur 0,24 s piloté par `atkIn` (vue du combat), retour en douceur. Reste : la mort du héros est une pose à genoux, sans chute au sol (suffisant pour la phase 2 ; à revoir avec les duels, phase 5) | 5 | `npm run visual:anim -- --scene combat --fps 30` |
 | U6 | La barre de vie du héros passe sur ses bottes (1280×720 et 1600×900) ; la surbrillance du couloir actif est trop lumineuse | 2 (étape 7) | `dungeon-combat` |
 | U7 | Au-dessus des ennemis, l'étiquette d'attaque (« COUP ») est recouverte par le halo de la lame levée ; la bannière « COMBAT / ÉTAGE » couvre l'ennemi central au début du combat | 2 (étape 7) | `npm run visual:anim -- --scene combat` |
 | A3 | 16 ennemis partagent 5 silhouettes (`skeleton`, `archer`, `brute`, `caster`, `shade`) : l'acte change surtout la teinte. L'archer squelette a sa silhouette propre depuis P2.3, mais Épineux, Arbalétrier noyé et Œil errant réutilisent encore le look `archer` (teinte seule) | 3-4 | `combat/content.ts` |
@@ -71,7 +71,8 @@ Objectif : **une** scène de combat (Catacombes, 1er étage) au niveau de qualit
    **Validé le 15/12/2026** (revue ci-dessous) : `src/render/CryptDecor.ts` ; dalles reportées (A8).
 5. ~~Lumière : torches chaudes + clair de lune froid, ombres de contact, halo des télégraphes.~~
    **Validé le 15/12/2026** (revue ci-dessous) : contre-jour (`ActorArt.paintFigure`), ombres (`ArenaRenderer.drawCastShadows`).
-6. Animations principales : attente, marche latérale, attaque, parade, esquive, touché, mort (héros + 2 ennemis).
+6. ~~Animations principales : attente, marche latérale, attaque, parade, esquive, touché, mort (héros + 2 ennemis).~~
+   **Validé le 15/12/2026** (revue ci-dessous) : armé du héros (`HeroPose.windup`), effondrement des squelettes (`SkeletonArt.fallOf`).
 7. UI de combat retouchée (U1, U2).
 Critères de sortie : captures 1600×900 et 1280×720 validées par `art-director` et `critic` (pas de mobile, D10), séquences d'animation
 inspectées image par image, 60 i/s tenus (skill `performance`), tests verts, références visuelles mises à jour.
@@ -175,6 +176,29 @@ archer 4,3 ms par dessin avec contre-jour (contre 0,4-0,5 ms) en rendu logiciel 
 | Règles du projet | 10 | aucun asset, aucune règle de jeu modifiée ; couleur de télégraphe réservée au télégraphe |
 
 Verdict : **VALIDÉ** pour le périmètre de l'étape 5. Reportés : A9 et reste d'A7 (phase 3), P1 (phase 6).
+
+### Revue P2.6 — animations principales — 15/12/2026 (skills `perfect-animation`, `game-review`)
+
+Preuves : `npm run check` 58/58 ; `npm run test:smoke` 8/8 ; `npm run test:visual` 11/12 (`dungeon-combat` : seul le héros
+change, armé partiel dans l'instant figé) puis référence régénérée et revérifiée (`dungeon-*` 3/3) ; planches
+`artifacts/sheet/mort2.png` (squelette), `mort2a.png` (archer), `arme4.png` (héros : armé 50/100 %, à terre 35/100 %) ;
+séquences `artifacts/anim/arme-jeu2/` (30 i/s), `mort-jeu/`, `revue-p26/` (12 i/s, 8 s) ; `npm run perf --label p2-anim`
+puis `p2-anim-b` : combat médiane 132,4 ms (p95 169,9) contre 131,6 (168,8), boss 123,6 (p95 154,3) contre 126,4 — bruit.
+Avant : `artifacts/anim/arme-jeu/` (retour du coup en 2 images), mort par enfoncement (revues P2.2-P2.3).
+
+| Axe | Note | Constats |
+|---|---|---|
+| Animation | 8 | armé de 0,24 s (7 images à 30 i/s) : buste qui tourne, coude levé, lame couchée → impact sur l'arc complet → tenue avec dépassement → retour en 3 images, sans saut ; effondrement : bassin qui tombe, buste qui plie, crâne qui roule, tremblement amorti du tas, poussière à 0,66 s ; héros à genoux, tête basse, arme pointe au sol |
+| Game feel | 8 | le coup s'annonce et frappe avec poids ; la mort d'un squelette récompense (tas d'os qui reste 1,6 s) ; télégraphes inchangés et lisibles (couloirs rouges « ESQUIVEZ ») |
+| Lisibilité | 8 | armé lisible à l'échelle du jeu ; pastilles « PAREZ / ESQUIVEZ » sur la tête de l'ennemi central (U2, étape 7) |
+| Robustesse technique | 8 | tests verts, rendu déterministe ; `atkIn` ajouté à la vue seulement (aucune règle de combat modifiée) ; coût stable |
+| Cohérence documentaire | 8 | ART_DIRECTION §7, TECHNICAL_ARCHITECTURE §3, TESTING_GUIDE, ce document |
+| Règles du projet | 10 | aucun asset, aucune règle de jeu modifiée |
+
+Version 1 rejetée : le tas d'os glissait hors du cadre et le crâne roulait trop loin ; le retour de frappe sautait en 2
+images ; la mort du héros basculait la figure entière hors de son couloir.
+
+Verdict : **VALIDÉ** pour le périmètre de l'étape 6. Reportés : U2 (étape 7), fin de N1 (phase 5).
 
 ## 4. Matrice des capacités de l'environnement (audit vérifié)
 

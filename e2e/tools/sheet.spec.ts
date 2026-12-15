@@ -53,17 +53,20 @@ test(`planche ${subject}`, async ({ page }) => {
         ['flamboyant', { weapon: ['sword_flamberge', R.m], offhand: ['shield_spiked', R.l], helmet: ['helm_visored', R.m], armor: ['armor_plate', R.m], gloves: ['gloves_gauntlet', R.m], boots: ['boots_greaves', R.l] }, false],
       ];
       const gearOf = (l: L) => mod.gearOf(Object.fromEntries(Object.entries(l).map(([k, v]) => [k, it(v)])));
-      const base = { t: 0.35, swing: 0, parry: 0, perfect: 0, hurt: 0, lean: 0, down: 0, rooted: false, invuln: false, potion: 0, skill: 0, ranged: false };
+      const base = { t: 0.35, swing: 0, windup: 0, parry: 0, perfect: 0, hurt: 0, lean: 0, down: 0, rooted: false, invuln: false, potion: 0, skill: 0, ranged: false };
       const poses: [string, Partial<typeof base>][] = [
         ['repos', {}],
-        ['repos +0,8 s', { t: 1.15 }],
+        // armé : les 0,24 s avant l'attaque automatique (N1)
+        ['armé 50 %', { windup: 0.5 }],
+        ['armé', { windup: 1 }],
         // le combat place l'impact d'un coup (swing = 1) puis ramène le bras vers 0
         ['impact', { swing: 1 }],
         ['retour', { swing: 0.45 }],
         ['parade', { parry: 1 }],
         ['coup reçu', { hurt: 0.9 }],
         ['pas ←', { lean: -1 }],
-        ['pas →', { lean: 1 }],
+        ['à terre 35 %', { down: 0.35 }],
+        ['à terre', { down: 1 }],
       ];
       // coût CPU d'un dessin à l'échelle du jeu (~200 px de haut), médiane de 10 lots de 30
       const bench = (draw: (ctx: CanvasRenderingContext2D, i: number) => void) => {
@@ -87,10 +90,11 @@ test(`planche ${subject}`, async ({ page }) => {
       };
       const cw = Math.round(scale * 0.95);
       const ch = Math.round(scale * (tall ? 1.75 : 1.35));
-      const cols = 8;
+      const cols = subject === 'hero' ? 10 : 8;
       const head = 34;
       const W = cw * cols;
-      const H = head + (ch + head) * 3;
+      // ennemis : 4e rangée = mort (effondrement des os), image par image en temps de jeu
+      const H = head + (ch + head) * (subject === 'hero' ? 3 : 4);
       const c = document.createElement('canvas');
       c.width = W;
       c.height = H;
@@ -129,6 +133,15 @@ test(`planche ${subject}`, async ({ page }) => {
         g.textAlign = 'center';
         g.fillText(label, x0 + cw / 2, y0 + ch + 22);
       };
+      // mort : instants en secondes depuis le coup fatal (p.dead = t / durée de la mort du look)
+      const deathRow = (look: string, size: number, ep: Parameters<typeof actors.drawEnemy>[6]) => {
+        const dur = actors.deathDuration(look);
+        [0, 0.12, 0.25, 0.4, 0.55, 0.7, 0.95, 1.35].forEach((ts, i) =>
+          cell(i, 3, `mort ${ts.toFixed(2).replace('.', ',')} s`, (ctx, x, y) =>
+            actors.drawEnemy(ctx, look, x, y, scale, size, { ...ep, dead: ts / dur, hurt: Math.max(0, 0.9 - ts * 4) }),
+          ),
+        );
+      };
       g.fillStyle = '#f6dc98';
       g.font = '700 18px Cinzel, serif';
       g.textAlign = 'left';
@@ -160,6 +173,7 @@ test(`planche ${subject}`, async ({ page }) => {
         sposes.forEach(([label, over], i) => cell(i, 0, label, (ctx, x, y) => actors.drawEnemy(ctx, 'skeleton', x, y, scale, 1, { ...ep, ...over })));
         others.forEach(([label, look, over], i) => cell(i, 1, label, (ctx, x, y) => actors.drawEnemy(ctx, look, x, y, scale, sz(look), { ...ep, ...over })));
         others.forEach(([label, look, over], i) => cell(i, 2, label, (ctx, x, y) => actors.drawEnemy(ctx, look, x, y, scale, sz(look), { ...ep, ...over }), true));
+        deathRow('skeleton', 1, ep);
         return { img: c.toDataURL('image/png'), bench: bench((ctx, i) => actors.drawEnemy(ctx, 'skeleton', 200, 330, 190, 1, { ...ep, t: i * 0.016, windup: (i % 60) / 60, rim: { a: 0.45, x: 0.6 } })) };
       }
       if (subject === 'archer') {
@@ -190,6 +204,7 @@ test(`planche ${subject}`, async ({ page }) => {
         cyc.forEach(([label, over], i) => cell(i, 0, label, (ctx, x, y) => actors.drawEnemy(ctx, 'archer', x, y, scale, 0.95, { ...ep, ...over })));
         row2.forEach(([label, look, over], i) => cell(i, 1, label, (ctx, x, y) => actors.drawEnemy(ctx, look, x, y, scale, sz(look), { ...ep, ...over })));
         row2.forEach(([label, look, over], i) => cell(i, 2, label, (ctx, x, y) => actors.drawEnemy(ctx, look, x, y, scale, sz(look), { ...ep, ...over }), true));
+        deathRow('archer', 0.95, ep);
         return { img: c.toDataURL('image/png'), bench: bench((ctx, i) => actors.drawEnemy(ctx, 'archer', 200, 330, 190, 0.95, { ...ep, t: i * 0.016, draw: (i % 60) / 60, windup: ((i % 60) / 60) ** 2, rim: { a: 0.45, x: -0.6 } })) };
       }
       g.fillText('Héros — poses (tenue « écailles »), tenues au repos, test de silhouette', 12, 24);

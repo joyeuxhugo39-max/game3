@@ -139,7 +139,7 @@ export class DungeonMode {
       darken: false,
       enemies: [],
       hazards: [],
-      heroes: [{ id: this.localId, name: g.profile.name, style: weaponStyle(g), lane: 1, hp: hpMax * (this.run?.hpFrac ?? 1), hpMax, alive: true, potions: this.run?.potions ?? 3, skillLeft: 0, skillCd: 7, parryLeft: 0, parrying: false, rooted: false, invuln: false, poisoned: false, atkProgress: 0 }],
+      heroes: [{ id: this.localId, name: g.profile.name, style: weaponStyle(g), lane: 1, hp: hpMax * (this.run?.hpFrac ?? 1), hpMax, alive: true, potions: this.run?.potions ?? 3, skillLeft: 0, skillCd: 7, parryLeft: 0, parrying: false, rooted: false, invuln: false, poisoned: false, atkIn: 1 }],
     };
   }
 

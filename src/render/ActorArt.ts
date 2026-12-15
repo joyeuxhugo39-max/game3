@@ -7,7 +7,7 @@
  */
 import { hexToRgb, RGB } from '../core/math';
 import { glowSprite } from './sprites';
-import { drawSkeletonWarrior } from './SkeletonArt';
+import { clamp01, DEATH_DUR, drawSkeletonWarrior } from './SkeletonArt';
 import { drawSkeletonArcher } from './SkeletonArcher';
 
 export interface ActorPose {
@@ -749,16 +749,27 @@ const DRAW: Record<string, (ctx: CanvasRenderingContext2D, p: ActorPose) => void
 /**
  * Dessine un ennemi. (x, y) = pieds en espace virtuel, s = pixels par mètre.
  */
+/** Looks dont la mort est un effondrement des os (sur `DEATH_DUR`) ; les autres s'enfoncent dans le sol. */
+const COLLAPSE = new Set(['skeleton', 'archer']);
+
+/** Durée de la mort d'un look (s) : `p.dead` va de 0 à 1 sur cette durée. */
+export function deathDuration(look: string): number {
+  return COLLAPSE.has(look) ? DEATH_DUR : 0.9;
+}
+
 export function drawEnemy(ctx: CanvasRenderingContext2D, look: string, x: number, y: number, s: number, size: number, p: ActorPose): void {
   const k = (s / 100) * size;
   const spawn = Math.min(1, p.spawn);
-  const alpha = Math.min(1, spawn * 1.5) * (1 - p.dead);
+  const collapse = COLLAPSE.has(look);
+  // effondrement : les os restent au sol, puis s'estompent sur le dernier quart
+  const fade = collapse ? 1 - clamp01((p.dead - 0.75) / 0.25) : 1 - p.dead;
+  const alpha = Math.min(1, spawn * 1.5) * fade;
   if (alpha <= 0.01) return;
   // ombre de contact : cœur sombre sous les pieds, bord fondu
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.translate(x, y);
-  ctx.scale(34 * k, 8.5 * k);
+  ctx.scale(34 * k * (1 + (collapse ? Math.min(1, p.dead * 2.5) * 0.7 : 0)), 8.5 * k);
   const sh = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
   sh.addColorStop(0, 'rgba(0,0,0,0.88)');
   sh.addColorStop(0.55, 'rgba(0,0,0,0.66)');
@@ -774,7 +785,7 @@ export function drawEnemy(ctx: CanvasRenderingContext2D, look: string, x: number
   ctx.translate(x, y);
   // apparition : surgit du sol ; mort : s'affaisse
   const rise = (1 - spawn) * 40;
-  const sink = p.dead * 30;
+  const sink = collapse ? 0 : p.dead * 30;
   const stunWobble = p.stun ? Math.sin(p.t * 18) * 0.05 : 0;
   ctx.scale(k, k);
   ctx.translate(0, rise + sink);

@@ -11,7 +11,7 @@ import { ENEMIES } from '../combat/content';
 import type { CombatEvent, CombatView, EnemyView, HeroView } from '../combat/CombatSim';
 import { clamp01, outBack, outCubic } from '../core/easing';
 import { hexToRgb, RGB } from '../core/math';
-import { ActorPose, drawEnemy } from './ActorArt';
+import { ActorPose, deathDuration, drawEnemy } from './ActorArt';
 import { drawHero, HeroGear } from './HeroArt';
 import { archerMuzzle } from './SkeletonArcher';
 import type { Light } from './Compositor';
@@ -57,7 +57,26 @@ interface EnemyFx {
   /** Orientation vers la cible (−1 gauche, +1 droite), lissée ; `faceTo` : orientation visée. */
   face: number;
   faceTo: number;
+  /** Effondrement : les os ont touché le sol (poussière émise une fois). */
+  landed: boolean;
 }
+
+/** Armé de l'attaque automatique du héros (s) : visible avant l'impact, sans retarder le coup (N1). */
+const HERO_WINDUP = 0.24;
+const inOutQuad = (x: number) => (x < 0.5 ? 2 * x * x : 1 - 2 * (1 - x) * (1 - x));
+/** Durée de la frappe après l'impact (s) : tenue + suite du geste, puis retour au repos. */
+const SWING_DECAY = 0.3;
+/** Part de cette durée tenue à l'impact (la lame dépasse un peu : suite du geste). */
+const SWING_HOLD = 0.28;
+/** Élan (1 → 0, linéaire) → pose : tenue à l'impact avec léger dépassement, puis retour lissé sur ≈ 6 images. */
+function swingPose(k: number): number {
+  if (k <= 0) return 0;
+  if (k > 1 - SWING_HOLD) return 1 + 0.1 * Math.sin((Math.PI * (1 - k)) / SWING_HOLD);
+  return inOutQuad(k / (1 - SWING_HOLD));
+}
+
+/** Instant où les os d'un squelette touchent le sol après la mort (s), cf. `fallOf`. */
+const BONES_LAND = 0.66;
 
 /** Durée de vol d'un projectile ennemi : il part `ENEMY_FLIGHT` s avant l'impact. */
 const ENEMY_FLIGHT = 0.28;
@@ -380,7 +399,9 @@ export class ArenaRenderer {
           const def = ENEMIES[e.id];
           const size = def?.size ?? 1;
           P.burst(ev.boss ? 120 : 34, { x: c.x, y: c.y, kind: PKind.Ember, color: def?.accent ?? '#ffb060', size: 4, sizeEnd: 0.5, life: 1.4, gravity: -60, drag: 1.2, layer: PLayer.Front }, [60, 260 * size]);
-          P.burst(ev.boss ? 30 : 10, { x: c.x, y: c.y + 20, kind: PKind.Smoke, color: '#141016', size: 30, sizeEnd: 90, life: 1.6, alpha: 0.6, layer: PLayer.Front }, [20, 90]);
+          // squelettes : peu de fumée, pour voir les os s'effondrer (la poussière vient à l'impact au sol)
+          const collapse = deathDuration(def?.look ?? '') > 1;
+          P.burst(ev.boss ? 30 : collapse ? 3 : 10, { x: c.x, y: c.y + 20, kind: PKind.Smoke, color: '#141016', size: 30, sizeEnd: 90, life: 1.6, alpha: collapse ? 0.35 : 0.6, layer: PLayer.Front }, [20, 90]);
           this.flashLight(c.x, c.y, def?.accent ?? '#ffb060', ev.boss ? 4 : 1.6, ev.boss ? 0.8 : 1.4);
           audio.enemyDie(ev.boss || ev.elite);
           if (ev.boss) {
@@ -573,7 +594,7 @@ export class ArenaRenderer {
     if (!fx) {
       const pos = this.enemyPos(e);
       const face = pos.X < -0.2 ? 1 : -1;
-      fx = { x: pos.X, z: pos.Z, hurt: 0, attack: 0, shake: 0, seen: this.time, face, faceTo: face };
+      fx = { x: pos.X, z: pos.Z, hurt: 0, attack: 0, shake: 0, seen: this.time, face, faceTo: face, landed: false };
       this.enemyFx.set(e.uid, fx);
     }
     return fx;
@@ -607,7 +628,7 @@ export class ArenaRenderer {
       const prev = fx.x;
       fx.x += (pos.X - fx.x) * Math.min(1, dt * 16);
       fx.lean += ((fx.x - prev) / Math.max(dt, 1e-3) * 0.25 - fx.lean) * Math.min(1, dt * 12);
-      fx.swing = Math.max(0, fx.swing - dt * 4.5);
+      fx.swing = Math.max(0, fx.swing - dt / SWING_DECAY);
       fx.parry += ((h.parrying ? 1 : 0) - fx.parry) * Math.min(1, dt * 18);
       fx.perfect = Math.max(0, fx.perfect - dt * 2.5);
       fx.hurt = Math.max(0, fx.hurt - dt * 4);
@@ -618,6 +639,15 @@ export class ArenaRenderer {
     for (const e of v.enemies) {
       const fx = this.efx(e);
       const pos = this.enemyPos(e);
+      if (!e.alive && !fx.landed && e.deadAge >= BONES_LAND) {
+        fx.landed = true;
+        const def = ENEMIES[e.id];
+        if (def && deathDuration(def.look) > 1) {
+          const p = this.floor(fx.x, fx.z);
+          const k = (p.s / 100) * def.size;
+          this.r.particles.burst(9, { x: p.x, y: p.y - 4 * k, kind: PKind.Smoke, color: '#3a322b', size: 10 * k, sizeEnd: 34 * k, life: 0.9, alpha: 0.4, drag: 3, layer: PLayer.Front }, [30 * k, 110 * k], [-Math.PI, 0]);
+        }
+      }
       fx.x += (pos.X - fx.x) * Math.min(1, dt * 6);
       fx.z += (pos.Z - fx.z) * Math.min(1, dt * 6);
       fx.hurt = Math.max(0, fx.hurt - dt * 6);
@@ -807,7 +837,8 @@ export class ArenaRenderer {
       const def = ENEMIES[e.id];
       if (!def) continue;
       const spawn = e.spawnAge < 0 ? 0 : clamp01(e.spawnAge / 0.7);
-      const alpha = Math.min(1, spawn * 1.5) * (e.alive ? 1 : 1 - clamp01(e.deadAge / 0.9));
+      const dead = e.alive ? 0 : clamp01(e.deadAge / deathDuration(def.look));
+      const alpha = Math.min(1, spawn * 1.5) * (deathDuration(def.look) > 1 ? 1 - clamp01((dead - 0.75) / 0.25) : 1 - dead);
       const fx = this.efx(e);
       one(fx.x, fx.z, def.size, alpha);
     }
@@ -1038,7 +1069,7 @@ export class ArenaRenderer {
       attack: fx.attack,
       hurt: fx.hurt,
       stun: e.stunned,
-      dead: e.alive ? 0 : clamp01(e.deadAge / 0.9),
+      dead: e.alive ? 0 : clamp01(e.deadAge / deathDuration(def.look)),
       spawn: e.spawnAge < 0 ? 0 : clamp01(e.spawnAge / 0.7),
       channel: !!c?.channel,
       accent: def.accent,
@@ -1170,7 +1201,9 @@ export class ArenaRenderer {
       p.s * 0.78,
       {
         t: time,
-        swing: outBack(1.4)(fx.swing) * (fx.swing > 0 ? 1 : 0),
+        swing: swingPose(fx.swing),
+        // armé : la lame monte derrière l'épaule pendant les HERO_WINDUP dernières secondes avant le coup
+        windup: h.alive ? inOutQuad(clamp01((1 - h.atkIn / HERO_WINDUP) / 0.85)) : 0,
         parry: fx.parry,
         perfect: fx.perfect,
         hurt: fx.hurt,

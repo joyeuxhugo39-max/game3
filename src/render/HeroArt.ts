@@ -105,6 +105,8 @@ export interface HeroPose {
   t: number;
   /** Élan d'attaque (1 → 0). */
   swing: number;
+  /** Armé du coup suivant (0 → 1 juste avant l'impact) : lame ramenée haut derrière l'épaule. */
+  windup?: number;
   /** Posture de parade (0..1). */
   parry: number;
   /** Éclat de parade parfaite (1 → 0). */
@@ -157,7 +159,17 @@ interface Rig {
   draw: number;
   /** Arme dessinée derrière le corps (devant le héros, côté ennemis). */
   weaponBehind: boolean;
+  /** Mort : à genoux (0..1), puis buste affaissé (0..1). */
+  kneel: number;
+  slump: number;
 }
+
+/** Mort du héros : genoux à terre sur [0 ; 0,55] de `down`, buste et tête qui s'affaissent sur [0,4 ; 1]. */
+const KNEEL_END = 0.55;
+const SLUMP_START = 0.4;
+/** Descente du bassin à genoux (unités locales ; le bassin debout est à -49). */
+const KNEEL_DROP = 22;
+const ease = (x: number) => x * x * (3 - 2 * x);
 
 type Style = 'blade' | 'bow' | 'staff';
 
@@ -170,28 +182,43 @@ function styleOf(g: HeroGear, ranged: boolean): Style {
 
 /** Squelette du héros pour la pose courante. */
 function rigFor(p: HeroPose, style: Style, hasShield: boolean): Rig {
-  const b = Math.sin(p.t * 2.1);
+  const dn = clamp01(p.down);
+  const kneel = ease(clamp01(dn / KNEEL_END));
+  const slump = ease(clamp01((dn - SLUMP_START) / (1 - SLUMP_START)));
+  // plus de respiration une fois à terre
+  const b = Math.sin(p.t * 2.1) * (1 - kneel);
   const sway = Math.sin(p.t * 1.05) * 0.5;
   const sw = Math.max(0, p.swing);
   const sw1 = Math.min(1, sw);
   const parry = clamp01(p.parry);
+  // l'armé cède devant la frappe et la parade
+  const wu = clamp01(p.windup ?? 0) * (1 - sw1) * (1 - parry);
   const lean = Math.max(-1, Math.min(1, p.lean));
-  const crouch = parry * 3 + sw1 * 1.5 + p.hurt * 1.5;
-  const torsoA = lean * 0.1 + p.hurt * 0.05 - sw1 * 0.07;
+  const crouch = parry * 3 + sw1 * 1.5 + p.hurt * 1.5 + wu * 1.2 + kneel * KNEEL_DROP;
+  // armé : le buste tourne côté arme (épaule droite en arrière), puis plonge dans le coup
+  // affaissé : buste penché en avant (raccourci vu de dos), légèrement vers l'arme, tête basse
+  const torsoA = lean * 0.1 + p.hurt * 0.05 - sw1 * 0.07 + wu * 0.07 + slump * 0.12;
   const pelvis = v(lean * 4 + sway * 0.4, -49 + crouch + b * 0.25);
-  const neck = add(pelvis, rot(v(0, -31 - b * 0.35), torsoA));
-  const head = add(neck, rot(v(0.6, -7.2), torsoA * 0.6 + p.hurt * 0.08));
+  const neck = add(pelvis, rot(v(0, -31 * (1 - slump * 0.2) - b * 0.35), torsoA));
+  const head = add(neck, rot(v(0.6 + slump * 1.6, -7.2 + slump * 6.2), torsoA * 0.6 + p.hurt * 0.08));
   // épaules : le côté de l'arme avance pendant la frappe (torsion)
   const shL = add(neck, rot(v(-14.5 - sw1 * 1.5, 4.6 + sw1 * 0.5), torsoA));
-  const shR = add(neck, rot(v(13.5 - sw1 * 4.5, 3.6 - sw1 * 1.5), torsoA));
+  const shR = add(neck, rot(v(13.5 - sw1 * 4.5 + wu * 1.2, 3.6 - sw1 * 1.5 - wu * 1.2), torsoA));
   // contrapposto : appui sur la jambe gauche, hanche droite plus basse
   const hipL = add(pelvis, rot(v(-6.8, 0.2), torsoA * 0.3));
   const hipR = add(pelvis, rot(v(6.8, 1.6), torsoA * 0.3));
   const stance = parry * 2.5 + sw1 * 2;
-  const anL = v(-11 - stance + Math.min(0, lean) * 5, -3 - Math.max(0, -lean) * 3);
-  const anR = v(11.5 + stance + Math.max(0, lean) * 5, -2.4 - Math.max(0, lean) * 3);
-  const knL = add(mix(hipL, anL, 0.5), v(-1.6 - crouch * 0.45, 0.4));
-  const knR = add(mix(hipR, anR, 0.5), v(2.2 + crouch * 0.45, 0));
+  let anL = v(-11 - stance + Math.min(0, lean) * 5, -3 - Math.max(0, -lean) * 3);
+  let anR = v(11.5 + stance + Math.max(0, lean) * 5, -2.4 - Math.max(0, lean) * 3);
+  let knL = add(mix(hipL, anL, 0.5), v(-1.6 - crouch * 0.45, 0.4));
+  let knR = add(mix(hipR, anR, 0.5), v(2.2 + crouch * 0.45, 0));
+  if (kneel > 0) {
+    // à genoux vu de dos : cuisses verticales, genoux au sol, tibias couchés vers la caméra (raccourcis)
+    knL = mix(knL, v(-9.5, -3.5), kneel);
+    knR = mix(knR, v(10, -3.5), kneel);
+    anL = mix(anL, v(-10.5, 4.5), kneel);
+    anR = mix(anR, v(11, 4.5), kneel);
+  }
 
   let elR: V;
   let haR: V;
@@ -203,8 +230,8 @@ function rigFor(p: HeroPose, style: Style, hasShield: boolean): Rig {
   let draw = 0;
 
   if (style === 'bow') {
-    // arc tendu devant (bras gauche), main droite à la corde
-    draw = clamp01(1 - sw * 1.6);
+    // arc tendu devant (bras gauche), main droite à la corde : corde mi-tendue au repos, tirée à l'armé
+    draw = Math.min(clamp01(1 - sw * 1.6), 0.35 + 0.65 * wu);
     elL = add(shL, v(-6, -3));
     haL = add(shL, v(-9, -7));
     elR = add(shR, v(6 - draw * 2, 4));
@@ -212,7 +239,7 @@ function rigFor(p: HeroPose, style: Style, hasShield: boolean): Rig {
     weaponA = 0;
     weaponBehind = true;
   } else if (style === 'staff') {
-    const cast = sw1;
+    const cast = Math.max(sw1, wu * 0.45);
     elR = add(shR, v(5, 12 - cast * 10));
     haR = add(elR, v(1 - cast * 4, 11 - cast * 16));
     weaponA = 0.08 - cast * 0.35;
@@ -223,9 +250,12 @@ function rigFor(p: HeroPose, style: Style, hasShield: boolean): Rig {
     const restH = add(restE, v(2, 11.5));
     const hitE = add(shR, v(-6, 6));
     const hitH = v(-12, -64);
-    elR = mix(restE, hitE, sw1);
-    haR = mix(restH, hitH, sw1);
-    weaponA = lerp(0.32, -1.95, sw1) + (sw - sw1) * -0.6;
+    // armé : coude levé en arrière, poing à hauteur d'épaule, lame couchée vers l'extérieur
+    const windE = add(shR, v(8.5, 4));
+    const windH = add(shR, v(10, -10));
+    elR = mix(mix(restE, windE, wu), hitE, sw1);
+    haR = mix(mix(restH, windH, wu), hitH, sw1);
+    weaponA = lerp(lerp(0.32, 0.95, wu), -1.95, sw1) + (sw - sw1) * -0.6;
     weaponBehind = sw1 > 0.38;
     if (!hasShield && parry > 0) {
       // parade à l'arme : lame à l'horizontale au-dessus de la tête
@@ -247,7 +277,19 @@ function rigFor(p: HeroPose, style: Style, hasShield: boolean): Rig {
       weaponA = lerp(weaponA, 0.75, parry);
     }
   }
-  return { pelvis, neck, head, torsoA, shL, shR, elL, elR, haL, haR, hipL, hipR, knL, knR, anL, anR, weaponA, guard, draw, weaponBehind };
+  if (kneel > 0) {
+    // bras ballants ; l'arme pend au bout du bras (la pointe est posée au sol dans paintFigure)
+    const hangE = add(shR, v(3.5, 12.5));
+    elR = mix(elR, hangE, kneel);
+    haR = mix(haR, add(hangE, v(1.5, 11.5)), kneel);
+    const hangL = add(shL, v(-3, 12.5));
+    elL = mix(elL, hangL, kneel);
+    haL = mix(haL, add(hangL, v(-1, 11.5)), kneel);
+    guard *= 1 - kneel;
+    draw *= 1 - kneel;
+    if (kneel > 0.5) weaponBehind = false;
+  }
+  return { pelvis, neck, head, torsoA, shL, shR, elL, elR, haL, haR, hipL, hipR, knL, knR, anL, anR, weaponA, guard, draw, weaponBehind, kneel, slump };
 }
 
 // ===========================================================================
@@ -870,7 +912,7 @@ function drawCape(ctx: CanvasRenderingContext2D, r: Rig, p: HeroPose, trim: stri
   for (let i = 0; i <= N; i++) {
     const u = i / N;
     const x = lerp(-22, -5.5, u) + trail * (1 - u * 0.4) + Math.sin(t * 2.6 + i * 1.3) * 0.7 + whip * (1 - u);
-    const y = lerp(-19, -35, u * u) + (i % 2 ? 2.4 : 0) + Math.sin(t * 3.1 + i) * 0.5;
+    const y = Math.min(-0.8, lerp(-19, -35, u * u) + (i % 2 ? 2.4 : 0) + Math.sin(t * 3.1 + i) * 0.5 + r.kneel * KNEEL_DROP);
     bottom.push(v(x, y));
   }
   ctx.beginPath();
@@ -1557,6 +1599,12 @@ function paintFigure(ctx: CanvasRenderingContext2D, p: HeroPose, g: HeroGear, tr
   const r = rigFor(p, style, !!shield);
   const t = p.t;
   const w = g.weapon;
+  if (r.kneel > 0 && style !== 'bow') {
+    // la pointe vient se poser au sol, du côté de l'arme
+    const L = style === 'staff' ? 40 : weaponReach(w);
+    const ground = Math.acos(Math.max(-1, Math.min(1, (r.haR.y - 2) / L)));
+    r.weaponA = lerp(r.weaponA, ground, r.kneel);
+  }
   const charge = Math.max(p.skill, Math.min(1, Math.max(0, p.swing)));
 
   const weaponAtHand = () => {
@@ -1633,8 +1681,9 @@ function queueTrail(ctx: CanvasRenderingContext2D, p: HeroPose, g: HeroGear, has
   let cy = 0;
   const N = 16;
   for (let i = 0; i <= N; i++) {
-    const s = lerp(0.3, 1, i / N);
-    const rg = rigFor({ ...p, swing: s, parry: 0, hurt: 0 }, 'blade', hasShield);
+    // arc réel : de l'armé (lame derrière l'épaule) jusqu'à l'impact
+    const s = lerp(0.12, 1, i / N);
+    const rg = rigFor({ ...p, swing: s, windup: 1, parry: 0, hurt: 0 }, 'blade', hasShield);
     const dir = rot(v(0, -1), rg.weaponA);
     outer.push(m.transformPoint(add(rg.haR, v(dir.x * L, dir.y * L))));
     inner.push(m.transformPoint(add(rg.haR, v(dir.x * L * 0.62, dir.y * L * 0.62))));
@@ -1720,8 +1769,9 @@ export function drawHero(ctx: CanvasRenderingContext2D, x: number, y: number, s:
     ctx.restore();
   }
 
+  // mort : à genoux, tête basse (rigFor) ; la figure s'assombrit sans quitter son couloir
   const fall = clamp01(p.down);
-  const m = ctx.getTransform().translate(x, y).scale(k, k).rotate((fall * 0.9 * 180) / Math.PI).translate(0, fall * 20);
+  const m = ctx.getTransform().translate(x, y).scale(k, k);
   const pts = [
     m.transformPoint({ x: BOX[0], y: BOX[1] }),
     m.transformPoint({ x: BOX[2], y: BOX[1] }),
@@ -1762,7 +1812,7 @@ export function drawHero(ctx: CanvasRenderingContext2D, x: number, y: number, s:
     sil.globalCompositeOperation = 'source-over';
   };
   const o = Math.max(1, k * 0.45);
-  const alpha = 1 - fall * 0.55;
+  const alpha = 1 - fall * 0.35;
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = alpha;

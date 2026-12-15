@@ -106,6 +106,14 @@ Exigence : un personnage se reconnaît **à sa silhouette seule** (test : rempli
 - 12 principes : anticipation, follow-through, arcs, timing, exagération maîtrisée, poids.
 - Coups : anticipation lisible (≥ 0,25 s pour un coup normal), impact (hit-stop 40–80 ms, flash, recul), retour.
 - VFX à la couleur de la source (élément, rareté, télégraphe) ; durée de vie courte ; pas de bruit visuel permanent.
+- Frappe du héros (P2.6) : armé pendant les 0,24 s qui précèdent le coup (buste qui tourne, coude levé, lame couchée
+  vers l'extérieur ; corde tirée pour l'arc, bâton qui se charge) → impact (traînée sur l'arc réel) → tenue 0,08 s
+  avec léger dépassement → retour en douceur (0,3 s au total). L'armé cède devant la parade et la frappe.
+- Mort d'un squelette (guerrier, archer et leurs variantes) : les os **s'effondrent** (bassin qui tombe, buste qui
+  plie, membres qui se posent, crâne qui roule sur le côté) puis le tas tremble et s'immobilise en 1,6 s, avec une
+  bouffée de poussière à l'atterrissage ; pas d'enfoncement dans le sol. Les autres silhouettes s'enfoncent (0,9 s).
+- Mort du héros : genoux à terre, arme qui pend pointe au sol, cape posée, tête basse ; la figure s'assombrit
+  **sans quitter son couloir** (pas de bascule hors du cadre).
 
 ## 8. Contrôle
 
