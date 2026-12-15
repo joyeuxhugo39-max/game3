@@ -40,6 +40,11 @@ Exigence : un personnage se reconnaît **à sa silhouette seule** (test : rempli
   (côtes courbes, sternum) ; bassin ; clavicules et omoplates ; os longs avec épiphyses (renflements articulaires) ;
   mains et pieds lisibles ; os ivoire patiné (`#d8d0bc` → ombres brun-gris), fissures, restes d'armure / tissu.
   Interdit : membres en traits uniformes, articulations absentes, « assemblage de bâtons ».
+  Mis en œuvre dans `src/render/SkeletonArt.ts` (vue de face) : radius + ulna et tibia + fibula toujours en
+  deux os ; os longs étranglés au milieu, condyles aux genoux et coudes ; os plus sombres vers les pieds (loin des
+  torches) ; les restes ne cachent jamais l'anatomie clé (pagne noué sur **une** hanche, bassin visible ; pas de
+  baudrier sur le sternum) ; l'armé se lit sur la pose (lame levée, buste enroulé, mâchoire ouverte) avant le
+  halo de la pointe. Contrôle : `npm run visual:sheet -- --subject skeleton`.
 - **Héros** : proportions héroïques (≈ 7 têtes), visage ou heaume lisible, matériaux distincts (cuir, bronze, tissu),
   arme à l'échelle réelle, équipement porté visible (casque, armure, bouclier changent l'apparence).
   Mis en œuvre dans `src/render/HeroArt.ts` (squelette 2D articulé, vue de dos de trois quarts) ; règles :

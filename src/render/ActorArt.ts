@@ -7,6 +7,7 @@
  */
 import { hexToRgb, RGB } from '../core/math';
 import { glowSprite } from './sprites';
+import { drawSkeletonWarrior } from './SkeletonArt';
 
 export interface ActorPose {
   t: number;
@@ -128,88 +129,6 @@ function paintFlashed(ctx: CanvasRenderingContext2D, box: [number, number, numbe
 // ===========================================================================
 // ENNEMIS
 // ===========================================================================
-
-/** Squelette / goule / noyé : silhouette osseuse, lame rouillée. */
-function skeleton(ctx: CanvasRenderingContext2D, p: ActorPose): void {
-  const c = rgb(p.tint);
-  const boneCol = css(c, 1, 0.85);
-  const sway = Math.sin(p.t * 2.2) * 1.5;
-  const lean = -p.windup * 6 + p.attack * 10;
-  ctx.save();
-  ctx.translate(0, 0);
-  // jambes
-  bone(ctx, -6, -44, -9 - sway * 0.3, -22, 4, boneCol);
-  bone(ctx, -9 - sway * 0.3, -22, -11, 0, 3.5, boneCol);
-  bone(ctx, 6, -44, 9, -22, 4, boneCol);
-  bone(ctx, 9, -22, 11, 0, 3.5, boneCol);
-  ctx.rotate((lean * Math.PI) / 180 / 4);
-  // bassin
-  ctx.fillStyle = css(c, 1, 0.6);
-  ctx.beginPath();
-  ctx.ellipse(0, -46, 10, 5, 0, 0, Math.PI * 2);
-  ctx.fill();
-  // colonne
-  bone(ctx, 0, -46, sway * 0.4, -80, 3.5, boneCol);
-  // cage thoracique
-  for (let i = 0; i < 4; i++) {
-    const y = -60 - i * 5.2;
-    const w = 13 - Math.abs(i - 1.5) * 1.6;
-    ctx.strokeStyle = 'rgba(0,0,0,0.5)';
-    ctx.lineWidth = 3.6;
-    ctx.beginPath();
-    ctx.ellipse(sway * 0.3, y, w, 4.2, 0, Math.PI * 0.05, Math.PI * 0.95);
-    ctx.stroke();
-    ctx.strokeStyle = css(c, 1, 0.8 - i * 0.05);
-    ctx.lineWidth = 2.2;
-    ctx.stroke();
-  }
-  // épaules
-  bone(ctx, -15, -80, 15, -80, 3.6, boneCol);
-  // bras gauche (pendant)
-  bone(ctx, -15, -80, -19, -60, 3.2, boneCol);
-  bone(ctx, -19, -60, -17, -43, 3, boneCol);
-  // bras droit + lame (levée pendant le télégraphe)
-  const raise = p.windup * 1.9 - p.attack * 1.2;
-  const ax = 15 + Math.cos(-0.9 - raise) * 18;
-  const ay = -80 + Math.sin(-0.9 - raise) * -18 * -1 + 18;
-  bone(ctx, 15, -80, ax, ay, 3.2, boneCol);
-  const ang = -Math.PI / 2 - raise * 0.9 + 0.5;
-  const bx = ax + Math.cos(ang) * 40;
-  const by = ay + Math.sin(ang) * 40;
-  ctx.strokeStyle = 'rgba(0,0,0,0.6)';
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.moveTo(ax, ay);
-  ctx.lineTo(bx, by);
-  ctx.stroke();
-  const blade = ctx.createLinearGradient(ax, ay, bx, by);
-  blade.addColorStop(0, '#5a4a3c');
-  blade.addColorStop(0.2, '#9a8f86');
-  blade.addColorStop(1, '#d8d2ca');
-  ctx.strokeStyle = blade;
-  ctx.lineWidth = 3;
-  ctx.stroke();
-  if (p.windup > 0) glow(ctx, bx, by, 14 + p.windup * 16, p.accent, p.windup * 0.9);
-  // crâne
-  const hx = sway * 0.5;
-  const hy = -92;
-  ctx.fillStyle = bodyFill(ctx, hy - 11, hy + 10, c, 1.1);
-  ctx.beginPath();
-  ctx.ellipse(hx, hy, 9, 10.5, 0, 0, Math.PI * 2);
-  ctx.fill();
-  rim(ctx);
-  ctx.fillStyle = css(c, 1, 0.7);
-  ctx.beginPath();
-  ctx.roundRect(hx - 5.5, hy + 6, 11, 6, 2);
-  ctx.fill();
-  ctx.fillStyle = '#060406';
-  ctx.beginPath();
-  ctx.ellipse(hx - 3.8, hy - 1, 2.8, 3.2, 0, 0, Math.PI * 2);
-  ctx.ellipse(hx + 3.8, hy - 1, 2.8, 3.2, 0, 0, Math.PI * 2);
-  ctx.fill();
-  eyes(ctx, hx, hy - 1, 3.8, 1.2, p.accent, 0.55 + p.windup * 0.6);
-  ctx.restore();
-}
 
 /** Archer : capuche, arc tendu pendant le télégraphe. */
 function archer(ctx: CanvasRenderingContext2D, p: ActorPose): void {
@@ -821,7 +740,7 @@ function velzhar(ctx: CanvasRenderingContext2D, p: ActorPose): void {
 }
 
 const DRAW: Record<string, (ctx: CanvasRenderingContext2D, p: ActorPose) => void> = {
-  skeleton,
+  skeleton: drawSkeletonWarrior,
   archer,
   brute,
   caster,
@@ -864,8 +783,8 @@ export function drawEnemy(ctx: CanvasRenderingContext2D, look: string, x: number
     ctx.clip();
   }
   ctx.globalAlpha = alpha;
-  const fn = DRAW[look] ?? skeleton;
-  if (p.hurt > 0.02) paintFlashed(ctx, [-90, -150, 90, 12], `rgba(255,245,235,${p.hurt * 0.75})`, (g) => fn(g, p));
+  const fn = DRAW[look] ?? drawSkeletonWarrior;
+  if (p.hurt > 0.02) paintFlashed(ctx, [-90, -170, 90, 12], `rgba(255,245,235,${p.hurt * 0.75})`, (g) => fn(g, p));
   else fn(ctx, p);
   ctx.restore();
   if (p.stun) {
@@ -878,7 +797,3 @@ export function drawEnemy(ctx: CanvasRenderingContext2D, look: string, x: number
     ctx.restore();
   }
 }
-
-// ===========================================================================
-// HÉROS (vu de dos)
-// ===========================================================================

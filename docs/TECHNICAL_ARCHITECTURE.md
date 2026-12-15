@@ -31,7 +31,8 @@ src/
                           Upgrade, Progression, Chest, stats
   combat/                 CombatSim (simulation déterministe), DungeonRun (carte d'expédition), content (bestiaire)
   render/                 Renderer (Canvas 2D + boucle), Compositor (WebGL2 : lumières, bloom, ondes, normal maps),
-                          HallScene, ChestRenderer/ChestAnimationController, ArenaRenderer, ActorArt,
+                          HallScene, ChestRenderer/ChestAnimationController, ArenaRenderer, ActorArt (ennemis),
+                          HeroArt (héros articulé), SkeletonArt (squelette anatomique),
                           ParticleSystem, ItemIcons, sprites, shaders, Camera
   modes/                  DungeonMode (machine à états du donjon), dungeonUI, adventurePanels
   ui/                     UI (HUD, navigation, bannières), panels, ItemCard, dom, *.css
@@ -54,8 +55,8 @@ docs/                     mémoire du projet
 | InventorySystem / EquipmentSystem / UpgradeSystem | `game/InventorySystem.ts`, `game/EquipmentSystem.ts`, `game/UpgradeSystem.ts` |
 | ProgressionSystem / SaveSystem | `game/ProgressionSystem.ts`, `game/SaveSystem.ts` |
 | CombatSystem | `combat/CombatSim.ts` |
-| EnemySystem | `combat/content.ts` (définitions) + `render/ActorArt.ts` (apparence) |
-| CharacterSystem | `game/stats.ts` + `render/ActorArt.ts` (héros) |
+| EnemySystem | `combat/content.ts` (définitions) + `render/ActorArt.ts` (apparence ; squelette : `render/SkeletonArt.ts`) |
+| CharacterSystem | `game/stats.ts` + `render/HeroArt.ts` (héros articulé, apparence selon l'équipement) |
 | DungeonSystem | `combat/DungeonRun.ts` + `modes/DungeonMode.ts` |
 | AnimationSystem / VFXSystem | `render/ChestAnimationController.ts`, `render/ParticleSystem.ts`, `render/Compositor.ts` |
 | AudioManager | `audio/AudioManager.ts` |

@@ -1,7 +1,7 @@
 # LOOT RUSH — état du projet
 
 > Mis à jour à chaque fin d'étape. La section **Journal des décisions** fait foi en cas de contradiction.
-> Dernière mise à jour : 15/12/2026 — phase 2, étape 1 (héros) validée ; décision D10 (pas de version mobile).
+> Dernière mise à jour : 15/12/2026 — phase 2, étapes 1 (héros) et 2 (squelette guerrier) validées ; D10 (pas de version mobile).
 
 ## 1. Où en est-on ?
 
@@ -9,7 +9,7 @@
 |---|---|
 | 0. Studio : agents, skills, hooks, contrôle visuel, mémoire | **validé** (rapport §7) |
 | 1. Audit complet + plan | **fait** (ce document, §2 à §4) |
-| 2. Scène de référence parfaite (héros, 2 ennemis, 1er donjon, lumière, UI, animations) | **en cours** — étape 1 (héros) validée, étape 2 (squelette guerrier) suivante |
+| 2. Scène de référence parfaite (héros, 2 ennemis, 1er donjon, lumière, UI, animations) | **en cours** — étapes 1 (héros) et 2 (squelette guerrier) validées, étape 3 (archer squelette) suivante |
 | 3. Polissage dans l'ordre : héros → animations héros → 1er ennemi → ses animations → environnement → lumière → FX de combat → UI → FX de loot → cohérence | à faire |
 | 4. Gameplay (5 zones, ≥ 15 types d'ennemis, équilibrage) | à faire |
 | 5. Multijoueur compétitif (profils, comparateur, duels 1v1, classement, saisons) | à faire |
@@ -34,11 +34,13 @@ Répartition d'effort visée : 35 % art · 25 % animations/VFX · 15 % gameplay/
 
 | # | Défaut | Phase | Source |
 |---|---|---|---|
-| A1 | Squelettes « en bâtons » : pas de crâne détaillé, cage thoracique, vertèbres, bassin, articulations | 2 | captures donjon |
+| A1 | ~~Squelettes « en bâtons » : pas de crâne détaillé, cage thoracique, vertèbres, bassin, articulations~~ **corrigé en P2.2** (`SkeletonArt.ts`) | 2 | captures donjon |
+| A6 | Goule et Noyé réutilisent le squelette guerrier (teinte seule) : griffes, chairs, algues et coquillages à ajouter (cf. A3/G2) ; mort = enfoncement dans le sol, pas d'effondrement des os | 3-4 (mort : étape 6) | `npm run visual:sheet -- --subject skeleton` |
 | A2 | ~~Héros = grande silhouette sombre encapuchonnée, peu lisible ; arme petite~~ **corrigé en P2.1** (`HeroArt.ts`) ; reste A5 | 2-3 | captures donjon |
 | A5 | Héros, finitions : jambes encore tubulaires (mollet, genou peu modelés), mains en boules, casque/capuche sombre peu détaillé à l'échelle du jeu, contre-jour discret | 3 | `artifacts/sheet/hero-v5.png`, revue P2.1 |
 | N1 | Frappe du héros sans anticipation : le combat émet `swing` à l'impact, la pose passe du repos à l'impact en 1 image (la traînée et le retour sont corrects). Il faut un évènement d'armé dans `CombatSim` | 2 (étape 6) | `npm run visual:anim -- --scene combat --fps 30` |
 | U6 | La barre de vie du héros passe sur ses bottes (1280×720 et 1600×900) ; la surbrillance du couloir actif est trop lumineuse | 2 (étape 7) | `dungeon-combat` |
+| U7 | Au-dessus des ennemis, l'étiquette d'attaque (« COUP ») est recouverte par le halo de la lame levée ; la bannière « COMBAT / ÉTAGE » couvre l'ennemi central au début du combat | 2 (étape 7) | `npm run visual:anim -- --scene combat` |
 | A3 | 16 ennemis partagent 5 silhouettes (`skeleton`, `archer`, `brute`, `caster`, `shade`) : l'acte change surtout la teinte | 3-4 | `combat/content.ts` |
 | A4 | Arène : sol et murs génériques ; pas encore de crypte gothique (colonnes, arches, tombeaux) | 3 | captures |
 | U1 | Carte de conseil du tutoriel masque le héros (la placer à droite) | 3 (UI) | captures |
@@ -49,7 +51,7 @@ Répartition d'effort visée : 35 % art · 25 % animations/VFX · 15 % gameplay/
 | G1 | 4 actes aux noms différents des 5 zones demandées | 4 | voir D2 |
 | G2 | 16 types d'ennemis + 4 boss, mais silhouettes insuffisamment distinctes (cf. A3) ; cible ≥ 15 types **visuellement** distincts | 4 | spec |
 | M1 | Restes du mode coopératif : onglet « Co-op » (`ui/UI.ts`), déblocage et exploits (`game/ProgressionSystem.ts`), `ItemSource 'coop'`, `stats.coopRuns`, relève en coopération (`combat/CombatSim.ts`), lien d'invitation `#room=` qui ouvre le panneau coop (`main.ts`), méta-description de `index.html` | 5 | D1 |
-| P1 | Performance sur GPU réel **non mesurée** : la session n'a qu'un GPU logiciel (image complète ~130 ms, référence `npm run perf --label studio`). À mesurer sur la machine du propriétaire avant publication | 6 | `npm run perf` |
+| P1 | Performance sur GPU réel **non mesurée** : la session n'a qu'un GPU logiciel (image complète ~130 ms, référence `npm run perf --label studio`). À mesurer sur la machine du propriétaire avant publication. Coût CPU d'un dessin (GPU logiciel, `visual:sheet`) : héros 2,08 ms (composition en tampons : contour + contre-jour), squelette 0,39 ms — le héros est le premier candidat à optimiser si le GPU réel le demande | 6 | `npm run perf`, `npm run visual:sheet` |
 | T2 | Test unitaire instable : 1 échec isolé (1/58) le 15/12 à 12:57, **non reproduit** en 115 exécutions (15 complètes, 60 `game`+`combat`, 40 `loot`+`rarity`) ; nom perdu (sortie tronquée). Piste : tests sur `newProfile()` dont les objets de départ ont une graine aléatoire (`secureSeed`). Au prochain échec : relever le nom (la porte pré-commit l'affiche), rendre le test déterministe | 2 | vitest |
 | T1 | `npm audit` signale des avis sur des dépendances de dev ; ne pas forcer de mise à jour majeure (à revoir en phase 6) | 6 | audit |
 
@@ -58,7 +60,8 @@ Répartition d'effort visée : 35 % art · 25 % animations/VFX · 15 % gameplay/
 Objectif : **une** scène de combat (Catacombes, 1er étage) au niveau de qualité final, qui servira d'étalon.
 1. ~~Héros : silhouette lisible, matériaux (cuir, métal bronze, tissu), arme à l'échelle, contour de lecture.~~
    **Validé le 15/12/2026** (revue ci-dessous) : `src/render/HeroArt.ts`, planche `npm run visual:sheet`.
-2. Squelette guerrier : anatomie complète (cf. ART_DIRECTION §4), os avec volume et ombrage, patine.
+2. ~~Squelette guerrier : anatomie complète (cf. ART_DIRECTION §4), os avec volume et ombrage, patine.~~
+   **Validé le 15/12/2026** (revue ci-dessous) : `src/render/SkeletonArt.ts`, planche `npm run visual:sheet -- --subject skeleton`.
 3. Second ennemi : archer squelette **ou** nécromancien, silhouette différente du premier.
 4. Décor : crypte gothique — colonnes, arches, tombeaux, dalles usées, brume au sol, torches.
 5. Lumière : torches chaudes + clair de lune froid, ombres de contact, halo des télégraphes.
@@ -85,6 +88,25 @@ contre `studio` : p95 combat 176,5 ms (+5 %), boss 163,0 ms (+1 %), médianes en
 | Règles du projet | 10 | aucun changement de règle ; aucun secret ; aucun asset tiers |
 
 Verdict : **VALIDÉ** pour le périmètre de l'étape 1 (apparence du héros). Reportés : A5 (phase 3), N1 (étape 6), U6 (étape 7).
+
+### Revue P2.2 — squelette guerrier — 15/12/2026 (skill `game-review`)
+
+Preuves : `npm run check` 58/58 ; `npm run test:smoke` 8/8 ; `npm run test:visual` 12/12 à 0 pixel (référence
+`dungeon-combat` régénérée : écarts limités aux deux squelettes, x 372-482 et 580-699) ; planches
+`artifacts/sheet/skel-avant.png` → `skel-v1…v4.png` ; capture `artifacts/captures/p2-squelette/` ; séquence
+`artifacts/anim/skel-combat/` (armé → frappe → retour, images 48-58) ; `npm run perf --label p2-squelette` : p95 combat
+183,9 ms contre 176,5 (+4 %), médiane 126,7 contre 132,9 ms ; coût d'un dessin 0,39 ms.
+
+| Axe | Note | Constats |
+|---|---|---|
+| Lisibilité | 8 | silhouette propre même en aplat (jours de la cage, bassin, os doubles) ; l'armé se lit sur la pose avant le halo ; crâne ≈ 22 px en 1600×900, orbites et yeux lisibles ; étiquette « COUP » sous le halo (U7) |
+| Direction artistique | 8 | ivoire patiné, ombres brun-gris, jambes plus sombres ; fer rouillé, pagne, lame ébréchée ; fissure, dent perdue, côte cassée ; liste d'ART_DIRECTION §4 couverte |
+| Animation (périmètre partiel) | 7 | armé en enroulement (buste, épaule, mâchoire), frappe en diagonale, tics de mort-vivant ; mort encore en enfoncement (A6, étape 6) |
+| Robustesse technique | 9 | tests verts, rendu déterministe, coût dans la tolérance |
+| Cohérence documentaire | 8 | ART_DIRECTION §4, TESTING_GUIDE, TECHNICAL_ARCHITECTURE §3, ce document |
+| Règles du projet | 10 | aucun asset tiers, aucune règle de jeu modifiée |
+
+Verdict : **VALIDÉ** pour le périmètre de l'étape 2. Reportés : A6 (phases 3-4 et étape 6), U7 (étape 7).
 
 ## 4. Matrice des capacités de l'environnement (audit vérifié)
 

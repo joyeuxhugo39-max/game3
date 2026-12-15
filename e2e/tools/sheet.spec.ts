@@ -1,12 +1,18 @@
 /**
  * Outil (pas un test) : planche de personnage — skill `perfect-animation`, agent `art-director`.
- *   npm run visual:sheet -- [--subject hero] [--scale 240] [--name nom]
+ *   npm run visual:sheet -- [--subject hero|skeleton] [--scale 240] [--name nom]
  *
- * Rend le personnage hors combat, en grand, sur fond neutre sombre :
+ * Rend le personnage hors combat, en grand, sur fond neutre sombre.
+ * hero :
  *  - ligne 1 : une même tenue dans toutes les poses (repos, impact, retour de frappe, parade, coup reçu, déplacements) ;
  *  - ligne 2 : 8 tenues différentes au repos (l'équipement doit changer la silhouette) ;
  *  - ligne 3 : les mêmes en aplat noir — test de lecture de silhouette (ART_DIRECTION §4).
+ * skeleton :
+ *  - ligne 1 : le squelette de la crypte dans toutes les poses (repos, armé, frappe, coup reçu, étourdi) ;
+ *  - ligne 2 : ses variantes (goule, noyé) à côté des autres ennemis courants (distinction des silhouettes) ;
+ *  - ligne 3 : les mêmes en aplat noir.
  * Sortie : artifacts/sheet/<nom>.png. Module chargé directement depuis le serveur Vite (dev).
+ * Mesure aussi le coût CPU de dessin d'un personnage à l'échelle du jeu (300 dessins, médiane par lot de 30).
  */
 import { test } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -14,17 +20,20 @@ import { join } from 'node:path';
 import { bootGame } from '../harness';
 
 const subject = process.env.LR_SUBJECT ?? 'hero';
-const scale = Number(process.env.LR_SCALE ?? 240);
+const scale = Number(process.env.LR_SCALE ?? (subject === 'skeleton' ? 200 : 240));
 const name = process.env.LR_NAME || subject;
 
 test.setTimeout(180_000);
 
 test(`planche ${subject}`, async ({ page }) => {
-  await bootGame(page, {});
+  // temps réel : la mesure de coût a besoin d'une horloge qui avance (les poses ont leur propre t)
+  await bootGame(page, { realTime: true });
   const dataUrl = await page.evaluate(
-    async ({ scale }) => {
+    async ({ scale, subject }) => {
       const url = '/src/render/HeroArt.ts';
       const mod = (await import(/* @vite-ignore */ url)) as typeof import('../../src/render/HeroArt');
+      const actorUrl = '/src/render/ActorArt.ts';
+      const actors = (await import(/* @vite-ignore */ actorUrl)) as typeof import('../../src/render/ActorArt');
       const R = { c: 0, u: 1, r: 2, e: 3, l: 4, m: 5 } as const;
       type L = Record<string, [string, number] | null>;
       const it = (spec: [string, number] | null) => (spec ? { baseId: spec[0], rarity: spec[1] } : null);
@@ -51,8 +60,28 @@ test(`planche ${subject}`, async ({ page }) => {
         ['pas ←', { lean: -1 }],
         ['pas →', { lean: 1 }],
       ];
+      // coût CPU d'un dessin à l'échelle du jeu (~200 px de haut), médiane de 10 lots de 30
+      const bench = (draw: (ctx: CanvasRenderingContext2D, i: number) => void) => {
+        const bc = document.createElement('canvas');
+        bc.width = 400;
+        bc.height = 400;
+        const bx = bc.getContext('2d')!;
+        for (let i = 0; i < 30; i++) draw(bx, i);
+        const lots: number[] = [];
+        for (let k = 0; k < 10; k++) {
+          const t0 = performance.now();
+          for (let i = 0; i < 30; i++) {
+            bx.clearRect(0, 0, 400, 400);
+            draw(bx, k * 30 + i);
+          }
+          bx.getImageData(0, 0, 1, 1); // force l'exécution des commandes
+          lots.push((performance.now() - t0) / 30);
+        }
+        lots.sort((a, b) => a - b);
+        return lots[5];
+      };
       const cw = Math.round(scale * 0.95);
-      const ch = Math.round(scale * 1.35);
+      const ch = Math.round(scale * (subject === 'skeleton' ? 1.75 : 1.35));
       const cols = 8;
       const head = 34;
       const W = cw * cols;
@@ -98,18 +127,49 @@ test(`planche ${subject}`, async ({ page }) => {
       g.fillStyle = '#f6dc98';
       g.font = '700 18px Cinzel, serif';
       g.textAlign = 'left';
+      if (subject === 'skeleton') {
+        g.fillText('Squelette — poses (crypte), variantes et autres ennemis, test de silhouette', 12, 24);
+        const ep = { t: 0.35, windup: 0, attack: 0, hurt: 0, stun: false, dead: 0, spawn: 1, channel: false, accent: '#7fd3ff', tint: '#d8d0bc', phase: 0 };
+        const sposes: [string, Partial<typeof ep>][] = [
+          ['repos', {}],
+          ['repos +0,8 s', { t: 1.15 }],
+          // l'arène passe windup = progression² du télégraphe
+          ['armé 50 %', { windup: 0.25 }],
+          ['armé 100 %', { windup: 1 }],
+          ['frappe', { attack: 1 }],
+          ['retour', { attack: 0.45 }],
+          ['coup reçu', { hurt: 0.9 }],
+          ['étourdi', { stun: true, t: 0.6 }],
+        ];
+        const others: [string, string, Partial<typeof ep>][] = [
+          ['squelette', 'skeleton', {}],
+          ['goule', 'skeleton', { tint: '#6b6a55', accent: '#c9ff6a' }],
+          ['noyé', 'skeleton', { tint: '#55707a', accent: '#4fd2ff' }],
+          ['archer', 'archer', { tint: '#cfc6b0' }],
+          ['brute', 'brute', { tint: '#bfb39a', accent: '#ffb347' }],
+          ['nécromancien', 'caster', { tint: '#2a2433', accent: '#9d7bff' }],
+          ['rejeton', 'shade', { tint: '#1a1020', accent: '#ff2d55' }],
+          ['gardien (×0,5)', 'warden', { tint: '#cfc6b0' }],
+        ];
+        const sz = (look: string) => (look === 'warden' ? 1.05 : look === 'brute' ? 1.35 * 0.8 : 1);
+        sposes.forEach(([label, over], i) => cell(i, 0, label, (ctx, x, y) => actors.drawEnemy(ctx, 'skeleton', x, y, scale, 1, { ...ep, ...over })));
+        others.forEach(([label, look, over], i) => cell(i, 1, label, (ctx, x, y) => actors.drawEnemy(ctx, look, x, y, scale, sz(look), { ...ep, ...over })));
+        others.forEach(([label, look, over], i) => cell(i, 2, label, (ctx, x, y) => actors.drawEnemy(ctx, look, x, y, scale, sz(look), { ...ep, ...over }), true));
+        return { img: c.toDataURL('image/png'), bench: bench((ctx, i) => actors.drawEnemy(ctx, 'skeleton', 200, 330, 190, 1, { ...ep, t: i * 0.016, windup: (i % 60) / 60 })) };
+      }
       g.fillText('Héros — poses (tenue « écailles »), tenues au repos, test de silhouette', 12, 24);
       const ref = loadouts[1];
       poses.forEach(([label, over], i) => cell(i, 0, label, (ctx, x, y) => mod.drawHero(ctx, x, y, scale, { ...base, ...over, ranged: ref[2] }, gearOf(ref[1]), '#d6a44c')));
       loadouts.forEach(([label, l, ranged], i) => cell(i, 1, label, (ctx, x, y) => mod.drawHero(ctx, x, y, scale, { ...base, ranged }, gearOf(l), '#d6a44c')));
       loadouts.forEach(([label, l, ranged], i) => cell(i, 2, label, (ctx, x, y) => mod.drawHero(ctx, x, y, scale, { ...base, ranged }, gearOf(l), '#d6a44c'), true));
-      return c.toDataURL('image/png');
+      return { img: c.toDataURL('image/png'), bench: bench((ctx, i) => mod.drawHero(ctx, 200, 330, 150, { ...base, t: i * 0.016, swing: i % 40 < 8 ? 1 - (i % 40) / 8 : 0 }, gearOf(ref[1]), '#d6a44c')) };
     },
-    { scale },
+    { scale, subject },
   );
   const out = join('artifacts', 'sheet');
   mkdirSync(out, { recursive: true });
   const file = join(out, `${name}.png`);
-  writeFileSync(file, Buffer.from(dataUrl.split(',')[1], 'base64'));
+  writeFileSync(file, Buffer.from(dataUrl.img.split(',')[1], 'base64'));
   console.log(`→ ${file}`);
+  console.log(`coût CPU d'un dessin de ${subject} à l'échelle du jeu : ${dataUrl.bench.toFixed(3)} ms (médiane de 10 lots de 30)`);
 });
