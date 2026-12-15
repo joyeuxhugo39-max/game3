@@ -5,6 +5,7 @@
 import { hexToRgb, RGB } from '../core/math';
 import type { ArenaRenderer } from './ArenaRenderer';
 import type { ChestAnimationController } from './ChestAnimationController';
+import { CRYPT_TORCH, CryptDecor } from './CryptDecor';
 import type { Light } from './Compositor';
 import { PKind, PLayer } from './ParticleSystem';
 import type { Renderer } from './Renderer';
@@ -19,18 +20,32 @@ export class HallScene {
   /** Mode arène : la salle sert de champ de bataille (pas d'estrade ni de coffre). */
   arena: ArenaRenderer | null = null;
   private arenaDark = 0;
+  /** Décor de l'arène (Catacombes : crypte gothique) ; null = salle nue. */
+  private decor: CryptDecor | null = null;
 
   constructor(
     private readonly r: Renderer,
     readonly chest: ChestAnimationController,
   ) {}
 
+  /** Torche murale : sur les pilastres de la crypte dans l'arène décorée, sinon celles de la salle des coffres. */
+  private torchPos(side: number): { x: number; y: number; s: number } {
+    if (this.arena && this.decor) return this.r.project(side * CRYPT_TORCH.X, CRYPT_TORCH.Y, CRYPT_TORCH.Z);
+    return this.chest.torchPos(side);
+  }
+
   setAmbient(hex: string): void {
     this.envTint = hexToRgb(hex);
   }
 
+  /** Décor architectural de l'arène, selon la zone (seules les Catacombes en ont un pour l'instant). */
+  setDecor(theme: 'crypt' | null): void {
+    this.decor = theme === 'crypt' ? (this.decor ?? new CryptDecor(this.r)) : null;
+  }
+
   setArena(a: ArenaRenderer | null): void {
     this.arena = a;
+    if (!a) this.decor = null;
     this.arenaDark = 0;
     this.r.room.darkness = 0;
     this.r.room.voidAmount = 0;
@@ -58,7 +73,7 @@ export class HallScene {
       this.flameT = 0.03;
       const tc = ch.torchColor;
       for (const side of [-1, 1]) {
-        const tp = ch.torchPos(side);
+        const tp = this.torchPos(side);
         const fy = tp.y - 16;
         r.particles.spawn({ x: tp.x + (Math.random() - 0.5) * 8, y: fy, vx: (Math.random() - 0.5) * 12, vy: -55 - Math.random() * 40, kind: PKind.Glow, color: tc, size: 22, sizeEnd: 3, life: 0.45 + Math.random() * 0.2, layer: PLayer.Back });
         if (Math.random() < 0.3) r.particles.spawn({ x: tp.x, y: fy - 8, vx: (Math.random() - 0.5) * 30, vy: -60 - Math.random() * 50, kind: PKind.Ember, color: '#ffb060', size: 4, sizeEnd: 1, life: 1 + Math.random(), layer: PLayer.Back });
@@ -83,7 +98,10 @@ export class HallScene {
     const lit = ch.torchesLit;
     for (let i = 0; i < 2; i++) {
       const side = i === 0 ? -1 : 1;
-      lights.push({ x: side * 4.2, y: 0.3, z: 7.1, radius: 0.7, r: tc.r / 255, g: tc.g / 255, b: tc.b / 255, intensity: 8 * this.flicker[i] * lit });
+      const crypt = !!(this.arena && this.decor);
+      const lx = crypt ? side * CRYPT_TORCH.X : side * 4.2;
+      const ly = crypt ? CRYPT_TORCH.Y + 0.25 : 0.3;
+      lights.push({ x: lx, y: ly, z: 7.1, radius: 0.7, r: tc.r / 255, g: tc.g / 255, b: tc.b / 255, intensity: 8 * this.flicker[i] * lit });
     }
     if (this.arena) {
       const key = 1 - r.room.darkness;
@@ -295,7 +313,7 @@ export class HallScene {
 
   private drawTorch(ctx: CanvasRenderingContext2D, side: number, time: number): void {
     const ch = this.chest;
-    const tp = ch.torchPos(side);
+    const tp = this.torchPos(side);
     const s = tp.s / 133;
     ctx.save();
     ctx.translate(tp.x, tp.y);
@@ -352,7 +370,11 @@ export class HallScene {
     const r = this.r;
     const ctx = r.beginScene();
     const m = ctx.getTransform();
-    // arrière-plan
+    // arrière-plan : architecture de l'arène, puis torches
+    if (this.arena && this.decor) {
+      this.decor.drawBack(ctx, time, this.flicker, this.chest.torchesLit);
+      ctx.setTransform(m);
+    }
     for (const side of [-1, 1]) this.drawTorch(ctx, side, time);
     r.particles.render(ctx, m, PLayer.Back, time);
     ctx.setTransform(m);

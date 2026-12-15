@@ -90,6 +90,7 @@ export class DungeonMode {
     this.run = newRun(secureSeed(), act, potions);
     this.scene.setAmbient(ACTS[act - 1].ambient);
     this.scene.setArena(this.arena);
+    this.scene.setDecor(act === 1 ? 'crypt' : null);
     this.arena.reset();
     this.arena.setLook(this.localId, heroLook(g));
     // vue d'attente : le héros seul dans la salle

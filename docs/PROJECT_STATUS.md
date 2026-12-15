@@ -1,7 +1,7 @@
 # LOOT RUSH — état du projet
 
 > Mis à jour à chaque fin d'étape. La section **Journal des décisions** fait foi en cas de contradiction.
-> Dernière mise à jour : 15/12/2026 — phase 2, étapes 1 (héros) et 2 (squelette guerrier) validées ; D10 (pas de version mobile).
+> Dernière mise à jour : 15/12/2026 — phase 2, étapes 1 à 4 validées (héros, squelette guerrier, archer, décor de crypte) ; D10 (pas de version mobile).
 
 ## 1. Où en est-on ?
 
@@ -9,7 +9,7 @@
 |---|---|
 | 0. Studio : agents, skills, hooks, contrôle visuel, mémoire | **validé** (rapport §7) |
 | 1. Audit complet + plan | **fait** (ce document, §2 à §4) |
-| 2. Scène de référence parfaite (héros, 2 ennemis, 1er donjon, lumière, UI, animations) | **en cours** — étapes 1 (héros), 2 (squelette guerrier) et 3 (archer squelette) validées, étape 4 (décor de crypte) suivante |
+| 2. Scène de référence parfaite (héros, 2 ennemis, 1er donjon, lumière, UI, animations) | **en cours** — étapes 1 (héros), 2 (squelette guerrier), 3 (archer squelette) et 4 (décor de crypte) validées, étape 5 (lumière) suivante |
 | 3. Polissage dans l'ordre : héros → animations héros → 1er ennemi → ses animations → environnement → lumière → FX de combat → UI → FX de loot → cohérence | à faire |
 | 4. Gameplay (5 zones, ≥ 15 types d'ennemis, équilibrage) | à faire |
 | 5. Multijoueur compétitif (profils, comparateur, duels 1v1, classement, saisons) | à faire |
@@ -43,7 +43,8 @@ Répartition d'effort visée : 35 % art · 25 % animations/VFX · 15 % gameplay/
 | U7 | Au-dessus des ennemis, l'étiquette d'attaque (« COUP ») est recouverte par le halo de la lame levée ; la bannière « COMBAT / ÉTAGE » couvre l'ennemi central au début du combat | 2 (étape 7) | `npm run visual:anim -- --scene combat` |
 | A3 | 16 ennemis partagent 5 silhouettes (`skeleton`, `archer`, `brute`, `caster`, `shade`) : l'acte change surtout la teinte. L'archer squelette a sa silhouette propre depuis P2.3, mais Épineux, Arbalétrier noyé et Œil errant réutilisent encore le look `archer` (teinte seule) | 3-4 | `combat/content.ts` |
 | A7 | Capuche de l'archer anthracite sur mur sombre : contour lu surtout grâce au liseré ; à reprendre avec le contre-jour froid (étape 5). Boucle de la sangle du carquois : petit carré brun sur le sternum | 2 (étape 5) | `artifacts/captures/revue-archer/` |
-| A4 | Arène : sol et murs génériques ; pas encore de crypte gothique (colonnes, arches, tombeaux) | 3 | captures |
+| A4 | ~~Arène : sol et murs génériques ; pas encore de crypte gothique (colonnes, arches, tombeaux)~~ **corrigé en P2.4** pour l'acte 1 (`CryptDecor.ts`) ; les actes 2 à 4 gardent le mur générique (G1, phase 4) | 2 | captures |
+| A8 | Sol de l'arène : pavés moussus génériques (texture ambientCG), pas les « dalles usées » d'ART_DIRECTION §5 ; la mousse verte sort de la palette. Aucune dalle CC0 convenable trouvée (PavingStones131 : même pavé moussu) — dalles à peindre ou texture à retoucher | 3 | `artifacts/captures/p2-crypte-e/` |
 | U1 | Carte de conseil du tutoriel masque le héros (la placer à droite) | 3 (UI) | captures |
 | U2 | Pastille « PAREZ » au milieu du couloir central | 3 (UI) | captures |
 | U3 | Contraste insuffisant : `.xp-txt` et `.faint` 3,48:1, `.cur-float` 2,63:1 (min 4,5:1) | 3 (UI) | `npm run ui:audit` |
@@ -65,7 +66,8 @@ Objectif : **une** scène de combat (Catacombes, 1er étage) au niveau de qualit
    **Validé le 15/12/2026** (revue ci-dessous) : `src/render/SkeletonArt.ts`, planche `npm run visual:sheet -- --subject skeleton`.
 3. ~~Second ennemi : archer squelette **ou** nécromancien, silhouette différente du premier.~~
    **Validé le 15/12/2026** (revue ci-dessous) : `src/render/SkeletonArcher.ts`, planche `npm run visual:sheet -- --subject archer`.
-4. Décor : crypte gothique — colonnes, arches, tombeaux, dalles usées, brume au sol, torches.
+4. ~~Décor : crypte gothique — colonnes, arches, tombeaux, dalles usées, brume au sol, torches.~~
+   **Validé le 15/12/2026** (revue ci-dessous) : `src/render/CryptDecor.ts` ; dalles reportées (A8).
 5. Lumière : torches chaudes + clair de lune froid, ombres de contact, halo des télégraphes.
 6. Animations principales : attente, marche latérale, attaque, parade, esquive, touché, mort (héros + 2 ennemis).
 7. UI de combat retouchée (U1, U2).
@@ -129,6 +131,28 @@ complet images 33-49 ; descente de l'arc en 3 images après l'impact) ; `npm run
 | Règles du projet | 10 | aucun asset tiers, aucune règle de jeu modifiée (timing des projectiles inchangé : 0,28 s) |
 
 Verdict : **VALIDÉ** pour le périmètre de l'étape 3. Reportés : A7 (étape 5), A3 (phases 3-4), U7 (étape 7).
+
+### Revue P2.4 — décor de crypte — 15/12/2026 (skill `game-review`)
+
+Preuves : `npm run check` 58/58 ; `npm run test:smoke` 8/8 ; `npm run test:visual` 9/12 (seules `dungeon-map`,
+`dungeon-combat`, `dungeon-boss` changent, scènes du hall identiques au pixel) puis références régénérées et
+revérifiées 3/3 (rendu déterministe : brume et lune suivent l'horloge figée) ; captures `artifacts/captures/p2-crypte-a/`
+(v1, rejetée), `p2-crypte-b/`, `p2-crypte-c/` à `p2-crypte-e/` (1600×900, suie), `p2-crypte-1280/` ;
+`npm run perf --label p2-crypte` : combat médiane 133,0 ms (p95 181,8) contre 133,7 (166,9), boss 121,8 contre
+126,1 — dans le bruit du GPU logiciel (P1) : l'architecture est pré-rendue une fois par taille d'écran.
+
+| Axe | Note | Constats |
+|---|---|---|
+| Lisibilité | 8 | chaque ennemi se détache sur une baie noire ; couloir central dégagé (escalier dans l'ombre) ; torches visibles en 1280×720 ; capuche de l'archer encore sombre sur sombre (A7, étape 5) |
+| Direction artistique | 8 | arcade ogivale (claveaux, clé, intrados), piliers fasciculés, pilastres à suie, enfeus à sarcophage et gisant, ossuaires atténués, toiles ; brume et rai de lune froid contre torches chaudes ; sol encore générique (A8) |
+| Robustesse technique | 9 | tests verts, rendu déterministe, coût stable ; cache invalidé au redimensionnement |
+| Cohérence documentaire | 8 | ART_DIRECTION §5, TECHNICAL_ARCHITECTURE §2-3, ce document |
+| Règles du projet | 10 | aucun asset ajouté (une texture CC0 évaluée puis écartée), aucune règle de jeu modifiée |
+
+Version 1 rejetée sur capture (`p2-crypte-a`) : pilier derrière le squelette de gauche, colonnes de premier plan en
+dalles noires, « tête de mort et os croisés », ossuaires trop clairs, brume invisible, torche gauche sous la carte du HUD.
+
+Verdict : **VALIDÉ** pour le périmètre de l'étape 4. Reportés : A8 (phase 3), A7 (étape 5).
 
 ## 4. Matrice des capacités de l'environnement (audit vérifié)
 

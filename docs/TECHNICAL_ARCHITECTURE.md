@@ -34,6 +34,7 @@ src/
                           HallScene, ChestRenderer/ChestAnimationController, ArenaRenderer, ActorArt (ennemis),
                           HeroArt (héros articulé), SkeletonArt (squelette anatomique + primitives d'os),
                           SkeletonArcher (archer squelette : arc, capuche, carquois, cycle de tir),
+                          CryptDecor (décor de crypte de l'arène : architecture pré-rendue, brume, lune, suie),
                           ParticleSystem, ItemIcons, sprites, shaders, Camera
   modes/                  DungeonMode (machine à états du donjon), dungeonUI, adventurePanels
   ui/                     UI (HUD, navigation, bannières), panels, ItemCard, dom, *.css
@@ -58,7 +59,7 @@ docs/                     mémoire du projet
 | CombatSystem | `combat/CombatSim.ts` |
 | EnemySystem | `combat/content.ts` (définitions) + `render/ActorArt.ts` (apparence ; squelette : `render/SkeletonArt.ts` ; archer : `render/SkeletonArcher.ts`). Pose d'un tir (`ActorPose`) : `draw` (traction jusqu'au lâcher), `loose` (vol du projectile, qui part `ENEMY_FLIGHT` = 0,28 s avant l'impact), `shots` (flèches de la salve), `face` (orientation vers la cible, lissée dans `ArenaRenderer`) ; les flèches partent de la pointe (`archerMuzzle`) |
 | CharacterSystem | `game/stats.ts` + `render/HeroArt.ts` (héros articulé, apparence selon l'équipement) |
-| DungeonSystem | `combat/DungeonRun.ts` + `modes/DungeonMode.ts` |
+| DungeonSystem | `combat/DungeonRun.ts` + `modes/DungeonMode.ts` ; décor par zone : `HallScene.setDecor('crypt')` à l'acte 1 → `render/CryptDecor.ts`. Architecture en espace mur (Z = D) pré-rendue dans un canevas mis en cache (clé : taille, échelle, dpr ; densité ≤ 2), puis à chaque image : lueur des torches (additive), suie, rai de lune, brume en 3 couches (dérive déterministe), assombrissement de la salle. Les torches de l'arène suivent `CRYPT_TORCH` (pilastres X ± 2,82) |
 | AnimationSystem / VFXSystem | `render/ChestAnimationController.ts`, `render/ParticleSystem.ts`, `render/Compositor.ts` |
 | AudioManager | `audio/AudioManager.ts` |
 | UIManager | `ui/UI.ts`, `ui/panels.ts` |

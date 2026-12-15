@@ -73,6 +73,15 @@ Exigence : un personnage se reconnaît **à sa silhouette seule** (test : rempli
 - Catacombes : colonnes, arches gothiques, niches à ossements, tombeaux, dalles usées, toiles, torches murales.
 - Matériaux : pierre (anthracite, joints sombres, usure sur les arêtes), bronze terni, bois noirci, tissus déchirés.
 - Composition : le couloir de combat reste dégagé et contrasté ; le décor encadre, ne concurrence pas.
+- Crypte de l'arène (P2.4, `render/CryptDecor.ts`) — règles établies sur captures :
+  - une **baie ogivale sombre derrière chaque couloir d'ennemis** : l'os ivoire se détache sur le noir ; jamais un
+    pilier ou une colonne pleine derrière un ennemi ;
+  - aucun élément de premier plan entre la caméra et les combattants (les colonnes de premier plan lisaient comme des
+    dalles noires) ; le cadre vient des côtés (enfeus à sarcophage, ossuaires) ;
+  - torches sur les pilastres de l'arcade, hors des cartes du HUD en 1280×720 ; suie au-dessus de la flamme ;
+  - ossuaires des bords atténués (× 0,6) : décor de fond, pas de seconde lecture de crânes à côté des squelettes ;
+  - ossements épars **asymétriques** (crâne penché, fémur, côtes) — jamais de « tête de mort et os croisés » ;
+  - brume basse en 3 couches au pied du mur, rai de lune froid sur le couloir central (respiration lente).
 
 ## 6. Interface
 
