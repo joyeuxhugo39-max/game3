@@ -498,7 +498,34 @@ export class UI {
     }, kind === 'bad' ? 2600 : 3800);
   }
 
+  private bannerQueue: [string, string, string][] = [];
+  private bannerBusy = false;
+
+  /** Les bannières sont jouées l'une après l'autre (plusieurs déblocages simultanés). */
   private banner(title: string, sub: string, cls: string): void {
+    // Plusieurs niveaux gagnés d'un coup : une seule bannière, celle du dernier niveau.
+    const same = cls === 'lvl' ? this.bannerQueue.find((b) => b[2] === 'lvl') : undefined;
+    if (same) {
+      same[0] = title;
+      return;
+    }
+    this.bannerQueue.push([title, sub, cls]);
+    if (!this.bannerBusy) this.nextBanner();
+  }
+
+  private nextBanner(): void {
+    const b = this.bannerQueue.shift();
+    if (!b) {
+      this.bannerBusy = false;
+      return;
+    }
+    this.bannerBusy = true;
+    const busy = this.bannerQueue.length > 0;
+    this.showBanner(b[0], b[1], b[2], busy ? 1700 : 2600);
+    setTimeout(() => this.nextBanner(), busy ? 1500 : 1900);
+  }
+
+  private showBanner(title: string, sub: string, cls: string, duration: number): void {
     const el = h('div', { class: `banner ${cls} passthrough` }, h('div', { class: 'b-title' }, title), h('div', { class: 'b-sub' }, sub));
     this.root.append(el);
     animate(
@@ -509,7 +536,7 @@ export class UI {
         { opacity: 1, transform: 'translate(-50%, -50%) scale(1)', filter: 'brightness(1)', offset: 0.8 },
         { opacity: 0, transform: 'translate(-50%, -60%) scale(0.98)' },
       ],
-      { duration: 2600, easing: 'ease-out' },
+      { duration, easing: 'ease-out' },
     ).then(() => el.remove());
   }
 

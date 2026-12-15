@@ -14,7 +14,7 @@ import { BASES_BY_ID, CATEGORIES, CATEGORY_ORDER, ITEM_BASES, Slot, SLOT_NAMES }
 import { UNIQUES } from '../loot/uniques';
 import { iconDataUrl, specForItem } from '../render/ItemIcons';
 import { animate, costRow, EASE, glyph, h } from './dom';
-import { baseStatLine, CardAction, itemCard } from './ItemCard';
+import { baseStatValue, CardAction, itemCard } from './ItemCard';
 import type { UI } from './UI';
 
 // ---------------------------------------------------------------------------
@@ -223,7 +223,7 @@ export function renderCharacter(body: HTMLElement, ui: UI): void {
     ]),
     group('Défense', [
       ['Points de vie', formatNumber(s.hpMax)],
-      ['Défense', `${formatNumber(s.defense)} (−${dr.toFixed(0)} % dégâts, niv. ${act.enemyLevel})`, 'Réduction contre les ennemis de l’acte courant'],
+      ['Défense', `${formatNumber(s.defense)} · −${dr.toFixed(0)} % (ennemis niv. ${act.enemyLevel})`, 'Réduction contre les ennemis de l’acte courant'],
       ['Blocage', pct(s.block), 'Un coup bloqué inflige 60 % de dégâts en moins. Plafond : 60 %'],
       ['Résistance au feu', pct(s.fireRes), 'Plafond : 75 %'],
       ['Résistance au poison', pct(s.poisonRes), 'Plafond : 75 %'],
@@ -294,7 +294,7 @@ export function renderForge(body: HTMLElement, ui: UI): void {
   const g = ui.game;
   const p = g.profile;
   const equipped = (Object.entries(p.equipped) as [Slot, Item][]).filter(([, i]) => i);
-  const all: { item: Item; eq: boolean }[] = [...equipped.map(([, i]) => ({ item: i, eq: true })), ...sortItems(p.inventory, 'rarity').map((i) => ({ item: i, eq: false }))];
+  const all: { item: Item; eq: boolean }[] = [...sortItems(equipped.map(([, i]) => i), 'rarity').map((i) => ({ item: i, eq: true })), ...sortItems(p.inventory, 'rarity').map((i) => ({ item: i, eq: false }))];
   if (!forgeState.sel || !all.some((x) => x.item.id === forgeState.sel)) forgeState.sel = all[0]?.item.id ?? null;
   const layout = h('div', { class: 'forge-layout' });
   const list = h('div', { class: 'forge-list panel-scroll' });
@@ -322,10 +322,13 @@ export function renderForge(body: HTMLElement, ui: UI): void {
     if (max) info.append(h('div', { class: 'muted' }, 'Amélioration maximale atteinte.'));
     else {
       const next: Item = { ...item, upgrade: item.upgrade + 1 };
-      const b0 = baseStatLine(item);
-      const b1 = baseStatLine(next);
+      const b0 = baseStatValue(item);
+      const b1 = baseStatValue(next);
       const prev = h('div', { class: 'forge-preview' }, h('div', { class: 'fp-title' }, `Gains au niveau +${next.upgrade}`));
-      if (b0 && b1) prev.append(h('div', { class: 'fp-row' }, h('span', null, b0.textContent?.replace(/\s+/g, ' ') ?? ''), h('span', { class: 'cmp up' }, '→ ' + (b1.firstChild?.textContent ?? ''))));
+      if (b0 && b1)
+        prev.append(
+          h('div', { class: 'fp-row' }, h('span', { class: 'fp-lbl' }, b0.label), h('span', { class: 'fp-val' }, b0.value, b1.value !== b0.value ? h('span', { class: 'cmp up' }, ` → ${b1.value}`) : null)),
+        );
       prev.append(itemCard(item, { preview: next }).querySelector('.lines')!);
       info.append(prev);
       const chance = upgradeChance(item);

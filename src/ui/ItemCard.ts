@@ -30,6 +30,14 @@ export interface CardOptions {
 
 const fmt = (v: number, d = 0) => (d > 0 ? v.toFixed(d).replace('.', ',') : formatNumber(Math.round(v)));
 
+/** Statistique de base sous forme courte (pour les aperçus « avant → après »). */
+export function baseStatValue(item: Item): { label: string; value: string } | null {
+  const b = effectiveBase(item);
+  if (b.dmgMin !== undefined && b.dmgMax !== undefined) return { label: 'Dégâts', value: `${b.dmgMin}–${b.dmgMax}` };
+  if (b.defense !== undefined) return { label: 'Défense', value: `${b.defense}` };
+  return null;
+}
+
 export function baseStatLine(item: Item): HTMLElement | null {
   const b = effectiveBase(item);
   if (b.dmgMin !== undefined && b.dmgMax !== undefined) {

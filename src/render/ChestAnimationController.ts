@@ -445,9 +445,10 @@ export class ChestAnimationController {
 
     audio.burst(R);
     audio.reveal(R);
-    this.pose.flash = 1;
-    this.beam = 1.4 + R * 0.4;
-    this.pose.glow = 1.4 + R * 0.2;
+    // Les raretés basses restent sobres : pas de silhouette blanchie.
+    this.pose.flash = [0.4, 0.55, 0.9, 1, 1, 1][R];
+    this.beam = [0.8, 1.2, 2.2, 2.6, 3, 3.4][R];
+    this.pose.glow = [0.85, 1.15, 1.8, 2, 2.2, 2.4][R];
     this.lift = 0;
     cam.punch(punch);
     cam.addTrauma(trauma);
@@ -768,9 +769,9 @@ export class ChestAnimationController {
         const after = t - (T.lidStart + T.lidDur);
         this.pose.lidJitter = -0.1 * dampedWave(2.2, 5)(Math.min(1, after / 1.2)) * (1 - Math.min(1, after / 1.2));
       }
-      const glowTarget = this.phase === 'revealed' ? 0.75 + R * 0.12 : 1.2 + R * 0.25;
+      const glowTarget = this.phase === 'revealed' ? 0.75 + R * 0.12 : [0.8, 1.05, 1.7, 1.95, 2.2, 2.45][R];
       this.pose.glow += (glowTarget - this.pose.glow) * Math.min(1, dt * 3);
-      if (t < T.lidStart + 0.2) this.pose.glow = Math.max(this.pose.glow, seg(t, T.lidStart, T.lidStart + 0.2) * 1.5);
+      if (t < T.lidStart + 0.2) this.pose.glow = Math.max(this.pose.glow, seg(t, T.lidStart, T.lidStart + 0.2) * (R <= Rarity.Uncommon ? 1 : 1.5));
     } else {
       this.pose.lidJitter *= Math.exp(-dt * 10);
       this.pose.lid = 0;
