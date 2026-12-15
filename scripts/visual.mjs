@@ -8,7 +8,7 @@
  *   node scripts/visual.mjs perf [--scenes hall,chest,combat,boss] [--frames 240] [--label nom] [--size 1280x720]
  *   node scripts/visual.mjs ui-audit [--only hall,panel-forge] [--mobile] [--label nom] [--strict]
  *   node scripts/visual.mjs stability [--only hall,reveal-mythic] [--shots 10] [--args "--flag-chromium"]
- *   node scripts/visual.mjs sheet [--subject hero] [--scale 240] [--name nom]
+ *   node scripts/visual.mjs sheet [--subject hero|skeleton|archer] [--scale 240] [--name nom]
  *   node scripts/visual.mjs list      (scènes disponibles)
  *
  * Les fichiers sont écrits dans artifacts/ (ignoré par git).

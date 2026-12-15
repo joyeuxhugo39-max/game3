@@ -13,6 +13,7 @@ import { clamp01, outBack, outCubic } from '../core/easing';
 import { hexToRgb, RGB } from '../core/math';
 import { ActorPose, drawEnemy } from './ActorArt';
 import { drawHero, HeroGear } from './HeroArt';
+import { archerMuzzle } from './SkeletonArcher';
 import type { Light } from './Compositor';
 import { PKind, PLayer } from './ParticleSystem';
 import type { Renderer } from './Renderer';
@@ -53,7 +54,13 @@ interface EnemyFx {
   attack: number;
   shake: number;
   seen: number;
+  /** Orientation vers la cible (−1 gauche, +1 droite), lissée ; `faceTo` : orientation visée. */
+  face: number;
+  faceTo: number;
 }
+
+/** Durée de vol d'un projectile ennemi : il part `ENEMY_FLIGHT` s avant l'impact. */
+const ENEMY_FLIGHT = 0.28;
 
 interface FloatText {
   x: number;
@@ -161,6 +168,15 @@ export class ArenaRenderer {
     const p = this.floor(fx?.x ?? pos.X, fx?.z ?? pos.Z);
     const def = ENEMIES[e.id];
     return { x: p.x, y: p.y - p.s * 0.62 * (def?.size ?? 1) };
+  }
+
+  /** Pointe de la flèche à pleine traction (archers) : départ des projectiles. */
+  private enemyMuzzle(e: EnemyView): { x: number; y: number } {
+    const fx = this.efx(e);
+    const p = this.floor(fx.x, fx.z);
+    const k = (p.s / 100) * (ENEMIES[e.id]?.size ?? 1);
+    const m = archerMuzzle(fx.face);
+    return { x: p.x + m.x * k, y: p.y + m.y * k };
   }
 
   private heroChest(h: HeroView): { x: number; y: number; s: number } {
@@ -521,7 +537,8 @@ export class ArenaRenderer {
     let fx = this.enemyFx.get(e.uid);
     if (!fx) {
       const pos = this.enemyPos(e);
-      fx = { x: pos.X, z: pos.Z, hurt: 0, attack: 0, shake: 0, seen: this.time };
+      const face = pos.X < -0.2 ? 1 : -1;
+      fx = { x: pos.X, z: pos.Z, hurt: 0, attack: 0, shake: 0, seen: this.time, face, faceTo: face };
       this.enemyFx.set(e.uid, fx);
     }
     return fx;
@@ -571,6 +588,16 @@ export class ArenaRenderer {
       fx.hurt = Math.max(0, fx.hurt - dt * 6);
       fx.attack = Math.max(0, fx.attack - dt * 3.5);
       fx.shake = Math.max(0, fx.shake - dt * 6);
+      // orientation : vers le(s) couloir(s) visé(s), sinon vers le héros local
+      let tx: number | null = null;
+      const c = e.cast;
+      if (c && c.lanes.length) tx = c.lanes.reduce((sum, l) => sum + HERO_X[l], 0) / c.lanes.length;
+      else {
+        const h = v.heroes.find((o) => o.id === this.localId) ?? v.heroes[0];
+        if (h) tx = HERO_X[h.lane];
+      }
+      if (tx !== null && Math.abs(tx - fx.x) > 0.2) fx.faceTo = Math.sign(tx - fx.x);
+      fx.face += (fx.faceTo - fx.face) * Math.min(1, dt * 10);
     }
     for (const t of this.texts) {
       t.t += dt;
@@ -902,6 +929,8 @@ export class ArenaRenderer {
     const p = this.floor(fx.x, fx.z);
     const c = e.cast;
     const windup = c && !c.channel ? clamp01(c.t / c.dur) : 0;
+    const shot = c && !c.channel && c.ranged ? c : null;
+    const release = shot ? Math.max(0.05, shot.dur - ENEMY_FLIGHT) : 1;
     const pose: ActorPose = {
       t: time + e.uid * 1.7,
       windup: windup * windup,
@@ -914,6 +943,10 @@ export class ArenaRenderer {
       accent: def.accent,
       tint: def.tint,
       phase: e.phase,
+      draw: shot ? clamp01(shot.t / release) : undefined,
+      loose: shot ? clamp01((shot.t - release) / ENEMY_FLIGHT) : undefined,
+      shots: shot ? shot.lanes.length : undefined,
+      face: fx.face,
     };
     const shake = fx.shake * 4 * Math.sin(time * 70);
     drawEnemy(ctx, def.look, p.x + shake, p.y, p.s, def.size, pose);
@@ -983,10 +1016,10 @@ export class ArenaRenderer {
       const c = e.cast;
       if (!e.alive || !c || !c.ranged || c.channel) continue;
       const left = c.dur - c.t;
-      if (left > 0.28) continue;
-      const k = 1 - left / 0.28;
+      if (left > ENEMY_FLIGHT) continue;
+      const k = 1 - left / ENEMY_FLIGHT;
       const def = ENEMIES[e.id];
-      const from = this.enemyChest(e);
+      const from = def?.look === 'archer' ? this.enemyMuzzle(e) : this.enemyChest(e);
       for (const l of c.lanes) {
         const to = this.floor(HERO_X[l], HERO_Z);
         const tx = to.x;

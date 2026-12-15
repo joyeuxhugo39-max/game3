@@ -8,6 +8,7 @@
 import { hexToRgb, RGB } from '../core/math';
 import { glowSprite } from './sprites';
 import { drawSkeletonWarrior } from './SkeletonArt';
+import { drawSkeletonArcher } from './SkeletonArcher';
 
 export interface ActorPose {
   t: number;
@@ -28,6 +29,14 @@ export interface ActorPose {
   tint: string;
   /** Phase du boss (0, 1, 2) : silhouette plus menaçante. */
   phase: number;
+  /** Tir : progression de la traction jusqu'au lâcher (0..1) ; absent si l'attaque n'est pas à distance. */
+  draw?: number;
+  /** Tir : vol du projectile après le lâcher (0..1), 0 avant le lâcher. */
+  loose?: number;
+  /** Nombre de projectiles de l'attaque en cours (salve : flèches encochées en éventail). */
+  shots?: number;
+  /** Orientation vers la cible : −1 à gauche, +1 à droite (valeurs intermédiaires pendant un demi-tour). */
+  face?: number;
 }
 
 const rgbCache = new Map<string, RGB>();
@@ -47,19 +56,6 @@ function glow(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, co
   ctx.drawImage(spr, x - r, y - r, r * 2, r * 2);
   ctx.globalAlpha /= Math.min(1, a) || 1;
   ctx.globalCompositeOperation = prev;
-}
-
-function bone(ctx: CanvasRenderingContext2D, x1: number, y1: number, x2: number, y2: number, w: number, color: string): void {
-  ctx.strokeStyle = 'rgba(0,0,0,0.55)';
-  ctx.lineWidth = w + 2.2;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(x1, y1);
-  ctx.lineTo(x2, y2);
-  ctx.stroke();
-  ctx.strokeStyle = color;
-  ctx.lineWidth = w;
-  ctx.stroke();
 }
 
 /** Remplissage vertical : haut éclairé, bas dans l'ombre. */
@@ -129,67 +125,6 @@ function paintFlashed(ctx: CanvasRenderingContext2D, box: [number, number, numbe
 // ===========================================================================
 // ENNEMIS
 // ===========================================================================
-
-/** Archer : capuche, arc tendu pendant le télégraphe. */
-function archer(ctx: CanvasRenderingContext2D, p: ActorPose): void {
-  const c = rgb(p.tint);
-  const sway = Math.sin(p.t * 2) * 1.2;
-  // cape
-  ctx.fillStyle = bodyFill(ctx, -100, 0, rgb('#2a2630'), 1);
-  ctx.beginPath();
-  ctx.moveTo(-12, -92);
-  ctx.quadraticCurveTo(-26, -50, -22, -6 + sway);
-  ctx.lineTo(-8, -14);
-  ctx.lineTo(0, -4);
-  ctx.lineTo(9, -12);
-  ctx.lineTo(22, -6 - sway);
-  ctx.quadraticCurveTo(26, -50, 12, -92);
-  ctx.closePath();
-  ctx.fill();
-  rim(ctx, 'rgba(255,226,190,0.18)');
-  // jambes osseuses visibles sous la cape
-  bone(ctx, -5, -18, -8, 0, 3, css(c, 1, 0.7));
-  bone(ctx, 5, -18, 8, 0, 3, css(c, 1, 0.7));
-  // arc
-  const draw = p.windup;
-  const bowX = -20 - draw * 4;
-  ctx.strokeStyle = '#3b2a1c';
-  ctx.lineWidth = 3.4;
-  ctx.beginPath();
-  ctx.moveTo(bowX + 6, -98);
-  ctx.quadraticCurveTo(bowX - 10, -66, bowX + 6, -34);
-  ctx.stroke();
-  ctx.strokeStyle = 'rgba(230,220,200,0.6)';
-  ctx.lineWidth = 0.8;
-  ctx.beginPath();
-  ctx.moveTo(bowX + 6, -98);
-  ctx.lineTo(bowX + 6 + draw * 16, -66);
-  ctx.lineTo(bowX + 6, -34);
-  ctx.stroke();
-  if (draw > 0) {
-    ctx.strokeStyle = '#cfc6b0';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(bowX + 6 + draw * 16, -66);
-    ctx.lineTo(bowX - 14, -66);
-    ctx.stroke();
-    glow(ctx, bowX - 14, -66, 10 + draw * 12, p.accent, draw);
-  }
-  // capuche + visage
-  ctx.fillStyle = bodyFill(ctx, -112, -80, rgb('#2e2934'), 1.1);
-  ctx.beginPath();
-  ctx.moveTo(-13, -84);
-  ctx.quadraticCurveTo(-14, -108, 0, -114);
-  ctx.quadraticCurveTo(14, -108, 13, -84);
-  ctx.quadraticCurveTo(0, -78, -13, -84);
-  ctx.fill();
-  rim(ctx);
-  ctx.fillStyle = '#050307';
-  ctx.beginPath();
-  ctx.ellipse(0, -93, 8, 8.5, 0, 0, Math.PI * 2);
-  ctx.fill();
-  eyes(ctx, 0, -94, 3.4, 1.1, p.accent, 0.6 + p.windup * 0.5);
-}
 
 /** Brute : masse voûtée, épaules énormes, massue. */
 function brute(ctx: CanvasRenderingContext2D, p: ActorPose): void {
@@ -741,7 +676,7 @@ function velzhar(ctx: CanvasRenderingContext2D, p: ActorPose): void {
 
 const DRAW: Record<string, (ctx: CanvasRenderingContext2D, p: ActorPose) => void> = {
   skeleton: drawSkeletonWarrior,
-  archer,
+  archer: drawSkeletonArcher,
   brute,
   caster,
   shade,

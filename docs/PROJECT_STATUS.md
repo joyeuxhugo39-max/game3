@@ -9,7 +9,7 @@
 |---|---|
 | 0. Studio : agents, skills, hooks, contrôle visuel, mémoire | **validé** (rapport §7) |
 | 1. Audit complet + plan | **fait** (ce document, §2 à §4) |
-| 2. Scène de référence parfaite (héros, 2 ennemis, 1er donjon, lumière, UI, animations) | **en cours** — étapes 1 (héros) et 2 (squelette guerrier) validées, étape 3 (archer squelette) suivante |
+| 2. Scène de référence parfaite (héros, 2 ennemis, 1er donjon, lumière, UI, animations) | **en cours** — étapes 1 (héros), 2 (squelette guerrier) et 3 (archer squelette) validées, étape 4 (décor de crypte) suivante |
 | 3. Polissage dans l'ordre : héros → animations héros → 1er ennemi → ses animations → environnement → lumière → FX de combat → UI → FX de loot → cohérence | à faire |
 | 4. Gameplay (5 zones, ≥ 15 types d'ennemis, équilibrage) | à faire |
 | 5. Multijoueur compétitif (profils, comparateur, duels 1v1, classement, saisons) | à faire |
@@ -41,7 +41,8 @@ Répartition d'effort visée : 35 % art · 25 % animations/VFX · 15 % gameplay/
 | N1 | Frappe du héros sans anticipation : le combat émet `swing` à l'impact, la pose passe du repos à l'impact en 1 image (la traînée et le retour sont corrects). Il faut un évènement d'armé dans `CombatSim` | 2 (étape 6) | `npm run visual:anim -- --scene combat --fps 30` |
 | U6 | La barre de vie du héros passe sur ses bottes (1280×720 et 1600×900) ; la surbrillance du couloir actif est trop lumineuse | 2 (étape 7) | `dungeon-combat` |
 | U7 | Au-dessus des ennemis, l'étiquette d'attaque (« COUP ») est recouverte par le halo de la lame levée ; la bannière « COMBAT / ÉTAGE » couvre l'ennemi central au début du combat | 2 (étape 7) | `npm run visual:anim -- --scene combat` |
-| A3 | 16 ennemis partagent 5 silhouettes (`skeleton`, `archer`, `brute`, `caster`, `shade`) : l'acte change surtout la teinte | 3-4 | `combat/content.ts` |
+| A3 | 16 ennemis partagent 5 silhouettes (`skeleton`, `archer`, `brute`, `caster`, `shade`) : l'acte change surtout la teinte. L'archer squelette a sa silhouette propre depuis P2.3, mais Épineux, Arbalétrier noyé et Œil errant réutilisent encore le look `archer` (teinte seule) | 3-4 | `combat/content.ts` |
+| A7 | Capuche de l'archer anthracite sur mur sombre : contour lu surtout grâce au liseré ; à reprendre avec le contre-jour froid (étape 5). Boucle de la sangle du carquois : petit carré brun sur le sternum | 2 (étape 5) | `artifacts/captures/revue-archer/` |
 | A4 | Arène : sol et murs génériques ; pas encore de crypte gothique (colonnes, arches, tombeaux) | 3 | captures |
 | U1 | Carte de conseil du tutoriel masque le héros (la placer à droite) | 3 (UI) | captures |
 | U2 | Pastille « PAREZ » au milieu du couloir central | 3 (UI) | captures |
@@ -51,7 +52,7 @@ Répartition d'effort visée : 35 % art · 25 % animations/VFX · 15 % gameplay/
 | G1 | 4 actes aux noms différents des 5 zones demandées | 4 | voir D2 |
 | G2 | 16 types d'ennemis + 4 boss, mais silhouettes insuffisamment distinctes (cf. A3) ; cible ≥ 15 types **visuellement** distincts | 4 | spec |
 | M1 | Restes du mode coopératif : onglet « Co-op » (`ui/UI.ts`), déblocage et exploits (`game/ProgressionSystem.ts`), `ItemSource 'coop'`, `stats.coopRuns`, relève en coopération (`combat/CombatSim.ts`), lien d'invitation `#room=` qui ouvre le panneau coop (`main.ts`), méta-description de `index.html` | 5 | D1 |
-| P1 | Performance sur GPU réel **non mesurée** : la session n'a qu'un GPU logiciel (image complète ~130 ms, référence `npm run perf --label studio`). À mesurer sur la machine du propriétaire avant publication. Coût CPU d'un dessin (GPU logiciel, `visual:sheet`) : héros 2,08 ms (composition en tampons : contour + contre-jour), squelette 0,39 ms — le héros est le premier candidat à optimiser si le GPU réel le demande | 6 | `npm run perf`, `npm run visual:sheet` |
+| P1 | Performance sur GPU réel **non mesurée** : la session n'a qu'un GPU logiciel (image complète ~130 ms, référence `npm run perf --label studio`). À mesurer sur la machine du propriétaire avant publication. Coût CPU d'un dessin (GPU logiciel, `visual:sheet`) : héros 2,08 ms (composition en tampons : contour + contre-jour), squelette 0,39 ms, archer 0,47 ms — le héros est le premier candidat à optimiser si le GPU réel le demande | 6 | `npm run perf`, `npm run visual:sheet` |
 | T2 | Test unitaire instable : 1 échec isolé (1/58) le 15/12 à 12:57, **non reproduit** en 115 exécutions (15 complètes, 60 `game`+`combat`, 40 `loot`+`rarity`) ; nom perdu (sortie tronquée). Piste : tests sur `newProfile()` dont les objets de départ ont une graine aléatoire (`secureSeed`). Au prochain échec : relever le nom (la porte pré-commit l'affiche), rendre le test déterministe | 2 | vitest |
 | T1 | `npm audit` signale des avis sur des dépendances de dev ; ne pas forcer de mise à jour majeure (à revoir en phase 6) | 6 | audit |
 
@@ -62,7 +63,8 @@ Objectif : **une** scène de combat (Catacombes, 1er étage) au niveau de qualit
    **Validé le 15/12/2026** (revue ci-dessous) : `src/render/HeroArt.ts`, planche `npm run visual:sheet`.
 2. ~~Squelette guerrier : anatomie complète (cf. ART_DIRECTION §4), os avec volume et ombrage, patine.~~
    **Validé le 15/12/2026** (revue ci-dessous) : `src/render/SkeletonArt.ts`, planche `npm run visual:sheet -- --subject skeleton`.
-3. Second ennemi : archer squelette **ou** nécromancien, silhouette différente du premier.
+3. ~~Second ennemi : archer squelette **ou** nécromancien, silhouette différente du premier.~~
+   **Validé le 15/12/2026** (revue ci-dessous) : `src/render/SkeletonArcher.ts`, planche `npm run visual:sheet -- --subject archer`.
 4. Décor : crypte gothique — colonnes, arches, tombeaux, dalles usées, brume au sol, torches.
 5. Lumière : torches chaudes + clair de lune froid, ombres de contact, halo des télégraphes.
 6. Animations principales : attente, marche latérale, attaque, parade, esquive, touché, mort (héros + 2 ennemis).
@@ -107,6 +109,26 @@ Preuves : `npm run check` 58/58 ; `npm run test:smoke` 8/8 ; `npm run test:visua
 | Règles du projet | 10 | aucun asset tiers, aucune règle de jeu modifiée |
 
 Verdict : **VALIDÉ** pour le périmètre de l'étape 2. Reportés : A6 (phases 3-4 et étape 6), U7 (étape 7).
+
+### Revue P2.3 — archer squelette — 15/12/2026 (skill `game-review`)
+
+Preuves : `npm run check` 58/58 ; `npm run test:smoke` 8/8 ; `npm run test:visual` 11/12 puis référence
+`dungeon-combat` régénérée (écart limité à l'archer : x 785-856, y 173-342 en 1280×720), 12/12 ; planches
+`artifacts/sheet/archer-v1.png`, `archer-v1-big.png`, `archer-v2.png` ; captures `artifacts/captures/revue-archer/`
+(1600×900) et `revue-archer-1280/` ; séquences `artifacts/anim/archer-tir/`, `archer-tir2/` puis `archer-tir3/` (12 i/s, tir
+complet images 33-49 ; descente de l'arc en 3 images après l'impact) ; `npm run perf --label p2-archer` puis `p2-archer-b` : combat médiane 133,7 à 144,1 ms contre 126,7, p95
+166,9 à 168,5 contre 183,9 (bruit du GPU logiciel, cf. P1) ; boss 126,1 ms contre 130,0 ; coût d'un dessin 0,47 ms.
+
+| Axe | Note | Constats |
+|---|---|---|
+| Lisibilité | 8 | en aplat, l'archer ne se confond pas avec le guerrier (arc, capuche pointue, empennages au-dessus de l'épaule) ; la traction se lit sur la pose, puis la pointe s'allume ; la flèche part de la pointe de l'arc, synchronisée avec le projectile ; capuche sombre sur mur sombre (A7) |
+| Direction artistique | 8 | anthracite, bronze, rouge sombre, ivoire, accent bleu froid ; bois, os, cuir, fer distincts ; anatomie du guerrier conservée (pèlerine ouverte en V, cage et bassin visibles) ; boucle de sangle peu élégante (A7) |
+| Animation (périmètre partiel) | 8 | carquois → encoche (2 images) → traction (3) → tenue (4, menace maximale) → lâcher, corde qui vibre, suite du geste, arc qui redescend ; demi-tour en écrasement de 0,2 s ; jambes raides au repos (étape 6) |
+| Robustesse technique | 9 | tests verts, rendu déterministe, coût dans le bruit ; champs de pose optionnels (aucun autre ennemi touché) |
+| Cohérence documentaire | 8 | ART_DIRECTION §4, TESTING_GUIDE, TECHNICAL_ARCHITECTURE §3, CLAUDE.md, ce document |
+| Règles du projet | 10 | aucun asset tiers, aucune règle de jeu modifiée (timing des projectiles inchangé : 0,28 s) |
+
+Verdict : **VALIDÉ** pour le périmètre de l'étape 3. Reportés : A7 (étape 5), A3 (phases 3-4), U7 (étape 7).
 
 ## 4. Matrice des capacités de l'environnement (audit vérifié)
 

@@ -47,7 +47,7 @@ npm run test:visual         # Playwright : 12 scènes, tolérance 0 pixel (≈ 3
 npm run test:visual:update  # régénère les références (après validation visuelle seulement)
 npm run visual:capture -- --only hall,dungeon-combat [--size 1600x900]
 npm run visual:anim -- --scene chest --rarity legendary --fps 10 --duration 4   # --keys 0.3:Space pour agir
-npm run visual:sheet -- --subject hero|skeleton --name v2   # planche personnage : poses, variantes, silhouettes, coût de dessin
+npm run visual:sheet -- --subject hero|skeleton|archer --name v2   # planche personnage : poses, variantes, silhouettes, coût de dessin
 npm run ui:audit -- --only hall,panel-forge [--strict]   # contraste, cibles, débordements
 npm run perf -- --scenes hall,chest,combat,boss --label avant         # coût d'image, cadence, mémoire
 npm run loot:report         # taux affichés vs observés (100 000 tirages / coffre), pitié

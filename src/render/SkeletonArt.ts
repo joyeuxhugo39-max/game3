@@ -12,17 +12,17 @@
 import type { ActorPose } from './ActorArt';
 import { glowSprite } from './sprites';
 
-type V = { x: number; y: number };
-const v = (x: number, y: number): V => ({ x, y });
-const add = (a: V, b: V): V => v(a.x + b.x, a.y + b.y);
-const sub = (a: V, b: V): V => v(a.x - b.x, a.y - b.y);
-const mul = (a: V, k: number): V => v(a.x * k, a.y * k);
-const mix = (a: V, b: V, t: number): V => v(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
-const len = (a: V) => Math.hypot(a.x, a.y) || 1;
-const norm = (a: V) => mul(a, 1 / len(a));
-const perp = (a: V): V => v(-a.y, a.x);
-const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
-function rot(p: V, a: number): V {
+export type V = { x: number; y: number };
+export const v = (x: number, y: number): V => ({ x, y });
+export const add = (a: V, b: V): V => v(a.x + b.x, a.y + b.y);
+export const sub = (a: V, b: V): V => v(a.x - b.x, a.y - b.y);
+export const mul = (a: V, k: number): V => v(a.x * k, a.y * k);
+export const mix = (a: V, b: V, t: number): V => v(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
+export const len = (a: V) => Math.hypot(a.x, a.y) || 1;
+export const norm = (a: V) => mul(a, 1 / len(a));
+export const perp = (a: V): V => v(-a.y, a.x);
+export const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
+export function rot(p: V, a: number): V {
   const c = Math.cos(a);
   const s = Math.sin(a);
   return v(p.x * c - p.y * s, p.x * s + p.y * c);
@@ -32,9 +32,9 @@ function rot(p: V, a: number): V {
 // Matière
 // ---------------------------------------------------------------------------
 
-type C3 = [number, number, number];
+export type C3 = [number, number, number];
 const hexCache = new Map<string, C3>();
-function hex(h: string): C3 {
+export function hex(h: string): C3 {
   let c = hexCache.get(h);
   if (!c) {
     const n = parseInt(h.slice(1), 16);
@@ -43,11 +43,11 @@ function hex(h: string): C3 {
   }
   return c;
 }
-const lerpC = (a: C3, b: C3, t: number): C3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-const scaleC = (a: C3, k: number): C3 => [a[0] * k, a[1] * k, a[2] * k];
-const css = (c: C3, a = 1) => `rgba(${Math.min(255, c[0]) | 0},${Math.min(255, c[1]) | 0},${Math.min(255, c[2]) | 0},${a})`;
+export const lerpC = (a: C3, b: C3, t: number): C3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+export const scaleC = (a: C3, k: number): C3 => [a[0] * k, a[1] * k, a[2] * k];
+export const css = (c: C3, a = 1) => `rgba(${Math.min(255, c[0]) | 0},${Math.min(255, c[1]) | 0},${Math.min(255, c[2]) | 0},${a})`;
 
-interface BoneMat {
+export interface BoneMat {
   hi: string;
   mid: string;
   lo: string;
@@ -56,7 +56,7 @@ interface BoneMat {
 }
 const matCache = new Map<string, BoneMat>();
 /** `k` : éclairement (1 = buste ; < 1 vers les pieds, loin des torches). */
-function boneMat(tint: string, k = 1): BoneMat {
+export function boneMat(tint: string, k = 1): BoneMat {
   const key = `${tint}|${k}`;
   let m = matCache.get(key);
   if (!m) {
@@ -73,15 +73,15 @@ function boneMat(tint: string, k = 1): BoneMat {
   return m;
 }
 
-const INK = 'rgba(8,6,8,0.8)';
+export const INK = 'rgba(8,6,8,0.8)';
 /** Lumière principale : torche en haut à gauche. */
-const LIGHT = norm(v(-0.6, -0.8));
+export const LIGHT = norm(v(-0.6, -0.8));
 
-const RUST: [string, string, string] = ['#24170f', '#5e4130', '#9c7b62'];
-const CLOTH: [string, string, string] = ['#140b0a', '#3b1d17', '#5e3226'];
-const STRAP: [string, string, string] = ['#100a07', '#2e1f16', '#58402e'];
+export const RUST: [string, string, string] = ['#24170f', '#5e4130', '#9c7b62'];
+export const CLOTH: [string, string, string] = ['#140b0a', '#3b1d17', '#5e3226'];
+export const STRAP: [string, string, string] = ['#100a07', '#2e1f16', '#58402e'];
 
-function glowAt(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, a: number): void {
+export function glowAt(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, a: number): void {
   if (a <= 0.01) return;
   const c = hex(color);
   const spr = glowSprite({ r: c[0], g: c[1], b: c[2] });
@@ -95,7 +95,7 @@ function glowAt(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, 
 }
 
 /** Dégradé d'éclairage à travers une forme centrée en `c`, de rayon `r`, perpendiculaire à `d`. */
-function crossGrad(ctx: CanvasRenderingContext2D, c: V, d: V, r: number, m: BoneMat): CanvasGradient {
+export function crossGrad(ctx: CanvasRenderingContext2D, c: V, d: V, r: number, m: BoneMat): CanvasGradient {
   let n = perp(norm(d));
   if (n.x * LIGHT.x + n.y * LIGHT.y < 0) n = mul(n, -1);
   // n pointe vers la lumière : côté éclairé en +n
@@ -107,7 +107,7 @@ function crossGrad(ctx: CanvasRenderingContext2D, c: V, d: V, r: number, m: Bone
 }
 
 /** Dégradé radial « éclairé en haut à gauche » pour une forme ronde. */
-function ballGrad(ctx: CanvasRenderingContext2D, c: V, r: number, m: BoneMat): CanvasGradient {
+export function ballGrad(ctx: CanvasRenderingContext2D, c: V, r: number, m: BoneMat): CanvasGradient {
   const g = ctx.createRadialGradient(c.x + LIGHT.x * r * 0.45, c.y + LIGHT.y * r * 0.45, r * 0.1, c.x, c.y, r * 1.15);
   g.addColorStop(0, m.hi);
   g.addColorStop(0.55, m.mid);
@@ -116,7 +116,7 @@ function ballGrad(ctx: CanvasRenderingContext2D, c: V, r: number, m: BoneMat): C
 }
 
 /** Remplit le tracé courant : liseré d'encre (extérieur) puis matière. */
-function inkFill(ctx: CanvasRenderingContext2D, fill: string | CanvasGradient, ink = 1.2): void {
+export function inkFill(ctx: CanvasRenderingContext2D, fill: string | CanvasGradient, ink = 1.2): void {
   ctx.lineJoin = 'round';
   ctx.strokeStyle = INK;
   ctx.lineWidth = ink * 2;
@@ -129,7 +129,7 @@ function inkFill(ctx: CanvasRenderingContext2D, fill: string | CanvasGradient, i
  * Os long : diaphyse étranglée au milieu, épiphyses renflées aux deux bouts (une ou deux
  * condyles), ombrage cylindrique et ligne d'ombre le long du fût.
  */
-function longBone(ctx: CanvasRenderingContext2D, a: V, b: V, ra: number, rb: number, w: number, m: BoneMat, twinA = false, twinB = false): void {
+export function longBone(ctx: CanvasRenderingContext2D, a: V, b: V, ra: number, rb: number, w: number, m: BoneMat, twinA = false, twinB = false): void {
   const d = norm(sub(b, a));
   const n = perp(d);
   const mid = mix(a, b, 0.5);
@@ -175,7 +175,7 @@ function longBone(ctx: CanvasRenderingContext2D, a: V, b: V, ra: number, rb: num
 }
 
 /** Os en tracé (côte, clavicule) : encre, matière, reflet. */
-function strokeBone(ctx: CanvasRenderingContext2D, path: () => void, w: number, color: string, hi: string | null): void {
+export function strokeBone(ctx: CanvasRenderingContext2D, path: () => void, w: number, color: string, hi: string | null): void {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   path();
@@ -200,7 +200,7 @@ function strokeBone(ctx: CanvasRenderingContext2D, path: () => void, w: number, 
 // Squelette articulé
 // ---------------------------------------------------------------------------
 
-interface SRig {
+export interface SRig {
   pelvis: V;
   pelvisA: number;
   neck: V;
@@ -276,7 +276,7 @@ function rigFor(p: ActorPose): SRig {
 
 // ----- Membres -----
 
-function drawLeg(ctx: CanvasRenderingContext2D, hip: V, kn: V, an: V, side: number, m: BoneMat): void {
+export function drawLeg(ctx: CanvasRenderingContext2D, hip: V, kn: V, an: V, side: number, m: BoneMat): void {
   // fémur : tête sphérique, col, deux condyles au genou
   const neckP = add(hip, v(side * 1.6, 1.4));
   longBone(ctx, neckP, kn, 2.2, 2.7, 2.7, m, false, true);
@@ -321,7 +321,7 @@ function drawFoot(ctx: CanvasRenderingContext2D, an: V, side: number, m: BoneMat
   }
 }
 
-function drawArm(ctx: CanvasRenderingContext2D, sh: V, el: V, ha: V, side: number, m: BoneMat, grip: boolean): void {
+export function drawArm(ctx: CanvasRenderingContext2D, sh: V, el: V, ha: V, side: number, m: BoneMat, grip: boolean): void {
   // humérus : tête ronde à l'épaule, deux condyles au coude
   longBone(ctx, sh, el, 2.4, 2.1, 2.1, m, false, true);
   // radius + ulna, légèrement écartés (deux os, jamais un seul trait)
@@ -333,7 +333,7 @@ function drawArm(ctx: CanvasRenderingContext2D, sh: V, el: V, ha: V, side: numbe
 }
 
 /** Main : carpe, métacarpes et phalanges ; poing serré sur la poignée si `grip`. */
-function drawHand(ctx: CanvasRenderingContext2D, wr: V, d: V, side: number, m: BoneMat, grip: boolean): void {
+export function drawHand(ctx: CanvasRenderingContext2D, wr: V, d: V, side: number, m: BoneMat, grip: boolean): void {
   const n = perp(d);
   const carp = add(wr, mul(d, 1.4));
   ctx.beginPath();
@@ -373,7 +373,7 @@ function drawHand(ctx: CanvasRenderingContext2D, wr: V, d: V, side: number, m: B
 
 // ----- Tronc (repère du buste : origine à la base du cou, y vers le bas) -----
 
-function drawSpine(ctx: CanvasRenderingContext2D, y0: number, y1: number, n: number, w: number, m: BoneMat, dark: boolean): void {
+export function drawSpine(ctx: CanvasRenderingContext2D, y0: number, y1: number, n: number, w: number, m: BoneMat, dark: boolean): void {
   for (let i = 0; i < n; i++) {
     const y = y0 + ((y1 - y0) * (i + 0.5)) / n;
     const h = ((y1 - y0) / n) * 0.78;
@@ -397,7 +397,7 @@ function drawSpine(ctx: CanvasRenderingContext2D, y0: number, y1: number, n: num
 
 const RIB_W = [7, 9.6, 11.6, 12.7, 13.2, 13.2, 12.8];
 
-function drawRibCage(ctx: CanvasRenderingContext2D, m: BoneMat, t: number): void {
+export function drawRibCage(ctx: CanvasRenderingContext2D, m: BoneMat, t: number): void {
   // omoplates, derrière la cage
   for (const s of [-1, 1]) {
     ctx.beginPath();
@@ -512,7 +512,7 @@ function drawRibCage(ctx: CanvasRenderingContext2D, m: BoneMat, t: number): void
   void t;
 }
 
-function drawPelvis(ctx: CanvasRenderingContext2D, m: BoneMat): void {
+export function drawPelvis(ctx: CanvasRenderingContext2D, m: BoneMat): void {
   // détroit supérieur : on voit à travers le bassin
   ctx.beginPath();
   ctx.ellipse(0, -0.6, 4.8, 3.4, 0, 0, Math.PI * 2);
@@ -595,7 +595,7 @@ function drawPelvis(ctx: CanvasRenderingContext2D, m: BoneMat): void {
 }
 
 /** Crâne vu de face. Repère : origine à l'atlas (base du crâne), unités ×0,72. */
-function drawSkull(ctx: CanvasRenderingContext2D, r: SRig, p: ActorPose, m: BoneMat): void {
+export function drawSkull(ctx: CanvasRenderingContext2D, r: Pick<SRig, 'atlas' | 'headA' | 'jaw'>, p: ActorPose, m: BoneMat): void {
   ctx.save();
   ctx.translate(r.atlas.x, r.atlas.y);
   ctx.rotate(r.headA);
@@ -723,7 +723,7 @@ function drawSkull(ctx: CanvasRenderingContext2D, r: SRig, p: ActorPose, m: Bone
 
 // ----- Restes : épaulière, baudrier, ceinture, pagne, épée -----
 
-function rustGrad(ctx: CanvasRenderingContext2D, x0: number, x1: number): CanvasGradient {
+export function rustGrad(ctx: CanvasRenderingContext2D, x0: number, x1: number): CanvasGradient {
   const g = ctx.createLinearGradient(x0, 0, x1, 0);
   g.addColorStop(0, RUST[2]);
   g.addColorStop(0.45, RUST[1]);
@@ -752,7 +752,7 @@ function drawPauldron(ctx: CanvasRenderingContext2D, sh: V): void {
   }
 }
 
-function drawStrap(ctx: CanvasRenderingContext2D, a: V, b: V): void {
+export function drawStrap(ctx: CanvasRenderingContext2D, a: V, b: V): void {
   const d = norm(sub(b, a));
   const n = mul(perp(d), 1.3);
   ctx.beginPath();

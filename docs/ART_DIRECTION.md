@@ -45,6 +45,16 @@ Exigence : un personnage se reconnaît **à sa silhouette seule** (test : rempli
   torches) ; les restes ne cachent jamais l'anatomie clé (pagne noué sur **une** hanche, bassin visible ; pas de
   baudrier sur le sternum) ; l'armé se lit sur la pose (lame levée, buste enroulé, mâchoire ouverte) avant le
   halo de la pointe. Contrôle : `npm run visual:sheet -- --subject skeleton`.
+- **Archer squelette** (`src/render/SkeletonArcher.ts`, même anatomie via les primitives de `SkeletonArt`) : silhouette
+  opposée à celle du guerrier — arc recourbé presque aussi haut que lui (bois sombre renforcé de lames d'os, pointes
+  en os), capuche pointue anthracite à pèlerine dentelée **ouverte en V** (sternum et cage visibles), carquois dorsal
+  dont seuls l'embouchure de bronze et les empennages rouge sombre dépassent de l'épaule. Posture de tir de trois
+  quarts : bras d'arc tendu vers la cible, coude de traction levé, pied avant ouvert. La capuche projette une ombre
+  sur la voûte du crâne : les yeux ressortent. Le tir se lit sans halo : main au carquois → encoche → traction
+  jusqu'à la mâchoire, **tenue** à pleine traction, lâcher (corde qui vibre, main rejetée en arrière) ; le halo de la
+  pointe (couleur de l'ennemi) monte avec la traction. Salve : plusieurs flèches encochées en éventail. L'archer
+  se tourne vers sa cible (orientation miroir, éclairage toujours en haut à gauche). Contrôle :
+  `npm run visual:sheet -- --subject archer`.
 - **Héros** : proportions héroïques (≈ 7 têtes), visage ou heaume lisible, matériaux distincts (cuir, bronze, tissu),
   arme à l'échelle réelle, équipement porté visible (casque, armure, bouclier changent l'apparence).
   Mis en œuvre dans `src/render/HeroArt.ts` (squelette 2D articulé, vue de dos de trois quarts) ; règles :
