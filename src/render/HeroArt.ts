@@ -366,6 +366,48 @@ function limb(ctx: CanvasRenderingContext2D, a: V, b: V, wa: number, wb: number,
   ctx.stroke();
 }
 
+/**
+ * Membre galbé : comme `limb`, mais le contour gonfle à `at` (0 = a, 1 = b) de `bulge` unités de chaque côté
+ * (`inner` : part du galbe côté intérieur, pour le mollet vu de dos). Lit comme un muscle et non comme un tube.
+ */
+function shapedLimb(ctx: CanvasRenderingContext2D, a: V, b: V, wa: number, wb: number, at: number, bulge: number, side: number, m: Mat, metal = false): void {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const L = Math.hypot(dx, dy) || 1;
+  let nx = -dy / L;
+  let ny = dx / L;
+  if (nx > 0) {
+    nx = -nx;
+    ny = -ny;
+  }
+  // n pointe vers la gauche de l'écran ; côté intérieur = vers le centre du corps (side < 0 : jambe gauche → droite)
+  const inL = side > 0 ? 1.25 : 0.75;
+  const inR = side > 0 ? 0.75 : 1.25;
+  const c = mix(a, b, at);
+  const wc = lerp(wa, wb, at) / 2;
+  const l0 = v(a.x + (nx * wa) / 2, a.y + (ny * wa) / 2);
+  const r0 = v(a.x - (nx * wa) / 2, a.y - (ny * wa) / 2);
+  const l1 = v(b.x + (nx * wb) / 2, b.y + (ny * wb) / 2);
+  const r1 = v(b.x - (nx * wb) / 2, b.y - (ny * wb) / 2);
+  const lc = v(c.x + nx * (wc + bulge * inL), c.y + ny * (wc + bulge * inL));
+  const rc = v(c.x - nx * (wc + bulge * inR), c.y - ny * (wc + bulge * inR));
+  const ang = Math.atan2(ny, nx);
+  ctx.beginPath();
+  ctx.moveTo(l0.x, l0.y);
+  // le galbe passe par lc : point de contrôle extrapolé (2·lc − milieu des extrémités)
+  ctx.quadraticCurveTo(2 * lc.x - (l0.x + l1.x) / 2, 2 * lc.y - (l0.y + l1.y) / 2, l1.x, l1.y);
+  ctx.arc(b.x, b.y, wb / 2, ang, ang + Math.PI, dx * ny - dy * nx > 0);
+  ctx.quadraticCurveTo(2 * rc.x - (r0.x + r1.x) / 2, 2 * rc.y - (r0.y + r1.y) / 2, r0.x, r0.y);
+  ctx.arc(a.x, a.y, wa / 2, ang + Math.PI, ang, dx * ny - dy * nx > 0);
+  ctx.closePath();
+  const w = Math.max(wa, wb) + bulge * 2;
+  ctx.fillStyle = matGrad(ctx, c.x + (nx * w) / 2, c.y + (ny * w) / 2, c.x - (nx * w) / 2, c.y - (ny * w) / 2, m, metal);
+  ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 0.55;
+  ctx.stroke();
+}
+
 function polyPath(ctx: CanvasRenderingContext2D, pts: V[]): void {
   ctx.beginPath();
   ctx.moveTo(pts[0].x, pts[0].y);
@@ -452,7 +494,7 @@ function drawLegs(ctx: CanvasRenderingContext2D, r: Rig, g: HeroGear): void {
     const kn = side < 0 ? r.knL : r.knR;
     const an = side < 0 ? r.anL : r.anR;
     // cuisse (chausses sombres ; cuissot d'acier pour l'armure de plates)
-    limb(ctx, hip, kn, 11, 7.6, plateSkirt ? MAT.steel : MAT.wool, plateSkirt);
+    shapedLimb(ctx, hip, kn, 10.6, 7.4, 0.38, 0.9, side, plateSkirt ? MAT.steel : MAT.wool, plateSkirt);
     // pli au genou
     ctx.beginPath();
     ctx.moveTo(kn.x - 2.6, kn.y - 2.2);
@@ -462,7 +504,19 @@ function drawLegs(ctx: CanvasRenderingContext2D, r: Rig, g: HeroGear): void {
     ctx.stroke();
     // tibia
     const shinMat: Mat = metalLegs ? (g.boots?.metal ?? MAT.steel) : MAT.wool;
-    limb(ctx, kn, an, 7.8, 5.4, shinMat, metalLegs);
+    // mollet : galbe haut et côté intérieur (vu de dos), cheville fine
+    shapedLimb(ctx, kn, an, 7.4, 4.8, 0.3, metalLegs ? 0.7 : 1.5, side, shinMat, metalLegs);
+    if (!metalLegs) {
+      // creux du mollet : ombre médiane qui donne le volume
+      const c0 = mix(kn, an, 0.18);
+      const c1 = mix(kn, an, 0.62);
+      ctx.beginPath();
+      ctx.moveTo(c0.x + side * 0.4, c0.y);
+      ctx.quadraticCurveTo((c0.x + c1.x) / 2 + side * 1.1, (c0.y + c1.y) / 2, c1.x + side * 0.3, c1.y);
+      ctx.strokeStyle = 'rgba(0,0,0,0.32)';
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+    }
     // genouillère
     if (metalLegs || plateSkirt) {
       ctx.beginPath();
@@ -544,14 +598,48 @@ function drawArm(ctx: CanvasRenderingContext2D, sh: V, el: V, ha: V, g: HeroGear
       ctx.fillRect(c.x + 0.6, c.y + 0.2, 0.6, 0.6);
     }
   }
-  // main (poing fermé)
+  // main : poing vu de dos — dos de la main carré, jointures, pouce replié (plus de « boule »)
+  const fa = Math.atan2(ha.y - el.y, ha.x - el.x) - Math.PI / 2;
+  const hm: Mat = glove ? gMat : MAT.skin;
+  ctx.save();
+  ctx.translate(ha.x, ha.y);
+  ctx.rotate(fa);
   ctx.beginPath();
-  ctx.arc(ha.x, ha.y, 2.8, 0, Math.PI * 2);
-  ctx.fillStyle = matGrad(ctx, ha.x - 2.5, ha.y, ha.x + 2.5, ha.y, glove ? gMat : MAT.skin, metalG);
+  ctx.moveTo(-2.9, -1.6);
+  ctx.lineTo(2.9, -1.6);
+  ctx.quadraticCurveTo(3.4, 1.4, 2.6, 3.4);
+  ctx.quadraticCurveTo(0, 4.4, -2.6, 3.4);
+  ctx.quadraticCurveTo(-3.4, 1.4, -2.9, -1.6);
+  ctx.closePath();
+  ctx.fillStyle = matGrad(ctx, -3, 0, 3, 0, hm, metalG);
   ctx.fill();
   ctx.strokeStyle = INK;
   ctx.lineWidth = 0.5;
   ctx.stroke();
+  // jointures
+  ctx.strokeStyle = metalG ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.35)';
+  ctx.lineWidth = 0.45;
+  ctx.beginPath();
+  ctx.moveTo(-2.4, 2.3);
+  ctx.quadraticCurveTo(0, 3.2, 2.4, 2.3);
+  ctx.stroke();
+  if (metalG) {
+    // lames articulées du gantelet
+    ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+    ctx.beginPath();
+    ctx.moveTo(-2.8, 0.2);
+    ctx.lineTo(2.8, 0.2);
+    ctx.stroke();
+  }
+  // pouce, côté intérieur
+  ctx.beginPath();
+  ctx.ellipse(-2.6, 1.2, 1.1, 1.8, 0.4, 0, Math.PI * 2);
+  ctx.fillStyle = hm[1];
+  ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 0.4;
+  ctx.stroke();
+  ctx.restore();
 }
 
 function torsoPath(ctx: CanvasRenderingContext2D, r: Rig): void {
@@ -974,6 +1062,75 @@ function drawCape(ctx: CanvasRenderingContext2D, r: Rig, p: HeroPose, trim: stri
   ctx.stroke();
 }
 
+/** Bandeau de bord riveté d'un casque (arc inférieur de la calotte). */
+function helmBand(ctx: CanvasRenderingContext2D, h: V, rx: number, y: number, m: Mat): void {
+  ctx.beginPath();
+  ctx.moveTo(h.x - rx, y - 1.2);
+  ctx.quadraticCurveTo(h.x, y + 1.6, h.x + rx, y - 1.2);
+  ctx.lineTo(h.x + rx * 0.98, y + 0.9);
+  ctx.quadraticCurveTo(h.x, y + 3.7, h.x - rx * 0.98, y + 0.9);
+  ctx.closePath();
+  ctx.fillStyle = matGrad(ctx, h.x - rx, y, h.x + rx, y, m, true);
+  ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 0.45;
+  ctx.stroke();
+  for (let i = -2; i <= 2; i++) {
+    const u = i / 2.6;
+    const x = h.x + u * rx;
+    const yy = y + 0.25 + (1 - u * u) * 1.4;
+    ctx.beginPath();
+    ctx.arc(x, yy, 0.55, 0, Math.PI * 2);
+    ctx.fillStyle = m[2];
+    ctx.fill();
+  }
+}
+
+/** Camail : maille qui tombe du casque sur la nuque et le haut des épaules. */
+function drawAventail(ctx: CanvasRenderingContext2D, h: V, top: number, rx: number): void {
+  ctx.beginPath();
+  ctx.moveTo(h.x - rx, top);
+  ctx.lineTo(h.x + rx, top);
+  ctx.quadraticCurveTo(h.x + rx + 3, top + 4.5, h.x + rx + 2.4, top + 7.5);
+  ctx.quadraticCurveTo(h.x, top + 9.5, h.x - rx - 2.4, top + 7.5);
+  ctx.quadraticCurveTo(h.x - rx - 3, top + 4.5, h.x - rx, top);
+  ctx.closePath();
+  ctx.fillStyle = matGrad(ctx, h.x - rx - 3, top, h.x + rx + 3, top, MAT.mail, true);
+  ctx.fill();
+  ctx.save();
+  ctx.clip();
+  // anneaux : rangées décalées de petits arcs
+  ctx.strokeStyle = 'rgba(0,0,0,0.5)';
+  ctx.lineWidth = 0.35;
+  for (let row = 0; row < 5; row++) {
+    const y = top + 1 + row * 1.8;
+    for (let x = -rx - 3 + (row % 2) * 0.9; x <= rx + 3; x += 1.8) {
+      ctx.beginPath();
+      ctx.arc(h.x + x, y, 0.8, 0, Math.PI);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 0.5;
+  ctx.stroke();
+}
+
+/** Reflets d'un casque de métal : lune froide en haut à gauche, torches chaudes sur les flancs (contre-jour). */
+function helmShine(ctx: CanvasRenderingContext2D, h: V, rx: number, ry: number): void {
+  ctx.beginPath();
+  ctx.ellipse(h.x - rx * 0.38, h.y - ry * 0.48, rx * 0.26, ry * 0.18, -0.5, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(210,232,255,0.28)';
+  ctx.fill();
+  ctx.lineWidth = 0.7;
+  for (const s of [-1, 1]) {
+    ctx.beginPath();
+    ctx.ellipse(h.x, h.y, rx - 0.6, ry - 0.6, 0, s < 0 ? Math.PI * 0.62 : Math.PI * 0.08, s < 0 ? Math.PI * 0.92 : Math.PI * 0.38);
+    ctx.strokeStyle = 'rgba(255,170,90,0.42)';
+    ctx.stroke();
+  }
+}
+
 /** Tête vue de dos : cheveux ou casque selon l'équipement. */
 function drawHead(ctx: CanvasRenderingContext2D, r: Rig, g: HeroGear, t: number, lean: number): void {
   const h = r.head;
@@ -997,6 +1154,10 @@ function drawHead(ctx: CanvasRenderingContext2D, r: Rig, g: HeroGear, t: number,
     ctx.strokeStyle = INK;
     ctx.lineWidth = 0.6;
     ctx.stroke();
+    if (metal) {
+      helmShine(ctx, h, rx, ry);
+      helmBand(ctx, h, rx * 0.97, h.y + ry * 0.55, mat);
+    }
   };
   switch (style) {
     case 'none': {
@@ -1023,16 +1184,78 @@ function drawHead(ctx: CanvasRenderingContext2D, r: Rig, g: HeroGear, t: number,
       break;
     }
     case 'helm_hood': {
+      const hm = g.helmet?.metal ?? MAT.cloth;
+      // pèlerine : le capuchon s'évase sur le haut des épaules
+      ctx.beginPath();
+      ctx.moveTo(h.x - 7, h.y + 3);
+      ctx.quadraticCurveTo(h.x - 11.5, h.y + 7, h.x - 11, h.y + 12.5);
+      ctx.quadraticCurveTo(h.x, h.y + 15.5, h.x + 11, h.y + 12.5);
+      ctx.quadraticCurveTo(h.x + 11.5, h.y + 7, h.x + 7, h.y + 3);
+      ctx.closePath();
+      ctx.fillStyle = matGrad(ctx, h.x - 11, h.y, h.x + 11, h.y, hm, false);
+      ctx.fill();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 0.6;
+      ctx.stroke();
+      // ourlet de la pèlerine (liseré de la couleur de l'objet)
+      ctx.beginPath();
+      ctx.moveTo(h.x - 10.6, h.y + 11.8);
+      ctx.quadraticCurveTo(h.x, h.y + 14.6, h.x + 10.6, h.y + 11.8);
+      ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      // capuchon
       ctx.beginPath();
       ctx.moveTo(h.x - 7.4, h.y + 6);
       ctx.quadraticCurveTo(h.x - 8.4, h.y - 7, h.x + 1, h.y - 10.5);
       ctx.quadraticCurveTo(h.x + 8.4, h.y - 6, h.x + 7.4, h.y + 6);
       ctx.quadraticCurveTo(h.x, h.y + 10, h.x - 7.4, h.y + 6);
-      ctx.fillStyle = matGrad(ctx, h.x - 8, h.y, h.x + 8, h.y, g.helmet?.metal ?? MAT.cloth, false);
+      ctx.fillStyle = matGrad(ctx, h.x - 8, h.y, h.x + 8, h.y, hm, false);
       ctx.fill();
+      ctx.save();
+      ctx.clip();
+      // modelé : lune froide en haut à gauche, ombre en bas (le tissu retombe)
+      const hg = ctx.createRadialGradient(h.x - 3, h.y - 6, 0.5, h.x - 3, h.y - 6, 9);
+      hg.addColorStop(0, 'rgba(190,215,255,0.22)');
+      hg.addColorStop(1, 'rgba(190,215,255,0)');
+      ctx.fillStyle = hg;
+      ctx.fillRect(h.x - 9, h.y - 11, 18, 21);
+      const vg = ctx.createLinearGradient(0, h.y - 2, 0, h.y + 9);
+      vg.addColorStop(0, 'rgba(0,0,0,0)');
+      vg.addColorStop(1, 'rgba(0,0,0,0.4)');
+      ctx.fillStyle = vg;
+      ctx.fillRect(h.x - 9, h.y - 2, 18, 12);
+      // plis qui convergent vers la pointe, couture dorsale
+      ctx.lineWidth = 0.7;
+      for (const [x0, bend] of [[-5.2, -1.6], [-2.2, -0.6], [3.4, 1.2], [5.8, 1.8]] as const) {
+        ctx.beginPath();
+        ctx.moveTo(h.x + 0.8, h.y - 9.5);
+        ctx.quadraticCurveTo(h.x + x0 * 0.5 + bend, h.y - 1, h.x + x0, h.y + 7.4);
+        ctx.strokeStyle = 'rgba(0,0,0,0.38)';
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.moveTo(h.x + 0.6, h.y - 10);
+      ctx.quadraticCurveTo(h.x - 0.2, h.y - 1, h.x + 0.2, h.y + 8.5);
+      ctx.strokeStyle = 'rgba(255,230,200,0.16)';
+      ctx.lineWidth = 0.5;
+      ctx.stroke();
+      ctx.restore();
       ctx.strokeStyle = INK;
       ctx.lineWidth = 0.6;
       ctx.stroke();
+      // contre-jour chaud des torches sur les flancs du capuchon
+      ctx.lineWidth = 0.8;
+      ctx.strokeStyle = 'rgba(255,170,90,0.4)';
+      for (const s of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(h.x + s * 7.2, h.y + 4.5);
+        ctx.quadraticCurveTo(h.x + s * 8, h.y - 3, h.x + s * 4.5, h.y - 7.4);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.moveTo(h.x - 7.4, h.y + 6);
+      ctx.quadraticCurveTo(h.x, h.y + 10, h.x + 7.4, h.y + 6);
       inlay(ctx, g.helmet, 0.5);
       break;
     }
@@ -1145,6 +1368,7 @@ function drawHead(ctx: CanvasRenderingContext2D, r: Rig, g: HeroGear, t: number,
     default: {
       // bassinet (visored) / barbute : calotte d'acier ; pointe et pivots pour le bassinet
       const pointed = style === 'helm_visored';
+      drawAventail(ctx, h, h.y + 4.5, 6.6);
       ctx.beginPath();
       ctx.moveTo(h.x - 7, h.y + 6);
       ctx.quadraticCurveTo(h.x - 8, h.y - 5, h.x, pointed ? h.y - 12 : h.y - 9);
@@ -1155,12 +1379,21 @@ function drawHead(ctx: CanvasRenderingContext2D, r: Rig, g: HeroGear, t: number,
       ctx.strokeStyle = INK;
       ctx.lineWidth = 0.6;
       ctx.stroke();
+      // arête centrale : ombre à droite, lumière à gauche
       ctx.beginPath();
-      ctx.moveTo(h.x - 0.4, pointed ? h.y - 11 : h.y - 8.5);
-      ctx.quadraticCurveTo(h.x - 0.8, h.y - 1, h.x - 0.4, h.y + 7.6);
-      ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+      ctx.moveTo(h.x + 0.3, pointed ? h.y - 11 : h.y - 8.5);
+      ctx.quadraticCurveTo(h.x + 0.1, h.y - 1, h.x + 0.3, h.y + 5);
+      ctx.strokeStyle = 'rgba(0,0,0,0.4)';
+      ctx.lineWidth = 0.7;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(h.x - 0.5, pointed ? h.y - 11 : h.y - 8.5);
+      ctx.quadraticCurveTo(h.x - 0.8, h.y - 1, h.x - 0.5, h.y + 5);
+      ctx.strokeStyle = 'rgba(255,255,255,0.4)';
       ctx.lineWidth = 0.6;
       ctx.stroke();
+      helmShine(ctx, v(h.x, h.y - 1.5), 7.2, 7.5);
+      helmBand(ctx, h, 7, h.y + 4.6, m);
       if (pointed) {
         for (const s of [-1, 1]) {
           ctx.beginPath();

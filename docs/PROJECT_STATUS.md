@@ -37,7 +37,7 @@ Répartition d'effort visée : 35 % art · 25 % animations/VFX · 15 % gameplay/
 | A1 | ~~Squelettes « en bâtons » : pas de crâne détaillé, cage thoracique, vertèbres, bassin, articulations~~ **corrigé en P2.2** (`SkeletonArt.ts`) | 2 | captures donjon |
 | A6 | Goule et Noyé réutilisent le squelette guerrier (teinte seule) : griffes, chairs, algues et coquillages à ajouter (cf. A3/G2). ~~Mort = enfoncement dans le sol~~ **corrigé en P2.6** : effondrement des os pour tous les looks `skeleton` et `archer` | 3-4 | `npm run visual:sheet -- --subject skeleton` |
 | A2 | ~~Héros = grande silhouette sombre encapuchonnée, peu lisible ; arme petite~~ **corrigé en P2.1** (`HeroArt.ts`) ; reste A5 | 2-3 | captures donjon |
-| A5 | Héros, finitions : jambes encore tubulaires (mollet, genou peu modelés), mains en boules, casque/capuche sombre peu détaillé à l'échelle du jeu, contre-jour discret | 3 | `artifacts/sheet/hero-v5.png`, revue P2.1 |
+| A5 | ~~Héros, finitions : jambes tubulaires, mains en boules, casque/capuche sombre peu détaillé, contre-jour discret~~ **corrigé en P3.1** (cuisses et mollets galbés, poings vus de dos, casques rivetés avec camail et reflets, capuchon plissé avec pèlerine ; contre-jour jugé suffisant, inchangé). Reste mineur : manches encore tubulaires | 3 | `artifacts/sheet/p3-avant.png` → `p3-a.png` |
 | N1 | ~~Frappe du héros sans anticipation~~ **corrigé en P2.6** : armé sur 0,24 s piloté par `atkIn` (vue du combat), retour en douceur. Reste : la mort du héros est une pose à genoux, sans chute au sol (suffisant pour la phase 2 ; à revoir avec les duels, phase 5) | 5 | `npm run visual:anim -- --scene combat --fps 30` |
 | U6 | ~~La barre de vie du héros passe sur ses bottes ; la surbrillance du couloir actif est trop lumineuse~~ **corrigé en P2.7** (barre à gauche des boutons ; couloir menacé à 0,08-0,25 d'opacité) | 2 | `dungeon-combat` |
 | U7 | ~~Étiquette d'attaque collée au nom de l'ennemi ; bannière « COMBAT / ÉTAGE » sur l'ennemi central~~ **corrigé en P2.7** (étiquette 31 px au-dessus de la tête ; bannière dans la bande du haut) | 2 | `npm run visual:anim -- --scene combat` |
@@ -228,6 +228,33 @@ Verdict : **VALIDÉ** pour le périmètre de l'étape 7. Reportés : U3, U4 (hal
 **Bilan de la phase 2** : les 7 étapes sont validées ; la scène de combat de l'acte 1 sert d'étalon. Reste au critère
 de sortie la mesure « 60 i/s » sur GPU réel (P1), impossible dans la session (GPU logiciel) : à faire sur la machine du
 propriétaire avant la publication. La phase 3 (polissage) commence.
+
+## 3 bis. Phase 3 — polissage (ordre du MASTER PROMPT)
+
+1. ~~Héros (A5)~~ **validé le 15/12/2026** (revue P3.1 ci-dessous).
+2. Animations du héros : déjà reprises en P2.6 ; reste la chute au sol (N1, phase 5).
+3. Premier ennemi et ses animations : silhouettes propres pour Goule et Noyé (A6), boucle du carquois de l'archer (A7).
+4. Environnement : dalles usées du sol (A8).
+5. Lumière, FX de combat, UI (U3, U4, U5, U8), FX de loot, cohérence ; gardien de l'acte 1 (A9).
+
+### Revue P3.1 — finitions du héros — 15/12/2026 (skill `game-review`)
+
+Preuves : planches `artifacts/sheet/p3-avant.png` → `p3-a.png` (échelle 360) ; captures en jeu
+`artifacts/captures/apres-p27/` → `p3-heros/` → `p3-heros-b/` (le héros du préréglage porte un **capuchon** : la
+première passe sur les casques de métal ne se voyait pas en jeu, d'où la reprise du capuchon) ; `npm run check` 58/58 ;
+`npm run test:smoke` 8/8 ; `npm run test:visual` 9/12 (écarts limités au héros, x 572-723 / y 341-643) puis références
+`dungeon-*` régénérées et revérifiées 3/3 ; `npm run perf --label p3-heros` : combat p95 161,7 ms (contre 169,9), boss
+p95 164,1 (contre 154,3, +6 %, sous le seuil de 10 %).
+
+| Axe | Note | Constats |
+|---|---|---|
+| Direction artistique | 8 | casques : bandeau riveté, camail de mailles, reflet froid de la lune et reflets chauds des torches — le métal se lit ; capuchon : plis vers la pointe, couture, pèlerine sur les épaules ; jambes : cuisse et mollet galbés, creux du mollet |
+| Lisibilité | 8 | la tête du héros n'est plus une tache sombre à l'échelle du jeu ; silhouettes des 8 tenues inchangées (test d'aplat) |
+| Robustesse technique | 8 | tests verts ; coût d'image dans le bruit de mesure |
+| Cohérence documentaire | 8 | ce document |
+| Règles du projet | 10 | aucun asset ajouté ; rien du gameplay touché |
+
+Verdict : **VALIDÉ**. Reste mineur : manches tubulaires (A5).
 
 ## 4. Matrice des capacités de l'environnement (audit vérifié)
 
