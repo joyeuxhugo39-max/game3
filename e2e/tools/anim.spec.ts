@@ -6,7 +6,8 @@
  *   - anim.mp4 et anim.gif si ffmpeg est installé.
  *
  * Lancer via `npm run visual:anim -- --scene chest --rarity legendary --fps 15 --duration 5`.
- * Scènes : chest (ouverture d'un coffre), idle (coffre au repos), combat, boss.
+ * Scènes : chest (ouverture d'un coffre), idle (coffre au repos), combat, boss, act1 (combat contre les
+ * quatre ennemis de l'acte 1, voir `ACT1_ROSTER`).
  * Le temps du jeu et les animations DOM avancent ensemble (advanceSynced).
  */
 import { test } from '@playwright/test';
@@ -14,7 +15,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { advance, advanceSynced, applyPreset, bootGame, enterDungeon, jumpToBoss, R, RarityName, startFirstFight } from '../harness';
+import { ACT1_ROSTER, advance, advanceSynced, applyPreset, bootGame, enterDungeon, jumpToBoss, R, RarityName, stageFight, startFirstFight } from '../harness';
 
 const scene = process.env.LR_SCENE ?? 'chest';
 const rarity = (process.env.LR_RARITY ?? 'legendary') as RarityName;
@@ -44,13 +45,14 @@ test(`animation ${name}`, async ({ page, browser }) => {
   if (scene === 'chest') {
     if (!(rarity in R)) throw new Error(`rareté inconnue : ${rarity}`);
     await page.evaluate((r) => (window as any).__test.openChest(r), R[rarity]);
-  } else if (scene === 'combat' || scene === 'boss') {
+  } else if (scene === 'combat' || scene === 'boss' || scene === 'act1') {
     await applyPreset(page, scene === 'boss' ? 'veteran' : 'midgame');
     // --tips : conseils du tutoriel réactivés (le préréglage les marque comme vus)
     if (process.env.LR_TIPS) await page.evaluate(() => ((window as any).__test.game.profile.tips = []));
     await enterDungeon(page, Number(process.env.LR_ACT ?? 1));
     if (scene === 'boss') await jumpToBoss(page);
     else await startFirstFight(page);
+    if (scene === 'act1') await stageFight(page, ACT1_ROSTER);
     await advance(page, 0.5);
   }
   const frames: { file: string; t: number }[] = [];

@@ -44,6 +44,7 @@ Répartition d'effort visée : 35 % art · 25 % animations/VFX · 15 % gameplay/
 | A3 | 16 ennemis partagent 5 silhouettes (`skeleton`, `archer`, `brute`, `caster`, `shade`) : l'acte change surtout la teinte. L'archer squelette a sa silhouette propre depuis P2.3, mais Épineux, Arbalétrier noyé et Œil errant réutilisent encore le look `archer` (teinte seule) | 3-4 | `combat/content.ts` |
 | A7 | ~~Capuche de l'archer anthracite sur mur sombre~~ **corrigé en P2.5** (contre-jour de lune). Reste : boucle de la sangle du carquois, petit carré brun sur le sternum | 3 | `artifacts/captures/revue-archer/` |
 | A9 | Boss de l'acte 1 (Gardien des Ossuaires, look `warden`) : formes géométriques (cape en trapèze, côtes en arcs, tête en écu) très en dessous du squelette P2.2 ; à redessiner avec les primitives de `SkeletonArt`. Trop grand : la tête sort du cadre et passe sous la barre du gardien (la refonte doit tenir sous la barre, tête vers y ≈ 160 px en 1280×720) | 3 | `dungeon-boss` |
+| A10 | Ennemis de l'acte 1 hors squelette et archer : ~~Brute d’ossuaire (look `brute` : masse en goutte, bras en traits, massue en ellipse)~~ **corrigée en P3.2** (`BruteArt.ts` ; les brutes des actes 2-4 en héritent, teinte seule — cf. A3) ; reste Nécromancien (`caster` : cône), Rejeton (`shade` : ombre floue) très en dessous du squelette P2.2 ; à redessiner avec les primitives de `SkeletonArt` | 3 | `artifacts/sheet/p3-ennemis.png` |
 | A4 | ~~Arène : sol et murs génériques ; pas encore de crypte gothique (colonnes, arches, tombeaux)~~ **corrigé en P2.4** pour l'acte 1 (`CryptDecor.ts`) ; les actes 2 à 4 gardent le mur générique (G1, phase 4) | 2 | captures |
 | A8 | Sol de l'arène : pavés moussus génériques (texture ambientCG), pas les « dalles usées » d'ART_DIRECTION §5 ; la mousse verte sort de la palette. Aucune dalle CC0 convenable trouvée (PavingStones131 : même pavé moussu) — dalles à peindre ou texture à retoucher | 3 | `artifacts/captures/p2-crypte-e/` |
 | U1 | ~~Carte de conseil du tutoriel masque le héros~~ **corrigé en P2.7** (colonne de droite, sous les ressources ; notifications en haut à gauche pendant un combat) | 2 | `npm run visual:anim -- --scene combat --tips` |
@@ -233,7 +234,9 @@ propriétaire avant la publication. La phase 3 (polissage) commence.
 
 1. ~~Héros (A5)~~ **validé le 15/12/2026** (revue P3.1 ci-dessous).
 2. Animations du héros : déjà reprises en P2.6 ; reste la chute au sol (N1, phase 5).
-3. Premier ennemi et ses animations : silhouettes propres pour Goule et Noyé (A6), boucle du carquois de l'archer (A7).
+3. Premier ennemi et ses animations, puis le reste du bestiaire de l'acte 1 (A10) : ~~Brute d’ossuaire~~ **validée le
+   15/12/2026** (revue P3.2 ci-dessous) ; Nécromancien, Rejeton ; silhouettes propres pour Goule et Noyé (A6), boucle du
+   carquois de l'archer (A7).
 4. Environnement : dalles usées du sol (A8).
 5. Lumière, FX de combat, UI (U3, U4, U5, U8), FX de loot, cohérence ; gardien de l'acte 1 (A9).
 
@@ -255,6 +258,29 @@ p95 164,1 (contre 154,3, +6 %, sous le seuil de 10 %).
 | Règles du projet | 10 | aucun asset ajouté ; rien du gameplay touché |
 
 Verdict : **VALIDÉ**. Reste mineur : manches tubulaires (A5).
+
+### Revue P3.2 — Brute d’ossuaire — 15/12/2026 (skills `perfect-animation`, `game-review`)
+
+Preuves : planche d'avant `artifacts/sheet/p3-ennemis.png` (brute en goutte) → `p3-brute-a.png` (premier jet : membres
+fins, torse en caisson rayé, épaulière en chapeau) → `p3-brute-b.png` (triangle inversé, membres épais, fer gris) →
+`p3-brute-c.png` (omoplates, clavicules épaisses, côtes ombrées) ; en jeu : `artifacts/captures/p3-brute-a/dungeon-act1.png`
+(nouvelle scène d'outil : les quatre ennemis de l'acte 1) ; séquence `artifacts/anim/p32-act1/` (armé 2,6 → 3,2 s, coup à
+3,3 s, retour) ; `npm run check` 58/58 ; `npm run perf -- --scenes act1,combat` : act1 p50 135,1 → 141,1 ms (+4,4 %),
+p95 197,7 → 167,2 (bruit) — l'ancienne brute remise le temps de la mesure « avant » ; banc de la planche : 11,6 ms par
+dessin à l'échelle 1,35 en rendu logiciel (squelette : 4,6 ms à l'échelle 1) ; `npm run test:visual` 12/12 sans
+changement (aucune des scènes surveillées ne contient de brute) ; `npm run test:smoke` 8/8.
+
+| Axe | Note | Constats |
+|---|---|---|
+| Lisibilité | 8 | se lit d'un coup d'œil comme « le gros » de l'acte : triangle inversé, crâne enfoncé, massue au sol ; test d'aplat : silhouette sans équivalent dans le bestiaire ; télégraphe : massue levée **puis** halo de la couleur de l'ennemi |
+| Direction artistique | 8 | même anatomie et mêmes matières que le squelette (os ivoire patiné, encre, lumière en haut à gauche) ; os en faisceaux cerclés, braise dans la cage, crâne cloué, grappe de crânes : « ossuaire » sans texte ; fer gris distinct de la rouille. Reste : cage encore un peu « tonneau » de face |
+| Animation | 8 | armé lisible (massue qui passe par le côté jusqu'au-dessus du crâne, buste qui se ramasse, mâchoire ouverte), frappe avec traînée effilée sur les premières images, retour souple ; mort en effondrement des os (assis, couché, crâne qui roule, massue à plat) |
+| Robustesse technique | 8 | tests verts ; coût d'image +4 % dans la scène la plus chargée (sous le seuil de 10 %) ; aucune règle de combat touchée |
+| Cohérence documentaire | 8 | ART_DIRECTION §4, TECHNICAL_ARCHITECTURE, TESTING_GUIDE (scène `dungeon-act1`, `stageFight`, sujet `brute`, scène `act1` d'animation et de mesure) |
+| Règles du projet | 10 | aucun asset ajouté ; aucune décision remise en cause |
+
+Verdict : **VALIDÉ**. Les brutes des actes 2-4 (Sylvain, Colosse, Dévoreur) héritent de la forme : identité propre à
+donner en phase 4 (A3). Suite : Nécromancien (A10).
 
 ## 4. Matrice des capacités de l'environnement (audit vérifié)
 

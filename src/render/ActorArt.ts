@@ -9,6 +9,7 @@ import { hexToRgb, RGB } from '../core/math';
 import { glowSprite } from './sprites';
 import { clamp01, DEATH_DUR, drawSkeletonWarrior } from './SkeletonArt';
 import { drawSkeletonArcher } from './SkeletonArcher';
+import { drawBrute } from './BruteArt';
 
 export interface ActorPose {
   t: number;
@@ -185,81 +186,6 @@ function paintFigure(
 // ===========================================================================
 // ENNEMIS
 // ===========================================================================
-
-/** Brute : masse voûtée, épaules énormes, massue. */
-function brute(ctx: CanvasRenderingContext2D, p: ActorPose): void {
-  const c = rgb(p.tint);
-  const breathe = Math.sin(p.t * 1.6) * 1.5;
-  const lift = p.windup;
-  // jambes
-  ctx.fillStyle = css(c, 1, 0.3);
-  for (const s of [-1, 1]) {
-    ctx.beginPath();
-    ctx.moveTo(s * 8, -36);
-    ctx.lineTo(s * 22, -30);
-    ctx.lineTo(s * 20, 0);
-    ctx.lineTo(s * 8, 0);
-    ctx.closePath();
-    ctx.fill();
-  }
-  // torse
-  ctx.fillStyle = bodyFill(ctx, -96, -26, c, 0.9);
-  ctx.beginPath();
-  ctx.moveTo(-18, -30);
-  ctx.bezierCurveTo(-40, -40, -46, -80 - breathe, -26, -92 - breathe);
-  ctx.quadraticCurveTo(0, -100 - breathe, 26, -92 - breathe);
-  ctx.bezierCurveTo(46, -80 - breathe, 40, -40, 18, -30);
-  ctx.closePath();
-  ctx.fill();
-  rim(ctx, 'rgba(255,226,190,0.25)', 1.8);
-  // plaques d'os / armure
-  ctx.strokeStyle = 'rgba(0,0,0,0.35)';
-  ctx.lineWidth = 1.5;
-  for (let i = 0; i < 3; i++) {
-    ctx.beginPath();
-    ctx.ellipse(0, -52 - i * 11, 20 - i * 2, 6, 0, 0.15, Math.PI - 0.15);
-    ctx.stroke();
-  }
-  // tête (petite, enfoncée)
-  ctx.fillStyle = css(c, 1, 0.55);
-  ctx.beginPath();
-  ctx.ellipse(0, -96 - breathe, 9, 8, 0, 0, Math.PI * 2);
-  ctx.fill();
-  eyes(ctx, 0, -97 - breathe, 3.2, 1.3, p.accent, 0.7 + lift * 0.6);
-  // bras + massue
-  const ang = -0.3 - lift * 2.1 + p.attack * 2.6;
-  for (const s of [-1, 1]) {
-    const sx = s * 30;
-    const sy = -84 - breathe;
-    const isWeapon = s === 1;
-    const a = isWeapon ? ang : 0.25;
-    const ex = sx + Math.sin(a) * 30 * s;
-    const ey = sy + Math.cos(a) * 30;
-    ctx.strokeStyle = css(c, 1, 0.45);
-    ctx.lineWidth = 11;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(sx, sy);
-    ctx.lineTo(ex, ey);
-    ctx.stroke();
-    if (isWeapon) {
-      const mx = ex + Math.sin(a) * 34;
-      const my = ey + Math.cos(a) * 34;
-      ctx.strokeStyle = '#2a1e16';
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.moveTo(ex, ey);
-      ctx.lineTo(mx, my);
-      ctx.stroke();
-      ctx.fillStyle = '#4a4440';
-      ctx.beginPath();
-      ctx.ellipse(mx, my, 11, 9, a, 0, Math.PI * 2);
-      ctx.fill();
-      rim(ctx, 'rgba(255,226,190,0.3)');
-      if (lift > 0) glow(ctx, mx, my, 20 + lift * 26, p.accent, lift * 0.9);
-    }
-  }
-}
 
 /** Lanceur de sorts : robe en cloche, capuche, orbe. */
 function caster(ctx: CanvasRenderingContext2D, p: ActorPose): void {
@@ -737,7 +663,7 @@ function velzhar(ctx: CanvasRenderingContext2D, p: ActorPose): void {
 const DRAW: Record<string, (ctx: CanvasRenderingContext2D, p: ActorPose) => void> = {
   skeleton: drawSkeletonWarrior,
   archer: drawSkeletonArcher,
-  brute,
+  brute: drawBrute,
   caster,
   shade,
   warden,
@@ -750,7 +676,7 @@ const DRAW: Record<string, (ctx: CanvasRenderingContext2D, p: ActorPose) => void
  * Dessine un ennemi. (x, y) = pieds en espace virtuel, s = pixels par mètre.
  */
 /** Looks dont la mort est un effondrement des os (sur `DEATH_DUR`) ; les autres s'enfoncent dans le sol. */
-const COLLAPSE = new Set(['skeleton', 'archer']);
+const COLLAPSE = new Set(['skeleton', 'archer', 'brute']);
 
 /** Durée de la mort d'un look (s) : `p.dead` va de 0 à 1 sur cette durée. */
 export function deathDuration(look: string): number {

@@ -59,7 +59,9 @@ Historique : au seuil 0,1 (défaut Playwright), A et B **passaient** (contre-tes
 
 ### Scènes nommées (`e2e/harness.ts › SCENES`)
 `hall`, `hall-fresh`, `reveal-common|uncommon|rare|epic|legendary|mythic`, `panel-inventory|character|forge|codex|rates|dungeon`,
-`dungeon-map`, `dungeon-combat`, `dungeon-boss`. Profils : `fresh`, `midgame` (30 coffres, niveau ~24), `veteran` (4 actes).
+`dungeon-map`, `dungeon-combat`, `dungeon-boss` ; outil hors régression : `dungeon-act1` (les quatre ennemis de l'acte 1 dans la
+même image : guerrier, brute, archer, nécromancien — `ACT1_ROSTER`, composé par `stageFight`, qui remplace les ennemis du
+combat en cours). Profils : `fresh`, `midgame` (30 coffres, niveau ~24), `veteran` (4 actes).
 Ajouter une scène : une entrée dans `SCENES` ; l'ajouter à `REGRESSION_SCENES` (`visual.spec.ts`) si elle doit être surveillée.
 
 **Piège : ne rien modifier sous `src/` pendant une exécution Playwright.** Les tests tournent contre le serveur Vite
@@ -77,16 +79,18 @@ Le hook de protection refuse toute écriture directe dans `e2e/__screenshots__/`
 
 ## 5. Inspection des animations
 
-`npm run visual:anim -- --scene <chest|idle|combat|boss> [--rarity mythic] [--act 2] [--fps 15] [--duration 5] [--size 1600x900] [--keys 0.3:KeyE,1.2:Space] [--tips]`
+`npm run visual:anim -- --scene <chest|idle|combat|boss|act1> [--rarity mythic] [--act 2] [--fps 15] [--duration 5] [--size 1600x900] [--keys 0.3:KeyE,1.2:Space] [--tips]`
 (`--keys` : touches pressées à l'instant donné, en secondes de temps de jeu — frappe `KeyE`, parade `Space`, déplacement `KeyA`/`KeyD` ;
 `--tips` : conseils du tutoriel réactivés, pour vérifier la place de leur carte.)
 
-Planche de personnage : `npm run visual:sheet [-- --subject hero|skeleton|archer --scale 240 --name hero-v2]` → `artifacts/sheet/<nom>.png`.
+Planche de personnage : `npm run visual:sheet [-- --subject hero|skeleton|archer|brute --scale 240 --name hero-v2]` → `artifacts/sheet/<nom>.png`.
 `hero` — ligne 1 : une tenue dans toutes les poses (repos, armé 50/100 %, impact, retour de frappe, parade, coup reçu,
 pas, à terre 35/100 %) ; ligne 2 : 8 tenues au repos (l'équipement doit changer la silhouette). `skeleton` — ligne 1 : repos, armé 50/100 %, frappe,
 retour, coup reçu, étourdi ; ligne 2 : variantes (goule, noyé) et autres ennemis. `archer` — ligne 1 : cycle de tir
 (repos, carquois, encoche, traction, pleine traction, lâcher, salve, coup reçu) ; ligne 2 : retour, étourdi,
-orientation à droite, demi-tour, variantes de teinte, guerrier pour comparaison. Ligne 3 : la ligne 2 en aplat noir,
+orientation à droite, demi-tour, variantes de teinte, guerrier pour comparaison. `brute` (taille 1, cellules plus larges) —
+ligne 1 : repos, armé 50/100 %, frappe (avec traînée), retour, coup reçu, étourdi ; ligne 2 : variantes des actes 2 à 4,
+squelette à l'échelle relative du bestiaire, armé 75 %, frappe 0,8, contre-jour. Ligne 3 : la ligne 2 en aplat noir,
 seuil d'opacité à 50 % (halos et ombre douce exclus) — test de silhouette d'ART_DIRECTION §4. Ligne 4 (`skeleton`,
 `archer`) : la mort image par image (0 → 1,35 s, durée réelle `deathDuration`). À regarder avant toute
 capture d'arène. L'outil affiche aussi le **coût CPU d'un dessin** du personnage à l'échelle du jeu (page en temps
@@ -114,7 +118,7 @@ Tester un hook : `echo '<json>' | CLAUDE_PROJECT_DIR=$PWD node .claude/hooks/<sc
 | Commande | Mesure | Sortie | Skill |
 |---|---|---|---|
 | `npm run ui:audit -- --only a,b [--strict] [--label x]` | contraste WCAG (fond composé des ancêtres, sinon estimé), cibles < 24 px, texte < 12 px, éléments hors écran, chevauchements | `artifacts/ui-audit/<label>/<scène>.json` + résumé ; `--strict` échoue s'il reste une erreur | `perfect-ui` |
-| `npm run perf -- --scenes hall,chest,combat,boss [--frames 240] [--label x]` | après 30 images de chauffe : coût d'une image (médiane, p95, max, % > 16,7 ms) et image complète avec `gl.finish()` (GPU compris), cadence rAF réelle 3 s, particules max, tas JS, nœuds DOM — en temps réel (horloge non simulée) | `artifacts/perf/<label>/report.md` + `.json` | `performance` |
+| `npm run perf -- --scenes hall,chest,combat,boss[,act1] [--frames 240] [--label x]` | après 30 images de chauffe : coût d'une image (médiane, p95, max, % > 16,7 ms) et image complète avec `gl.finish()` (GPU compris), cadence rAF réelle 3 s, particules max, tas JS, nœuds DOM — en temps réel (horloge non simulée) | `artifacts/perf/<label>/report.md` + `.json` | `performance` |
 | `npm run loot:report [-- <tirages> <graine>]` | par coffre : poids, % affiché (normalisé), % observé, écart en σ ; pitié (promotions, plus longue série) ; sortie 1 si \|z\| > 4 ou pitié > Rare | `artifacts/loot-report.md` | `loot-balance` |
 | `npm run visual:stability -- --only a,b [--shots 10] [--args "--flag"]` | nombre de rendus distincts d'une scène figée (doit être 1) ; `--args` essaie des options Chromium | console ; échec si > 1 variante | diagnostic D4 |
 

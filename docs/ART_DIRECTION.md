@@ -64,6 +64,19 @@ Exigence : un personnage se reconnaît **à sa silhouette seule** (test : rempli
   pointe (couleur de l'ennemi) monte avec la traction. Salve : plusieurs flèches encochées en éventail. L'archer
   se tourne vers sa cible (orientation miroir, éclairage toujours en haut à gauche). Contrôle :
   `npm run visual:sheet -- --subject archer`.
+- **Brute d'ossuaire** (`src/render/BruteArt.ts`, primitives de `SkeletonArt`, défaut A10) : silhouette opposée aux
+  deux squelettes — **triangle inversé** : épaules haussées plus hautes que la base du cou (omoplates sombres qui
+  donnent la masse du haussement), crâne enfoncé entre une épaulière de fer à gauche et une grappe de crânes à droite,
+  cage en tonneau qui s'affine vers le bassin, bras qui pendent jusqu'aux genoux, jambes courtes et arquées. Os **en
+  faisceaux** : chaque humérus et chaque fémur est doublé d'un os plus fin lié par un cerclage de fer ; radius + ulna et
+  tibia + fibula toujours en deux os. Cage bourrée d'ossements sombres où couve une braise de la couleur de l'ennemi
+  (discrète au repos, avivée par l'armé) ; une côte brisée ; chaîne pendue au collier **sur le flanc** (le sternum reste
+  visible). Côtes du bas et flanc droit plus sombres (torche en haut à gauche). Fer gris sombre (`IRON`), distinct de la
+  rouille brune du squelette. Arme : fémur de géant clouté, tête fémorale en pommeau, dessiné en coordonnées de scène
+  (la lumière ne tourne pas avec la massue). Coup : massue levée au-dessus du crâne (derrière lui), tête embrasée à la
+  couleur de l'ennemi, puis abattue devant lui avec une **traînée** de poussière d'os en croissant effilé (premières
+  images du coup seulement). Mort : genoux qui cèdent, assis, buste couché à gauche, crâne qui roule, massue à plat.
+  Contrôle : `npm run visual:sheet -- --subject brute`, `npm run visual:capture -- --only dungeon-act1`.
 - **Héros** : proportions héroïques (≈ 7 têtes), visage ou heaume lisible, matériaux distincts (cuir, bronze, tissu),
   arme à l'échelle réelle, équipement porté visible (casque, armure, bouclier changent l'apparence).
   Mis en œuvre dans `src/render/HeroArt.ts` (squelette 2D articulé, vue de dos de trois quarts) ; règles :

@@ -196,6 +196,26 @@ export async function jumpToBoss(page: Page): Promise<void> {
   await advanceUntil(page, () => (window as any).__test.dungeon.phase === 'combat', 15, 'fin de l’introduction du gardien');
 }
 
+/**
+ * Remplace les ennemis du combat en cours (outil de test : composer une rencontre précise, par exemple
+ * tout le bestiaire d'un acte). Les ennemis apparaissent aussitôt (animation de surgissement).
+ */
+export async function stageFight(page: Page, spawns: { id: string; lane: number; row: number }[]): Promise<void> {
+  await page.evaluate((spawns) => {
+    const sim = (window as any).__test.dungeon.sim;
+    sim.enemies.length = 0;
+    for (const s of spawns) sim.spawn(s, 0);
+  }, spawns);
+}
+
+/** Bestiaire de l'acte 1 au complet : guerrier, brute, archer, nécromancien. */
+export const ACT1_ROSTER = [
+  { id: 'a1_skel', lane: 0, row: 0 },
+  { id: 'a1_brute', lane: 1, row: 0 },
+  { id: 'a1_archer', lane: 2, row: 1 },
+  { id: 'a1_necro', lane: 0, row: 1 },
+];
+
 /** Avance le combat jusqu'à ce qu'un ennemi prépare une attaque (télégraphe visible). */
 export async function advanceUntilTelegraph(page: Page, maxSeconds = 12): Promise<boolean> {
   try {
@@ -239,6 +259,15 @@ export const SCENES: Record<string, (page: Page) => Promise<void>> = {
     await enterDungeon(page, 1);
     await startFirstFight(page);
     await advance(page, 1.0);
+    await advanceUntilTelegraph(page);
+  },
+  // outil (hors régression) : les quatre ennemis de l'acte 1 dans la même image
+  'dungeon-act1': async (page) => {
+    await applyPreset(page, 'midgame');
+    await enterDungeon(page, 1);
+    await startFirstFight(page);
+    await stageFight(page, ACT1_ROSTER);
+    await advance(page, 1.2);
     await advanceUntilTelegraph(page);
   },
   'dungeon-boss': async (page) => {

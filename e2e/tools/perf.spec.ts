@@ -1,6 +1,7 @@
 /**
  * Outil (pas un test) : mesure de performance par scène — skill `performance`.
- *   npm run perf -- [--scenes hall,chest,combat,boss] [--frames 240] [--label avant] [--size 1280x720]
+ *   npm run perf -- [--scenes hall,chest,combat,boss,act1] [--frames 240] [--label avant] [--size 1280x720]
+ * act1 : combat contre les quatre ennemis de l'acte 1 (`ACT1_ROSTER`), le plus chargé en dessin d'ennemis.
  *
  * Deux mesures, en temps réel (pas d'horloge simulée) :
  *  1. coût CPU d'une image (mise à jour + dessin + envoi au GPU) : `renderer.advance(1/60)` chronométré
@@ -14,7 +15,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from '@playwright/test';
-import { advance, applyPreset, bootGame, enterDungeon, jumpToBoss, R, startFirstFight } from '../harness';
+import { ACT1_ROSTER, advance, applyPreset, bootGame, enterDungeon, jumpToBoss, R, stageFight, startFirstFight } from '../harness';
 
 const scenes = (process.env.LR_SCENES ?? 'hall,chest,combat,boss').split(',').filter(Boolean);
 const frames = Number(process.env.LR_FRAMES ?? 240);
@@ -32,11 +33,12 @@ const rows: Row[] = [];
 for (const scene of scenes) {
   test(`performance ${scene}`, async ({ page }) => {
     const { errors } = await bootGame(page, { realTime: true });
-    if (scene === 'combat' || scene === 'boss') {
+    if (scene === 'combat' || scene === 'boss' || scene === 'act1') {
       await applyPreset(page, scene === 'boss' ? 'veteran' : 'midgame');
       await enterDungeon(page, 1);
       if (scene === 'boss') await jumpToBoss(page);
       else await startFirstFight(page);
+      if (scene === 'act1') await stageFight(page, ACT1_ROSTER);
       await advance(page, 0.5);
     } else if (scene === 'chest') {
       await page.evaluate((r) => (window as any).__test.openChest(r), R.legendary);

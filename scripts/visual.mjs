@@ -8,7 +8,7 @@
  *   node scripts/visual.mjs perf [--scenes hall,chest,combat,boss] [--frames 240] [--label nom] [--size 1280x720]
  *   node scripts/visual.mjs ui-audit [--only hall,panel-forge] [--mobile] [--label nom] [--strict]
  *   node scripts/visual.mjs stability [--only hall,reveal-mythic] [--shots 10] [--args "--flag-chromium"]
- *   node scripts/visual.mjs sheet [--subject hero|skeleton|archer] [--scale 240] [--name nom]
+ *   node scripts/visual.mjs sheet [--subject hero|skeleton|archer|brute] [--scale 240] [--name nom]
  *   node scripts/visual.mjs list      (scènes disponibles)
  *
  * Les fichiers sont écrits dans artifacts/ (ignoré par git).
@@ -75,8 +75,8 @@ switch (cmd) {
     set('LR_NAME', args.name);
     break;
   case 'list':
-    console.log('Scènes de capture : hall, hall-fresh, reveal-common … reveal-mythic, panel-inventory, panel-character, panel-forge, panel-codex, panel-rates, panel-dungeon, dungeon-map, dungeon-combat, dungeon-boss');
-    console.log('Animations : chest (--rarity common…mythic), idle, combat, boss');
+    console.log('Scènes de capture : hall, hall-fresh, reveal-common … reveal-mythic, panel-inventory, panel-character, panel-forge, panel-codex, panel-rates, panel-dungeon, dungeon-map, dungeon-combat, dungeon-boss, dungeon-act1 (outil)');
+    console.log('Animations : chest (--rarity common…mythic), idle, combat, boss, act1');
     process.exit(0);
   default:
     console.log('Usage : node scripts/visual.mjs capture|anim|perf|ui-audit|stability|sheet|list [options] (voir TESTING_GUIDE.md)');
