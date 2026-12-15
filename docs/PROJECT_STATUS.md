@@ -10,7 +10,7 @@
 | 0. Studio : agents, skills, hooks, contrôle visuel, mémoire | **validé** (rapport §7) |
 | 1. Audit complet + plan | **fait** (ce document, §2 à §4) |
 | 2. Scène de référence parfaite (héros, 2 ennemis, 1er donjon, lumière, UI, animations) | **étapes 1 à 7 validées** (héros, squelette guerrier, archer, crypte, lumière, animations, UI de combat) ; critère « 60 i/s » en attente d'une mesure sur GPU réel (P1) |
-| 3. Polissage dans l'ordre : héros → animations héros → 1er ennemi → ses animations → environnement → lumière → FX de combat → UI → FX de loot → cohérence | **en cours** : P3.1 héros, P3.2 Brute d’ossuaire, P3.3 Nécromancien, P3.4 Gardien des Ossuaires validés ; suite : A7, A8, lumière, FX, UI (U3-U5, U8), FX de loot |
+| 3. Polissage dans l'ordre : héros → animations héros → 1er ennemi → ses animations → environnement → lumière → FX de combat → UI → FX de loot → cohérence | **en cours** : P3.1 héros, P3.2 Brute d’ossuaire, P3.3 Nécromancien, P3.4 Gardien des Ossuaires validés, P3.5 boucle du carquois (A7) corrigée ; suite : A8, lumière, FX, UI (U3-U5, U8), FX de loot |
 | 4. Gameplay (5 zones, ≥ 15 types d'ennemis, équilibrage) | à faire |
 | 5. Multijoueur compétitif (profils, comparateur, duels 1v1, classement, saisons) | à faire |
 | 6. Validation finale (release-check) | à faire |
@@ -42,7 +42,7 @@ Répartition d'effort visée : 35 % art · 25 % animations/VFX · 15 % gameplay/
 | U6 | ~~La barre de vie du héros passe sur ses bottes ; la surbrillance du couloir actif est trop lumineuse~~ **corrigé en P2.7** (barre à gauche des boutons ; couloir menacé à 0,08-0,25 d'opacité) | 2 | `dungeon-combat` |
 | U7 | ~~Étiquette d'attaque collée au nom de l'ennemi ; bannière « COMBAT / ÉTAGE » sur l'ennemi central~~ **corrigé en P2.7** (étiquette 31 px au-dessus de la tête ; bannière dans la bande du haut) | 2 | `npm run visual:anim -- --scene combat` |
 | A3 | 16 ennemis partagent 5 silhouettes (`skeleton`, `archer`, `brute`, `caster`, `shade`) : l'acte change surtout la teinte. L'archer squelette a sa silhouette propre depuis P2.3, mais Épineux, Arbalétrier noyé et Œil errant réutilisent encore le look `archer` (teinte seule) | 3-4 | `combat/content.ts` |
-| A7 | ~~Capuche de l'archer anthracite sur mur sombre~~ **corrigé en P2.5** (contre-jour de lune). Reste : boucle de la sangle du carquois, petit carré brun sur le sternum | 3 | `artifacts/captures/revue-archer/` |
+| A7 | ~~Capuche de l'archer anthracite sur mur sombre~~ **corrigé en P2.5** (contre-jour de lune). ~~Reste : boucle de la sangle du carquois, petit carré brun sur le sternum~~ **corrigé en P3.5** (`drawStrap` : boucle de fer orientée le long de la sangle, cadre plus large qu'elle, ardillon, sangle repliée, trous — aussi sur les sangles du guerrier et de la brute) | 3 | `artifacts/captures/revue-archer/` |
 | A9 | ~~Boss de l'acte 1 (Gardien des Ossuaires, look `warden`) : formes géométriques (cape en trapèze, côtes en arcs, tête en écu) très en dessous du squelette P2.2 ; trop grand : la tête sort du cadre et passe sous la barre du gardien~~ **corrigé en P3.4** (`WardenArt.ts` : chevalier squelette en bronze patiné, primitives de `SkeletonArt` ; taille 2,1 → 1,56 ≈ 1,75 m, rapproché à Z 5,25 ; barre du boss remontée dans la bande du haut — couronne sous le nom d'attaque en 1280×720) | 3 | `dungeon-boss` |
 | A10 | Ennemis de l'acte 1 hors squelette et archer : ~~Brute d’ossuaire (look `brute` : masse en goutte, bras en traits, massue en ellipse)~~ **corrigée en P3.2** (`BruteArt.ts` ; les brutes des actes 2-4 en héritent, teinte seule — cf. A3) ; ~~Nécromancien (`caster` : cône)~~ **corrigé en P3.3** (`NecroArt.ts` ; druidesse, prêtre et Voix du Néant en héritent, teinte seule — cf. A3) ; bestiaire de l'acte 1 complet (reste son boss, A9). Le Rejeton (`shade` : ombre floue) figurait ici par erreur : c'est un ennemi de l'**acte 4** (et l'invocation du Rappel des morts en acte 4) — reporté en phase 4 avec A3 | 3 | `artifacts/sheet/p3-ennemis.png` |
 | A11 | Boss des actes 2-4 (Mère-Ronce, Roi Noyé, Vel’Zhar) : formes anciennes, taille 2,2 à Z 6,1 — le réglage de l'ancien Gardien, dont la tête sortait du cadre : même défaut **probable, non vérifié** (la séquence `--scene boss --act 2` a bloqué dans sa mise en place, avant la première image ; outil à corriger). À refaire comme le Gardien (taille ≈ 1,6, Z propre `BOSS_Z_LOOK`) | 4 | à capturer |
@@ -241,8 +241,8 @@ propriétaire avant la publication. La phase 3 (polissage) commence.
 2. Animations du héros : déjà reprises en P2.6 ; reste la chute au sol (N1, phase 5).
 3. Premier ennemi et ses animations, puis le reste du bestiaire de l'acte 1 (A10) : ~~Brute d’ossuaire~~ **validée le
    15/12/2026** (revue P3.2 ci-dessous) ; ~~Nécromancien~~ **validé le 15/12/2026** (revue P3.3) ; ~~boss de l'acte 1,
-   le Gardien des Ossuaires (A9)~~ **validé le 15/12/2026** (revue P3.4) ; Rejeton (acte 4) reporté en phase 4 ; silhouettes propres pour Goule et Noyé (A6), boucle du
-   carquois de l'archer (A7).
+   le Gardien des Ossuaires (A9)~~ **validé le 15/12/2026** (revue P3.4) ; Rejeton (acte 4) reporté en phase 4 ; silhouettes propres pour Goule et Noyé (A6) ; ~~boucle du
+   carquois de l'archer (A7)~~ **corrigée le 15/12/2026** (P3.5 ci-dessous).
 4. Environnement : dalles usées du sol (A8).
 5. Lumière, FX de combat, UI (U3, U4, U5, U8), FX de loot, cohérence.
 
@@ -346,6 +346,15 @@ Défaut mineur : l'aplat de l'armé du fracas est proche du repos (épée devant
 et le télégraphe au sol des couloirs touchés. Verdict : **VALIDÉ**. Bestiaire de l'acte 1 complet. Les boss des actes 2-4
 (Mère-Ronce, Roi Noyé, Vel’Zhar) gardent leurs formes anciennes (phase 4, A11). Suite : boucle du carquois (A7), dalles du
 sol (A8).
+
+### P3.5 — boucle de la sangle du carquois (A7) — 15/12/2026
+
+Preuves : `artifacts/sheet/p35-archer-avant.png` (carré droit brun, lu comme une pièce cousue) → `p35-archer-a.png`
+(boucle orientée, ardillon, trous) ; en jeu `artifacts/captures/p35-a/` → `p35-b/` (fer éclairci : la boucle se détache
+du cuir à l'échelle du jeu ; même boucle sur l'épaulière du guerrier et l'épaule de la brute) ; `npm run check` 58/58 ;
+banc de la planche archer 3,57 → 3,53 ms ; `npm run test:visual` 11/12 puis référence `dungeon-combat` régénérée et
+regardée : 935 pixels, tous sur les trois sangles (x 390-851, y 212-307 en 1280×720) ; `npm run test:smoke` 8/8.
+Retouche d'un défaut déjà noté : pas de revue complète. Suite : dalles usées du sol (A8).
 
 ## 4. Matrice des capacités de l'environnement (audit vérifié)
 

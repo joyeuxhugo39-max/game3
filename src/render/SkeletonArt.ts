@@ -912,13 +912,47 @@ export function drawStrap(ctx: CanvasRenderingContext2D, a: V, b: V): void {
   g.addColorStop(0.5, STRAP[2]);
   g.addColorStop(1, STRAP[1]);
   inkFill(ctx, g, 0.7);
-  // boucle rouillée
+  // boucle de fer rouillé, orientée le long de la sangle (un carré droit se lisait comme une pièce cousue, A7) :
+  // cadre plus large que la sangle, ardillon, sangle repliée sous le cadre, deux trous après la boucle
   const q = mix(a, b, 0.42);
+  ctx.save();
+  ctx.translate(q.x, q.y);
+  ctx.rotate(Math.atan2(d.y, d.x));
+  ctx.fillStyle = STRAP[0];
+  ctx.fillRect(-2.6, -1.3, 1.5, 2.6);
   ctx.beginPath();
-  ctx.rect(q.x - 1.6, q.y - 1.6, 3.2, 3.2);
-  ctx.strokeStyle = RUST[2];
-  ctx.lineWidth = 0.7;
+  ctx.roundRect(-1.4, -2.1, 2.8, 4.2, 0.9);
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.9;
   ctx.stroke();
+  // fer plus clair que le cuir : la boucle se détache de la sangle à l'échelle du jeu
+  ctx.strokeStyle = RUST[2];
+  ctx.lineWidth = 0.9;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-0.9, -2.1);
+  ctx.lineTo(1, -2.1);
+  ctx.strokeStyle = '#d2bca4';
+  ctx.lineWidth = 0.5;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-1.4, 0);
+  ctx.lineTo(2, 0);
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.strokeStyle = RUST[2];
+  ctx.lineWidth = 0.45;
+  ctx.stroke();
+  ctx.fillStyle = INK;
+  for (const x of [3.8, 5.6]) {
+    ctx.beginPath();
+    ctx.arc(x, 0, 0.42, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
 }
 
 function drawRag(ctx: CanvasRenderingContext2D, r: SRig, t: number): void {
