@@ -3,7 +3,7 @@
  * poussière en suspension, lumières dynamiques et coffre.
  */
 import { hexToRgb, RGB } from '../core/math';
-import type { ArenaRenderer } from './ArenaRenderer';
+import type { ArenaRenderer, ShadowCaster } from './ArenaRenderer';
 import type { ChestAnimationController } from './ChestAnimationController';
 import { CRYPT_TORCH, CryptDecor } from './CryptDecor';
 import type { Light } from './Compositor';
@@ -94,6 +94,7 @@ export class HallScene {
     const r = this.r;
     const ch = this.chest;
     const lights: Light[] = [];
+    const casters: ShadowCaster[] = [];
     const tc = ch.torchColor;
     const lit = ch.torchesLit;
     for (let i = 0; i < 2; i++) {
@@ -102,7 +103,9 @@ export class HallScene {
       const lx = crypt ? side * CRYPT_TORCH.X : side * 4.2;
       const ly = crypt ? CRYPT_TORCH.Y + 0.25 : 0.3;
       lights.push({ x: lx, y: ly, z: 7.1, radius: 0.7, r: tc.r / 255, g: tc.g / 255, b: tc.b / 255, intensity: 8 * this.flicker[i] * lit });
+      if (this.arena) casters.push({ X: lx, Y: ly, Z: crypt ? CRYPT_TORCH.Z : 7.1, i: this.flicker[i] * lit });
     }
+    if (this.arena) this.arena.casters = casters;
     if (this.arena) {
       const key = 1 - r.room.darkness;
       lights.push({ x: 0, y: 3.4, z: 4.2, radius: 3.6, r: 0.6, g: 0.64, b: 0.8, intensity: 1.25 * key, spot: 0.86 });

@@ -160,7 +160,7 @@ test(`planche ${subject}`, async ({ page }) => {
         sposes.forEach(([label, over], i) => cell(i, 0, label, (ctx, x, y) => actors.drawEnemy(ctx, 'skeleton', x, y, scale, 1, { ...ep, ...over })));
         others.forEach(([label, look, over], i) => cell(i, 1, label, (ctx, x, y) => actors.drawEnemy(ctx, look, x, y, scale, sz(look), { ...ep, ...over })));
         others.forEach(([label, look, over], i) => cell(i, 2, label, (ctx, x, y) => actors.drawEnemy(ctx, look, x, y, scale, sz(look), { ...ep, ...over }), true));
-        return { img: c.toDataURL('image/png'), bench: bench((ctx, i) => actors.drawEnemy(ctx, 'skeleton', 200, 330, 190, 1, { ...ep, t: i * 0.016, windup: (i % 60) / 60 })) };
+        return { img: c.toDataURL('image/png'), bench: bench((ctx, i) => actors.drawEnemy(ctx, 'skeleton', 200, 330, 190, 1, { ...ep, t: i * 0.016, windup: (i % 60) / 60, rim: { a: 0.45, x: 0.6 } })) };
       }
       if (subject === 'archer') {
         g.fillText('Archer squelette — cycle de tir, orientations, variantes, test de silhouette', 12, 24);
@@ -190,7 +190,7 @@ test(`planche ${subject}`, async ({ page }) => {
         cyc.forEach(([label, over], i) => cell(i, 0, label, (ctx, x, y) => actors.drawEnemy(ctx, 'archer', x, y, scale, 0.95, { ...ep, ...over })));
         row2.forEach(([label, look, over], i) => cell(i, 1, label, (ctx, x, y) => actors.drawEnemy(ctx, look, x, y, scale, sz(look), { ...ep, ...over })));
         row2.forEach(([label, look, over], i) => cell(i, 2, label, (ctx, x, y) => actors.drawEnemy(ctx, look, x, y, scale, sz(look), { ...ep, ...over }), true));
-        return { img: c.toDataURL('image/png'), bench: bench((ctx, i) => actors.drawEnemy(ctx, 'archer', 200, 330, 190, 0.95, { ...ep, t: i * 0.016, draw: (i % 60) / 60, windup: ((i % 60) / 60) ** 2 })) };
+        return { img: c.toDataURL('image/png'), bench: bench((ctx, i) => actors.drawEnemy(ctx, 'archer', 200, 330, 190, 0.95, { ...ep, t: i * 0.016, draw: (i % 60) / 60, windup: ((i % 60) / 60) ** 2, rim: { a: 0.45, x: -0.6 } })) };
       }
       g.fillText('Héros — poses (tenue « écailles »), tenues au repos, test de silhouette', 12, 24);
       const ref = loadouts[1];

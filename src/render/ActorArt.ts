@@ -37,7 +37,20 @@ export interface ActorPose {
   shots?: number;
   /** Orientation vers la cible : −1 à gauche, +1 à droite (valeurs intermédiaires pendant un demi-tour). */
   face?: number;
+  /**
+   * Contre-jour froid (clair de lune) : intensité 0..1 et provenance latérale à l'écran (−1 : la lumière vient
+   * de la gauche, +1 : de la droite, 0 : d'en haut). Absent : pas de contre-jour.
+   */
+  rim?: { a: number; x: number };
 }
+
+/** Couleur du clair de lune (ART_DIRECTION §3 : source froide). */
+const MOON_RIM = 'rgb(165,218,255)';
+/** Épaisseur du contre-jour, en unités de la figure (≈ 100 par mètre). */
+const RIM_W = 1.7;
+/** Cadre de peinture des figures (unités de la figure, pieds en 0) : couvre armes levées et salves. */
+const BOX_ACTOR: [number, number, number, number] = [-100, -192, 100, 14];
+const BOX_BOSS: [number, number, number, number] = [-150, -215, 150, 16];
 
 const rgbCache = new Map<string, RGB>();
 function rgb(hex: string): RGB {
@@ -86,7 +99,24 @@ function eyes(ctx: CanvasRenderingContext2D, x: number, y: number, gap: number, 
 
 // Tampon hors écran : le flash de coup reçu ne teinte que la silhouette.
 let buf: HTMLCanvasElement | null = null;
-function paintFlashed(ctx: CanvasRenderingContext2D, box: [number, number, number, number], flash: string, draw: (g: CanvasRenderingContext2D) => void): void {
+let rimBuf: HTMLCanvasElement | null = null;
+
+/**
+ * Peint une figure dans un tampon pour la composer : contre-jour froid sur les bords tournés vers la lumière
+ * (silhouette moins elle-même décalée à l'opposé de la source), puis éclair de coup reçu. Sans l'un ni
+ * l'autre, dessin direct.
+ */
+function paintFigure(
+  ctx: CanvasRenderingContext2D,
+  box: [number, number, number, number],
+  flash: string | null,
+  rim: { a: number; x: number } | null,
+  draw: (g: CanvasRenderingContext2D) => void,
+): void {
+  if (!flash && !rim) {
+    draw(ctx);
+    return;
+  }
   const m = ctx.getTransform();
   const pts = [
     m.transformPoint({ x: box[0], y: box[1] }),
@@ -109,16 +139,46 @@ function paintFlashed(ctx: CanvasRenderingContext2D, box: [number, number, numbe
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, w, h);
   g.globalAlpha = 1;
+  g.globalCompositeOperation = 'source-over';
   g.setTransform(m.a, m.b, m.c, m.d, m.e - minx, m.f - miny);
   draw(g);
   g.setTransform(1, 0, 0, 1, 0, 0);
-  g.globalCompositeOperation = 'source-atop';
-  g.fillStyle = flash;
-  g.fillRect(0, 0, w, h);
-  g.globalCompositeOperation = 'source-over';
+  // contre-jour : bande des bords éclairés, mesurée sur la silhouette avant l'éclair de coup
+  let rg: CanvasRenderingContext2D | null = null;
+  if (rim && rim.a > 0.01) {
+    if (!rimBuf) rimBuf = document.createElement('canvas');
+    if (rimBuf.width < w) rimBuf.width = w;
+    if (rimBuf.height < h) rimBuf.height = h;
+    rg = rimBuf.getContext('2d')!;
+    const len = RIM_W * Math.hypot(m.a, m.b);
+    const lat = Math.max(-1, Math.min(1, rim.x));
+    // décalages entiers : copies directes, sans rééchantillonnage
+    const ox = Math.round(-lat * 0.8 * len);
+    const oy = Math.max(1, Math.round(len * (1 - Math.abs(lat) * 0.25)));
+    rg.setTransform(1, 0, 0, 1, 0, 0);
+    rg.globalCompositeOperation = 'copy';
+    rg.drawImage(buf, 0, 0, w, h, 0, 0, w, h);
+    rg.globalCompositeOperation = 'destination-out';
+    rg.drawImage(buf, 0, 0, w, h, ox, oy, w, h);
+    rg.globalCompositeOperation = 'source-in';
+    rg.fillStyle = MOON_RIM;
+    rg.fillRect(0, 0, w, h);
+    rg.globalCompositeOperation = 'source-over';
+  }
+  if (flash) {
+    g.globalCompositeOperation = 'source-atop';
+    g.fillStyle = flash;
+    g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'source-over';
+  }
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.drawImage(buf, 0, 0, w, h, minx, miny, w, h);
+  if (rg && rimBuf) {
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha *= Math.min(1, rim!.a);
+    ctx.drawImage(rimBuf, 0, 0, w, h, minx, miny, w, h);
+  }
   ctx.restore();
 }
 
@@ -694,12 +754,19 @@ export function drawEnemy(ctx: CanvasRenderingContext2D, look: string, x: number
   const spawn = Math.min(1, p.spawn);
   const alpha = Math.min(1, spawn * 1.5) * (1 - p.dead);
   if (alpha <= 0.01) return;
-  // ombre de contact
+  // ombre de contact : cœur sombre sous les pieds, bord fondu
   ctx.save();
-  ctx.globalAlpha = 0.55 * alpha;
-  ctx.fillStyle = 'rgba(0,0,0,0.85)';
+  ctx.globalAlpha = alpha;
+  ctx.translate(x, y);
+  ctx.scale(34 * k, 8.5 * k);
+  const sh = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+  sh.addColorStop(0, 'rgba(0,0,0,0.88)');
+  sh.addColorStop(0.55, 'rgba(0,0,0,0.66)');
+  sh.addColorStop(0.82, 'rgba(0,0,0,0.3)');
+  sh.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = sh;
   ctx.beginPath();
-  ctx.ellipse(x, y, 30 * k, 7 * k, 0, 0, Math.PI * 2);
+  ctx.arc(0, 0, 1, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
@@ -719,8 +786,8 @@ export function drawEnemy(ctx: CanvasRenderingContext2D, look: string, x: number
   }
   ctx.globalAlpha = alpha;
   const fn = DRAW[look] ?? drawSkeletonWarrior;
-  if (p.hurt > 0.02) paintFlashed(ctx, [-90, -170, 90, 12], `rgba(255,245,235,${p.hurt * 0.75})`, (g) => fn(g, p));
-  else fn(ctx, p);
+  const flash = p.hurt > 0.02 ? `rgba(255,245,235,${p.hurt * 0.75})` : null;
+  paintFigure(ctx, size > 1.3 ? BOX_BOSS : BOX_ACTOR, flash, p.rim ?? null, (g) => fn(g, p));
   ctx.restore();
   if (p.stun) {
     ctx.save();

@@ -32,6 +32,15 @@ compte (loot, télégraphes, PV, interactions). Jamais de blanc pur ni de noir p
 - Profondeur : brume basse, poussière en suspension, fond plus sombre et moins contrasté que le premier plan.
 - Bloom réservé aux sources émissives (feu, magie, loot) ; jamais sur l'UI textuelle.
 - Chaque zone a sa signature lumineuse (cf. GAME_DESIGN §6) sans casser la palette maîtresse.
+- Arène (P2.5) — réglages établis sur captures :
+  - **contre-jour de lune** sur chaque ennemi : bande froide (`rgb(165,218,255)`, intensité 0,45, ≈ 1,7 cm à
+    l'échelle de la figure) sur les bords tournés vers le haut et vers le rai central ; c'est lui qui détache la
+    capuche de l'archer du fond noir. Le héros garde son contre-jour chaud (torches devant lui) ;
+  - **ombre de contact** douce (cœur sombre sous les pieds, bord fondu), jamais un disque plat ;
+  - **ombres portées des torches** : une par torche, à l'opposé de la flamme, floues et faibles (les torches éclairent
+    surtout le mur, la lune éclaire le couloir) ;
+  - **halo de télégraphe** : flaque de la couleur du télégraphe au pied de l'attaquant, en plus du couloir menacé
+    (la menace part de lui) ; il ne masque jamais l'ombre de contact.
 
 ## 4. Personnages et créatures — fin des « mannequins »
 

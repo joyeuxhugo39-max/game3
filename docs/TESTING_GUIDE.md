@@ -88,7 +88,8 @@ retour, coup reçu, étourdi ; ligne 2 : variantes (goule, noyé) et autres enne
 orientation à droite, demi-tour, variantes de teinte, guerrier pour comparaison. Ligne 3 : la ligne 2 en aplat noir,
 seuil d'opacité à 50 % (halos et ombre douce exclus) — test de silhouette d'ART_DIRECTION §4. À regarder avant toute
 capture d'arène. L'outil affiche aussi le **coût CPU d'un dessin** du personnage à l'échelle du jeu (page en temps
-réel, médiane de 10 lots de 30) : à comparer avant / après une retouche, sur la même machine.
+réel, médiane de 10 lots de 30 ; ennemis : contre-jour de lune compris, comme en jeu) : à comparer avant / après une
+retouche, sur la même machine.
 → `artifacts/anim/<nom>/frame_###.png`, `sheet.png` (planche 6 colonnes), `anim.mp4` et `anim.gif` (ffmpeg).
 Lire la planche, puis les images clés (anticipation, impact, retour) ; vérifier arcs, timing, lisibilité des télégraphes,
 absence de saut d'une image à l'autre. Captures fixes : `npm run visual:capture -- --only hall --label avant`, puis

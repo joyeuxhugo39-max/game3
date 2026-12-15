@@ -1,7 +1,7 @@
 # LOOT RUSH — état du projet
 
 > Mis à jour à chaque fin d'étape. La section **Journal des décisions** fait foi en cas de contradiction.
-> Dernière mise à jour : 15/12/2026 — phase 2, étapes 1 à 4 validées (héros, squelette guerrier, archer, décor de crypte) ; D10 (pas de version mobile).
+> Dernière mise à jour : 15/12/2026 — phase 2, étapes 1 à 5 validées (héros, squelette guerrier, archer, décor de crypte, lumière) ; D10 (pas de version mobile).
 
 ## 1. Où en est-on ?
 
@@ -9,7 +9,7 @@
 |---|---|
 | 0. Studio : agents, skills, hooks, contrôle visuel, mémoire | **validé** (rapport §7) |
 | 1. Audit complet + plan | **fait** (ce document, §2 à §4) |
-| 2. Scène de référence parfaite (héros, 2 ennemis, 1er donjon, lumière, UI, animations) | **en cours** — étapes 1 (héros), 2 (squelette guerrier), 3 (archer squelette) et 4 (décor de crypte) validées, étape 5 (lumière) suivante |
+| 2. Scène de référence parfaite (héros, 2 ennemis, 1er donjon, lumière, UI, animations) | **en cours** — étapes 1 (héros), 2 (squelette guerrier), 3 (archer squelette), 4 (décor de crypte) et 5 (lumière) validées, étape 6 (animations) suivante |
 | 3. Polissage dans l'ordre : héros → animations héros → 1er ennemi → ses animations → environnement → lumière → FX de combat → UI → FX de loot → cohérence | à faire |
 | 4. Gameplay (5 zones, ≥ 15 types d'ennemis, équilibrage) | à faire |
 | 5. Multijoueur compétitif (profils, comparateur, duels 1v1, classement, saisons) | à faire |
@@ -42,7 +42,8 @@ Répartition d'effort visée : 35 % art · 25 % animations/VFX · 15 % gameplay/
 | U6 | La barre de vie du héros passe sur ses bottes (1280×720 et 1600×900) ; la surbrillance du couloir actif est trop lumineuse | 2 (étape 7) | `dungeon-combat` |
 | U7 | Au-dessus des ennemis, l'étiquette d'attaque (« COUP ») est recouverte par le halo de la lame levée ; la bannière « COMBAT / ÉTAGE » couvre l'ennemi central au début du combat | 2 (étape 7) | `npm run visual:anim -- --scene combat` |
 | A3 | 16 ennemis partagent 5 silhouettes (`skeleton`, `archer`, `brute`, `caster`, `shade`) : l'acte change surtout la teinte. L'archer squelette a sa silhouette propre depuis P2.3, mais Épineux, Arbalétrier noyé et Œil errant réutilisent encore le look `archer` (teinte seule) | 3-4 | `combat/content.ts` |
-| A7 | Capuche de l'archer anthracite sur mur sombre : contour lu surtout grâce au liseré ; à reprendre avec le contre-jour froid (étape 5). Boucle de la sangle du carquois : petit carré brun sur le sternum | 2 (étape 5) | `artifacts/captures/revue-archer/` |
+| A7 | ~~Capuche de l'archer anthracite sur mur sombre~~ **corrigé en P2.5** (contre-jour de lune). Reste : boucle de la sangle du carquois, petit carré brun sur le sternum | 3 | `artifacts/captures/revue-archer/` |
+| A9 | Boss de l'acte 1 (Gardien des Ossuaires, look `warden`) : formes géométriques (cape en trapèze, côtes en arcs, tête en écu) très en dessous du squelette P2.2 ; à redessiner avec les primitives de `SkeletonArt` | 3 | `dungeon-boss` |
 | A4 | ~~Arène : sol et murs génériques ; pas encore de crypte gothique (colonnes, arches, tombeaux)~~ **corrigé en P2.4** pour l'acte 1 (`CryptDecor.ts`) ; les actes 2 à 4 gardent le mur générique (G1, phase 4) | 2 | captures |
 | A8 | Sol de l'arène : pavés moussus génériques (texture ambientCG), pas les « dalles usées » d'ART_DIRECTION §5 ; la mousse verte sort de la palette. Aucune dalle CC0 convenable trouvée (PavingStones131 : même pavé moussu) — dalles à peindre ou texture à retoucher | 3 | `artifacts/captures/p2-crypte-e/` |
 | U1 | Carte de conseil du tutoriel masque le héros (la placer à droite) | 3 (UI) | captures |
@@ -53,7 +54,7 @@ Répartition d'effort visée : 35 % art · 25 % animations/VFX · 15 % gameplay/
 | G1 | 4 actes aux noms différents des 5 zones demandées | 4 | voir D2 |
 | G2 | 16 types d'ennemis + 4 boss, mais silhouettes insuffisamment distinctes (cf. A3) ; cible ≥ 15 types **visuellement** distincts | 4 | spec |
 | M1 | Restes du mode coopératif : onglet « Co-op » (`ui/UI.ts`), déblocage et exploits (`game/ProgressionSystem.ts`), `ItemSource 'coop'`, `stats.coopRuns`, relève en coopération (`combat/CombatSim.ts`), lien d'invitation `#room=` qui ouvre le panneau coop (`main.ts`), méta-description de `index.html` | 5 | D1 |
-| P1 | Performance sur GPU réel **non mesurée** : la session n'a qu'un GPU logiciel (image complète ~130 ms, référence `npm run perf --label studio`). À mesurer sur la machine du propriétaire avant publication. Coût CPU d'un dessin (GPU logiciel, `visual:sheet`) : héros 2,08 ms (composition en tampons : contour + contre-jour), squelette 0,39 ms, archer 0,47 ms — le héros est le premier candidat à optimiser si le GPU réel le demande | 6 | `npm run perf`, `npm run visual:sheet` |
+| P1 | Performance sur GPU réel **non mesurée** : la session n'a qu'un GPU logiciel (image complète ~130 ms, référence `npm run perf --label studio`). À mesurer sur la machine du propriétaire avant publication. Coût CPU d'un dessin (GPU logiciel, `visual:sheet`) : héros 2,08 ms (composition en tampons : contour + contre-jour), squelette 0,39 ms, archer 0,47 ms sans contre-jour ; **3,3 ms et 4,3 ms avec le contre-jour de lune (P2.5)**, composé en tampons comme le héros (image complète de combat inchangée dans le bruit : 131,6 ms). Héros et contre-jour des ennemis sont les premiers candidats à optimiser si le GPU réel le demande ; le contre-jour est déjà coupé en qualité basse | 6 | `npm run perf`, `npm run visual:sheet` |
 | T2 | Test unitaire instable : 1 échec isolé (1/58) le 15/12 à 12:57, **non reproduit** en 115 exécutions (15 complètes, 60 `game`+`combat`, 40 `loot`+`rarity`) ; nom perdu (sortie tronquée). Piste : tests sur `newProfile()` dont les objets de départ ont une graine aléatoire (`secureSeed`). Au prochain échec : relever le nom (la porte pré-commit l'affiche), rendre le test déterministe | 2 | vitest |
 | T1 | `npm audit` signale des avis sur des dépendances de dev ; ne pas forcer de mise à jour majeure (à revoir en phase 6) | 6 | audit |
 
@@ -68,7 +69,8 @@ Objectif : **une** scène de combat (Catacombes, 1er étage) au niveau de qualit
    **Validé le 15/12/2026** (revue ci-dessous) : `src/render/SkeletonArcher.ts`, planche `npm run visual:sheet -- --subject archer`.
 4. ~~Décor : crypte gothique — colonnes, arches, tombeaux, dalles usées, brume au sol, torches.~~
    **Validé le 15/12/2026** (revue ci-dessous) : `src/render/CryptDecor.ts` ; dalles reportées (A8).
-5. Lumière : torches chaudes + clair de lune froid, ombres de contact, halo des télégraphes.
+5. ~~Lumière : torches chaudes + clair de lune froid, ombres de contact, halo des télégraphes.~~
+   **Validé le 15/12/2026** (revue ci-dessous) : contre-jour (`ActorArt.paintFigure`), ombres (`ArenaRenderer.drawCastShadows`).
 6. Animations principales : attente, marche latérale, attaque, parade, esquive, touché, mort (héros + 2 ennemis).
 7. UI de combat retouchée (U1, U2).
 Critères de sortie : captures 1600×900 et 1280×720 validées par `art-director` et `critic` (pas de mobile, D10), séquences d'animation
@@ -153,6 +155,26 @@ Version 1 rejetée sur capture (`p2-crypte-a`) : pilier derrière le squelette d
 dalles noires, « tête de mort et os croisés », ossuaires trop clairs, brume invisible, torche gauche sous la carte du HUD.
 
 Verdict : **VALIDÉ** pour le périmètre de l'étape 4. Reportés : A8 (phase 3), A7 (étape 5).
+
+### Revue P2.5 — lumière de l'arène — 15/12/2026 (skill `game-review`)
+
+Preuves : `npm run check` 58/58 ; `npm run test:smoke` 8/8 ; `npm run test:visual` 9/12 (`dungeon-map` : écart limité
+aux ombres du héros sous la carte, x 463-811 / y 541-720 ; `dungeon-combat`, `dungeon-boss`) puis références
+régénérées et revérifiées 3/3 ; captures `artifacts/captures/p2-lumiere-a/` (contre-jour trop saturé, ombres
+mangées par le halo de télégraphe), `p2-lumiere-b/`, `p2-lumiere-c/` ; séquence `artifacts/anim/lumiere/` (coup reçu +
+contre-jour, salve de l'archer : aucun artefact) ; `npm run perf --label p2-lumiere` puis `p2-lumiere-b` : combat
+médiane 131,6 ms (p95 168,8) contre 133,0 (181,8), boss 126,4 contre 121,8 — bruit ; planche : squelette 3,3 ms et
+archer 4,3 ms par dessin avec contre-jour (contre 0,4-0,5 ms) en rendu logiciel (P1).
+
+| Axe | Note | Constats |
+|---|---|---|
+| Lisibilité | 8 | bord froid sur la capuche et l'épaule de l'archer : la silhouette se lit sur la baie noire (A7) ; ombres de contact au pied ; halo doré sous les attaquants ; le disque noir « palet » a disparu |
+| Direction artistique | 8 | deux sources lisibles (torches chaudes au mur, lune froide sur les combattants) ; ombres floues, aucune ligne dure ; boss de l'acte 1 en formes géométriques (A9, phase 3) |
+| Robustesse technique | 8 | tests verts, rendu déterministe ; coût du contre-jour élevé en rendu logiciel (+2,8 ms par ennemi à la planche), invisible dans l'image complète, coupé en qualité basse ; à mesurer sur GPU réel (P1) |
+| Cohérence documentaire | 8 | ART_DIRECTION §3, TECHNICAL_ARCHITECTURE §3, TESTING_GUIDE, ce document |
+| Règles du projet | 10 | aucun asset, aucune règle de jeu modifiée ; couleur de télégraphe réservée au télégraphe |
+
+Verdict : **VALIDÉ** pour le périmètre de l'étape 5. Reportés : A9 et reste d'A7 (phase 3), P1 (phase 6).
 
 ## 4. Matrice des capacités de l'environnement (audit vérifié)
 

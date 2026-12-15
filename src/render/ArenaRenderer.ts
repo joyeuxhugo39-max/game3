@@ -102,9 +102,44 @@ export interface HeroLook {
 
 const NO_GEAR: HeroGear = { weapon: null, offhand: null, helmet: null, armor: null, gloves: null, boots: null };
 
+/** Source ponctuelle qui projette les ombres des combattants au sol (torches murales). */
+export interface ShadowCaster {
+  X: number;
+  Y: number;
+  Z: number;
+  /** Intensité 0..1 (scintillement × torches allumées). */
+  i: number;
+}
+
+let shadowSpr: HTMLCanvasElement | null = null;
+/** Ombre portée floue : dense aux pieds (x = 0), fondue vers la pointe (x = 1) et sur les côtés. */
+function shadowSprite(): HTMLCanvasElement {
+  if (shadowSpr) return shadowSpr;
+  const W = 128;
+  const H = 32;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const g = c.getContext('2d')!;
+  const img = g.createImageData(W, H);
+  for (let y = 0; y < H; y++) {
+    const v = ((y + 0.5) / H) * 2 - 1;
+    const side = Math.exp(-v * v * 3.2);
+    for (let x = 0; x < W; x++) {
+      const u = x / (W - 1);
+      const along = Math.pow(1 - u, 1.5) * Math.min(1, u / 0.06);
+      img.data[(y * W + x) * 4 + 3] = Math.round(255 * along * side);
+    }
+  }
+  g.putImageData(img, 0, 0);
+  return (shadowSpr = c);
+}
+
 export class ArenaRenderer {
   view: CombatView | null = null;
   localId = '';
+  /** Torches de la salle (renseignées par la scène) : ombres portées des combattants. */
+  casters: ShadowCaster[] = [];
   /** Libellé de la touche de compétence (disposition clavier). */
   skillKey = 'E';
   private heroFx = new Map<string, HeroFx>();
@@ -661,6 +696,7 @@ export class ArenaRenderer {
     if (!v) return;
     const m = ctx.getTransform();
     this.drawLanes(ctx, v);
+    this.drawCastShadows(ctx, v);
     this.drawHazards(ctx, v, time);
     this.drawTelegraphs(ctx, v, time);
     ctx.setTransform(m);
@@ -733,6 +769,54 @@ export class ArenaRenderer {
     ctx.restore();
   }
 
+  /** Ombres portées par les torches : une par source, à l'opposé de la flamme, plus courte et fondue. */
+  private drawCastShadows(ctx: CanvasRenderingContext2D, v: CombatView): void {
+    if (!this.casters.length) return;
+    const spr = shadowSprite();
+    const one = (X: number, Z: number, size: number, alpha: number) => {
+      if (alpha <= 0.02) return;
+      for (const t of this.casters) {
+        if (t.i <= 0.03) continue;
+        const dx = X - t.X;
+        const dz = Z - t.Z;
+        const dist = Math.hypot(dx, dz);
+        if (dist < 0.3) continue;
+        const ux = dx / dist;
+        const uz = dz / dist;
+        const L = Math.min(1.9, Math.max(0.9, dist * 0.5)) * size;
+        const w = 0.24 * size;
+        const p0 = this.floor(X, Z);
+        const p1 = this.floor(X + ux * L, Z + uz * L);
+        const pn = this.floor(X - uz * w, Z + ux * w);
+        const sx = p1.x - p0.x;
+        const sy = p1.y - p0.y;
+        const lu = Math.hypot(sx, sy);
+        if (lu < 1) continue;
+        // demi-largeur : composante du vecteur latéral perpendiculaire à l'axe de l'ombre à l'écran
+        const hw = Math.max(3, Math.abs(((pn.x - p0.x) * -sy + (pn.y - p0.y) * sx) / lu));
+        const a = 0.75 * t.i * alpha * Math.min(1, Math.max(0.35, 1.5 - dist / 5));
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.translate(p0.x, p0.y);
+        ctx.rotate(Math.atan2(sy, sx));
+        ctx.drawImage(spr, 0, -hw, lu, hw * 2);
+        ctx.restore();
+      }
+    };
+    for (const e of v.enemies) {
+      const def = ENEMIES[e.id];
+      if (!def) continue;
+      const spawn = e.spawnAge < 0 ? 0 : clamp01(e.spawnAge / 0.7);
+      const alpha = Math.min(1, spawn * 1.5) * (e.alive ? 1 : 1 - clamp01(e.deadAge / 0.9));
+      const fx = this.efx(e);
+      one(fx.x, fx.z, def.size, alpha);
+    }
+    for (const h of v.heroes) {
+      const fx = this.hfx(h);
+      one(fx.x, this.heroPos(h, v).Z, 0.85, 1);
+    }
+  }
+
   private drawHazards(ctx: CanvasRenderingContext2D, v: CombatView, time: number): void {
     for (const z of v.hazards) {
       const fade = Math.min(1, z.left / 0.6) * Math.min(1, (z.dur - z.left) / 0.3);
@@ -771,6 +855,23 @@ export class ArenaRenderer {
       const col = hexToRgb(hex);
       const z0 = pos.Z - 0.2;
       const z1 = HERO_Z - 0.5;
+      // halo au sol sous l'attaquant : la menace part de lui
+      {
+        const fp = this.floor(this.efx(e).x, pos.Z);
+        const size = ENEMIES[e.id]?.size ?? 1;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.translate(fp.x, fp.y);
+        ctx.scale(fp.s * 0.62 * size, fp.s * 0.16 * size);
+        const hg = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+        hg.addColorStop(0, `rgba(${col.r},${col.g},${col.b},${0.07 + k * 0.2})`);
+        hg.addColorStop(1, `rgba(${col.r},${col.g},${col.b},0)`);
+        ctx.fillStyle = hg;
+        ctx.beginPath();
+        ctx.arc(0, 0, 1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
       for (const l of c.lanes) {
         ctx.save();
         // couloir menacé
@@ -947,6 +1048,8 @@ export class ArenaRenderer {
       loose: shot ? clamp01((shot.t - release) / ENEMY_FLIGHT) : undefined,
       shots: shot ? shot.lanes.length : undefined,
       face: fx.face,
+      // clair de lune : vient du haut, et du rai central pour les couloirs latéraux (coûteux : coupé en qualité basse)
+      rim: this.r.quality === 'low' ? undefined : { a: 0.45 * (1 - this.r.room.darkness), x: clamp01((0.1 - fx.x) / 2.6 + 0.5) * 2 - 1 },
     };
     const shake = fx.shake * 4 * Math.sin(time * 70);
     drawEnemy(ctx, def.look, p.x + shake, p.y, p.s, def.size, pose);
