@@ -14,6 +14,9 @@
 | 6. Mesures outillées | `npm run ui:audit`, `npm run perf`, `npm run loot:report` (§7) | 0,5–2 min | UI, rendu, butin (skills) |
 | Livraison | skill `release-check` (`npm run check:all` + build + revue) | ~8 min | avant chaque livraison |
 
+Pendant la refonte au style de Marée Morte (D13) : à chaque étape, niveaux 1–2 et **une** capture ciblée
+(`--size 1280x720 --clip x,y,l,h`) ; niveaux 3, 4, 5 complet et 6, plus la critique, **en fin de lot**.
+
 ## 2. Tests unitaires (Vitest, `tests/`)
 
 - `rarity.test.ts` : normalisation exacte, taux affichés = tables ; 100 000 tirages (χ² + intervalles à 5 σ) ;

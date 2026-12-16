@@ -31,10 +31,20 @@ ANALYSE → PLAN → DÉVELOPPEMENT → TESTS → INSPECTION VISUELLE → CRITIQ
    `npm run test:visual:update` puis vérifier les nouvelles références avant de les committer.
 7. Mettre à jour `docs/PROJECT_STATUS.md`.
 
+**Pendant la refonte au style de Marée Morte : cycle allégé (D13)**, pour économiser temps et tokens.
+- **À chaque étape** : `npm run check` et **une seule** capture ciblée de ce qui a changé
+  (`npm run visual:capture -- --only <scène> --size 1280x720 --clip x,y,l,h` ; une seule rareté ou scène). Commit et push.
+- **À la fin de chaque lot** : le cycle complet ci-dessus (smoke ; visual, puis mise à jour et relecture des références ;
+  perf ; ui:audit ; captures 1600×900 et 1280×720 ; 6 raretés ; critique `game-review` ; documents).
+  Un lot n'est « fini » qu'après. Les seuils des skills ne changent pas : ils s'appliquent en fin de lot.
+- **Pas de sous-agent** pendant la production : la critique se fait dans la session (skill `game-review`).
+- **Peu d'images** : recadrer, petite taille ; planches complètes seulement à la validation du lot.
+
 ## Équipe (sous-agents `.claude/agents/`) et skills (`.claude/skills/`)
 
 - Agents : `art-director`, `animation-vfx`, `game-designer`, `gameplay-dev`, `network-engineer`, `qa-engineer`, `critic`.
   Chacun a une zone de fichiers ; hors zone, il propose au lieu de modifier. `critic` ne modifie rien.
+  Non utilisés pendant la refonte (D13) : ils repartent de zéro à chaque appel.
 - Skills : `perfect-ui`, `perfect-animation`, `loot-balance`, `game-review`, `performance`, `release-check`.
 
 ## Commandes
@@ -45,7 +55,7 @@ npm run check               # tsc --noEmit + vitest (≈ 5 s)
 npm run test:smoke          # Playwright : 8 parcours d'interaction (≈ 2,5 min)
 npm run test:visual         # Playwright : 12 scènes, tolérance 0 pixel (≈ 3 min)
 npm run test:visual:update  # régénère les références (après validation visuelle seulement)
-npm run visual:capture -- --only hall,dungeon-combat [--size 1600x900]
+npm run visual:capture -- --only hall,dungeon-combat [--size 1600x900] [--clip x,y,l,h]
 npm run visual:anim -- --scene chest --rarity legendary --fps 10 --duration 4   # --keys 0.3:Space pour agir
 npm run visual:sheet -- --subject hero|skeleton|archer --name v2   # planche personnage : poses, variantes, silhouettes, coût de dessin
 npm run ui:audit -- --only hall,panel-forge [--strict]   # contraste, cibles, débordements
@@ -74,6 +84,9 @@ Journal d'audit des hooks : `node_modules/.cache/lr-hooks/hooks.log`.
 - Aucun secret dans le frontend ni dans le dépôt ; GitHub n'est pas une base de données de joueurs.
 - Taux de loot : normalisés, affichés, identiques au code ; aucune garantie cachée (D6). Tout changement → skill `loot-balance`.
 - Pas de dépendance sans justification écrite dans TECHNICAL_ARCHITECTURE.md ; pas d'outil non fiable.
+- Code graphique de Marée Morte (même auteur, D13) : **copié tel quel** en JavaScript dans `src/render/mm/`, relié au
+  jeu par une couche TypeScript strict ; jamais réécrit ligne à ligne. Exception au TypeScript strict limitée à ce
+  dossier. Ne jamais y reprendre le réseau coopératif de Marée Morte (D1).
 - Pas d'identifiant de modèle d'IA dans le code, les commits ou les documents du dépôt.
 - Ne pas écraser une configuration sans sauvegarde ; ne jamais lancer `npm audit fix --force`.
 - Qualité avant vitesse ; une étape à la fois ; ne jamais déclarer « fonctionnel » ce qui n'a pas été testé.

@@ -2,7 +2,7 @@
 /**
  * Point d'entrée des outils visuels (multi-plateforme, sans dépendance).
  *
- *   node scripts/visual.mjs capture [--only a,b] [--label nom] [--size 1600x900] [--mobile]
+ *   node scripts/visual.mjs capture [--only a,b] [--label nom] [--size 1600x900] [--clip x,y,l,h] [--mobile]
  *   node scripts/visual.mjs anim --scene chest|idle|combat|boss [--rarity legendary]
  *                              [--fps 15] [--duration 5] [--act 1] [--name nom] [--size 1280x720] [--tips]
  *                              [--boss-hp 0.61]   (scène boss : vie du gardien en fraction, pour voir un changement de phase)
@@ -35,6 +35,7 @@ switch (cmd) {
     set('LR_ONLY', args.only);
     set('LR_LABEL', args.label);
     set('LR_SIZE', args.size);
+    set('LR_CLIP', args.clip);
     set('LR_MOBILE', args.mobile);
     break;
   case 'anim':
