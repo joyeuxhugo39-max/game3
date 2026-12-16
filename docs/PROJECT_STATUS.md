@@ -1,7 +1,7 @@
 # LOOT RUSH — état du projet
 
 > Mis à jour à chaque fin d'étape. La section **Journal des décisions** fait foi en cas de contradiction.
-> Dernière mise à jour : 15/12/2026 — phase 2 validée (étapes 1 à 7) ; phase 3 en cours : héros (P3.1), Brute d’ossuaire (P3.2), Nécromancien (P3.3), Gardien des Ossuaires (P3.4) validés — bestiaire de l'acte 1 complet ; D10 (pas de version mobile).
+> Dernière mise à jour : 16/12/2026 — phase 2 validée (étapes 1 à 7) ; phase 3 en cours : héros (P3.1), Brute d’ossuaire (P3.2), Nécromancien (P3.3), Gardien des Ossuaires (P3.4) validés — bestiaire de l'acte 1 complet ; boucle du carquois (P3.5) ; dalles usées du sol (P3.6) ; D10 (pas de version mobile).
 
 ## 1. Où en est-on ?
 
@@ -10,7 +10,7 @@
 | 0. Studio : agents, skills, hooks, contrôle visuel, mémoire | **validé** (rapport §7) |
 | 1. Audit complet + plan | **fait** (ce document, §2 à §4) |
 | 2. Scène de référence parfaite (héros, 2 ennemis, 1er donjon, lumière, UI, animations) | **étapes 1 à 7 validées** (héros, squelette guerrier, archer, crypte, lumière, animations, UI de combat) ; critère « 60 i/s » en attente d'une mesure sur GPU réel (P1) |
-| 3. Polissage dans l'ordre : héros → animations héros → 1er ennemi → ses animations → environnement → lumière → FX de combat → UI → FX de loot → cohérence | **en cours** : P3.1 héros, P3.2 Brute d’ossuaire, P3.3 Nécromancien, P3.4 Gardien des Ossuaires validés, P3.5 boucle du carquois (A7) corrigée ; suite : A8, lumière, FX, UI (U3-U5, U8), FX de loot |
+| 3. Polissage dans l'ordre : héros → animations héros → 1er ennemi → ses animations → environnement → lumière → FX de combat → UI → FX de loot → cohérence | **en cours** : P3.1 héros, P3.2 Brute d’ossuaire, P3.3 Nécromancien, P3.4 Gardien des Ossuaires validés, P3.5 boucle du carquois (A7) corrigée, P3.6 dalles du sol (A8) validées ; suite : lumière, FX, UI (U3-U5, U8), FX de loot |
 | 4. Gameplay (5 zones, ≥ 15 types d'ennemis, équilibrage) | à faire |
 | 5. Multijoueur compétitif (profils, comparateur, duels 1v1, classement, saisons) | à faire |
 | 6. Validation finale (release-check) | à faire |
@@ -47,7 +47,7 @@ Répartition d'effort visée : 35 % art · 25 % animations/VFX · 15 % gameplay/
 | A10 | Ennemis de l'acte 1 hors squelette et archer : ~~Brute d’ossuaire (look `brute` : masse en goutte, bras en traits, massue en ellipse)~~ **corrigée en P3.2** (`BruteArt.ts` ; les brutes des actes 2-4 en héritent, teinte seule — cf. A3) ; ~~Nécromancien (`caster` : cône)~~ **corrigé en P3.3** (`NecroArt.ts` ; druidesse, prêtre et Voix du Néant en héritent, teinte seule — cf. A3) ; bestiaire de l'acte 1 complet (reste son boss, A9). Le Rejeton (`shade` : ombre floue) figurait ici par erreur : c'est un ennemi de l'**acte 4** (et l'invocation du Rappel des morts en acte 4) — reporté en phase 4 avec A3 | 3 | `artifacts/sheet/p3-ennemis.png` |
 | A11 | Boss des actes 2-4 (Mère-Ronce, Roi Noyé, Vel’Zhar) : formes anciennes, taille 2,2 à Z 6,1 — le réglage de l'ancien Gardien, dont la tête sortait du cadre : même défaut **probable, non vérifié** (la séquence `--scene boss --act 2` a bloqué dans sa mise en place, avant la première image ; outil à corriger). À refaire comme le Gardien (taille ≈ 1,6, Z propre `BOSS_Z_LOOK`) | 4 | à capturer |
 | A4 | ~~Arène : sol et murs génériques ; pas encore de crypte gothique (colonnes, arches, tombeaux)~~ **corrigé en P2.4** pour l'acte 1 (`CryptDecor.ts`) ; les actes 2 à 4 gardent le mur générique (G1, phase 4) | 2 | captures |
-| A8 | Sol de l'arène : pavés moussus génériques (texture ambientCG), pas les « dalles usées » d'ART_DIRECTION §5 ; la mousse verte sort de la palette. Aucune dalle CC0 convenable trouvée (PavingStones131 : même pavé moussu) — dalles à peindre ou texture à retoucher | 3 | `artifacts/captures/p2-crypte-e/` |
+| A8 | ~~Sol de l'arène : pavés moussus génériques (texture ambientCG), pas les « dalles usées » d'ART_DIRECTION §5 ; la mousse verte sort de la palette. Aucune dalle CC0 convenable trouvée (PavingStones131 : même pavé moussu) — dalles à peindre ou texture à retoucher~~ **corrigé en P3.6** (`FloorTexture.ts` : dalles peintes en code au démarrage, carte de hauteur → normales et occlusion ; textures de sol ambientCG retirées) | 3 | `artifacts/captures/a8-avant/` → `a8-v2/` |
 | U1 | ~~Carte de conseil du tutoriel masque le héros~~ **corrigé en P2.7** (colonne de droite, sous les ressources ; notifications en haut à gauche pendant un combat) | 2 | `npm run visual:anim -- --scene combat --tips` |
 | U2 | ~~Pastille « PAREZ » sur l'ennemi central~~ **corrigé en P2.7** (à côté du héros, dans son couloir, contour sombre) | 2 | `dungeon-combat` |
 | U3 | Contraste insuffisant (texte en `--ink-faint`, 3,48:1) : `.faint`, `.pity-line` (hall), `.nl` (libellés de la carte du donjon) ; `.cur-float` 1,45-2,63:1 (min 4,5:1). `.xp-txt` **corrigé en P2.7**. Piste : éclaircir le jeton `--ink-faint` (une ligne, toutes les références changent) | 3 (UI) | `npm run ui:audit` |
@@ -243,7 +243,7 @@ propriétaire avant la publication. La phase 3 (polissage) commence.
    15/12/2026** (revue P3.2 ci-dessous) ; ~~Nécromancien~~ **validé le 15/12/2026** (revue P3.3) ; ~~boss de l'acte 1,
    le Gardien des Ossuaires (A9)~~ **validé le 15/12/2026** (revue P3.4) ; Rejeton (acte 4) reporté en phase 4 ; silhouettes propres pour Goule et Noyé (A6) ; ~~boucle du
    carquois de l'archer (A7)~~ **corrigée le 15/12/2026** (P3.5 ci-dessous).
-4. Environnement : dalles usées du sol (A8).
+4. ~~Environnement : dalles usées du sol (A8).~~ **Validé le 16/12/2026** (revue P3.6 ci-dessous).
 5. Lumière, FX de combat, UI (U3, U4, U5, U8), FX de loot, cohérence.
 
 ### Revue P3.1 — finitions du héros — 15/12/2026 (skill `game-review`)
@@ -355,6 +355,45 @@ du cuir à l'échelle du jeu ; même boucle sur l'épaulière du guerrier et l'�
 banc de la planche archer 3,57 → 3,53 ms ; `npm run test:visual` 11/12 puis référence `dungeon-combat` régénérée et
 regardée : 935 pixels, tous sur les trois sangles (x 390-851, y 212-307 en 1280×720) ; `npm run test:smoke` 8/8.
 Retouche d'un défaut déjà noté : pas de revue complète. Suite : dalles usées du sol (A8).
+
+### Revue P3.6 — dalles usées du sol (A8) — 16/12/2026 (skill `game-review`)
+
+Changement : le sol de l'arène, du hall et des révélations (sol commun de la salle, shader `FS_ROOM`) n'est plus la
+texture photographique de pavés moussus, mais une tuile de 1024 px (≈ 2,38 m) **peinte au démarrage** par
+`src/render/FloorTexture.ts` : quatre rangées de hauteurs inégales, trois dalles par rangée en quinconce, coins ébréchés,
+écornures, fissures parfois ramifiées, piqûres, suie, salpêtre. Une carte de hauteur (dalles légèrement tassées de
+travers, arêtes arrondies par l'usure, joints creux, grain) donne la carte de normales et l'occlusion de l'albédo.
+Graine fixe (images identiques d'une exécution à l'autre). `floor_albedo.jpg` et `floor_normal.jpg` retirés (−375 Ko).
+
+Preuves : tuile seule `artifacts/floor/albedo.png`, `normal.png`, agrandissement `zoom.png` (premier essai : « carrelage »
+aux nuées lisses et cadre clair le long des joints — corrigés : relief par carte de hauteur, crasse en dégradé continu) ;
+en jeu `artifacts/captures/a8-avant/` → `a8-v1/` → `a8-v2/` (1600×900 ; v1 trop beige et propre dans la zone éclairée,
+v2 : valeur ± 20 % d'une dalle à l'autre, marbrure et suie renforcées, clarté moyenne 119 → 103) et `a8-v1-1280/` ;
+`npm run check` 58/58 ; `npm run test:visual` 0/12 attendu (le sol est derrière toutes les scènes, panneaux compris) :
+pixels modifiés **tous sous y = 253** en 1280×720 (sol seul ; murs, HUD et personnages intacts), références régénérées
+et regardées une à une (hall, révélations commune/rare/légendaire/mythique, panneaux, carte, combat, boss) ;
+`npm run perf` : boss p95 115,5 → 114,5 ms ; combat 120,0 → 122,0 ms à particules égales (un premier passage à
+128,5 ms comptait 235 particules contre 129 : état de la scène, pas le sol — même shader, mêmes lectures de texture) ;
+peinture de la tuile : ≈ 145 ms de CPU, une seule fois au démarrage (conteneur, un fil).
+
+| Axe | Note | Constats |
+|---|---|---|
+| Lisibilité | 8,5 | l'os ivoire et le bronze se détachent mieux sur des dalles calmes que sur les pavés ; les joints filent vers le fond et donnent la profondeur ; le couloir actif reste lisible |
+| Direction artistique | 8 | « dalles usées » d'ART_DIRECTION §5 : anthracite chaud, arêtes accrochées par les torches, dalles tassées qui prennent la lumière différemment ; plus de vert hors palette ; sous la lumière de rareté (bleu, or, cramoisi) le sol prend la couleur de la source |
+| Robustesse technique | 8,5 | aucun coût par image ; déterministe (`npm run test:visual` 12/12 à 0 pixel sur les nouvelles références) ; repli Canvas 2D (qualité basse) : même tuile, regardé (`artifacts/floor/hall-q-low.png`) ; si la peinture échoue (lecture du code) : texture unie par défaut du compositeur, message en console |
+| Cohérence documentaire | 8 | ART_DIRECTION §5 (règles du sol), TECHNICAL_ARCHITECTURE (module, assets) |
+| Règles du projet | 10 | un asset tiers de moins ; D7 inchangée (les murs restent ambientCG, crédités en jeu) |
+
+Corrigé pendant la revue : en qualité basse (`?q=low`, repli Canvas 2D), le sol était posé en 90 bandes horizontales à
+l'échelle uniforme, chacune montrant une rangée quelconque de la tuile — invisible sur des pavés, des **marches
+d'escalier** sur de grandes dalles. `prerenderRoom2D` pose désormais le sol case par case (90 × 32), chaque case avec la
+transformation affine tangente à la projection (rangée de sa profondeur, cisaillement vers le point de fuite), dans un
+calque opaque atténué en une passe : mêmes joints fuyants qu'en WebGL. (Capture en qualité basse sans `manual` : avec
+ce paramètre de test, la boucle de rendu attend le harnais et l'image reste noire — normal.) `npm run test:smoke` 8/8 (passé avant cette
+retouche, qui ne touche que le chemin sans WebGL ; `npm run test:visual` repassé après : 12/12).
+
+Défauts mineurs : au premier rang, les fissures restent un trait un peu graphique ; la tuile se répète tous les 2,38 m
+(peu visible : rangées de hauteurs inégales, décalages propres à chaque rangée). Verdict : **VALIDÉ**.
 
 ## 4. Matrice des capacités de l'environnement (audit vérifié)
 

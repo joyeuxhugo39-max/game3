@@ -8,6 +8,7 @@
 import { clamp, hexToRgb } from '../core/math';
 import { Camera } from './Camera';
 import { Compositor, Light, PostParams, RoomParams, Shockwave } from './Compositor';
+import { paintFloor } from './FloorTexture';
 import { ParticleSystem } from './ParticleSystem';
 
 export type Quality = 'high' | 'medium' | 'low';
@@ -87,7 +88,7 @@ export class Renderer {
   /** Accessibilité : atténue les flashs plein écran. */
   reduceFlashes = false;
   private bg2d: HTMLCanvasElement | null = null;
-  private materials: Partial<Record<'wallA' | 'wallN' | 'floorA' | 'floorN', HTMLImageElement>> = {};
+  private materials: Partial<Record<'wallA' | 'wallN' | 'floorA' | 'floorN', HTMLImageElement | HTMLCanvasElement>> = {};
   private lastFrame = 0;
   private running = false;
   private updateCallbacks: ((dt: number, time: number) => void)[] = [];
@@ -135,11 +136,19 @@ export class Renderer {
   }
 
   async loadMaterials(base: string): Promise<void> {
-    const entries: ['wallA' | 'wallN' | 'floorA' | 'floorN', string][] = [
+    // Sol : dalles usées peintes au démarrage (FloorTexture, défaut A8) ; murs : texture photographique.
+    try {
+      const floor = paintFloor();
+      this.materials.floorA = floor.albedo;
+      this.materials.floorN = floor.normal;
+      this.compositor?.loadMaterial('floorA', floor.albedo);
+      this.compositor?.loadMaterial('floorN', floor.normal);
+    } catch (err) {
+      console.warn('[Renderer] sol procédural indisponible', err);
+    }
+    const entries: ['wallA' | 'wallN', string][] = [
       ['wallA', 'textures/wall_albedo.jpg'],
       ['wallN', 'textures/wall_normal.jpg'],
-      ['floorA', 'textures/floor_albedo.jpg'],
-      ['floorN', 'textures/floor_normal.jpg'],
     ];
     await Promise.all(
       entries.map(async ([k, src]) => {
@@ -457,20 +466,54 @@ export class Renderer {
       }
     }
     if (floor) {
-      const pat = g.createPattern(floor, 'repeat');
+      // Sol : la perspective d'un plan n'est pas affine. Une transformation affine locale par case (bande × colonne),
+      // tangente à la vraie projection au centre de la case, comme le shader (u = X · 0,42 · 1024, v = Z · 0,42 · 1024) :
+      // les joints des grandes dalles filent vers le point de fuite sans marches d'escalier d'une bande à l'autre.
+      // Cases opaques dans un calque (aucune couture de transparence), atténuées en profondeur en une seule passe.
+      const layer = document.createElement('canvas');
+      layer.width = c.width;
+      layer.height = c.height;
+      const fg = layer.getContext('2d')!;
+      fg.setTransform(m);
+      const pat = fg.createPattern(floor, 'repeat');
       if (pat) {
+        const tex = 0.42 * 1024;
         const strips = 90;
+        const cols = 32;
+        const bottom = 1200;
         for (let i = 0; i < strips; i++) {
-          const y0 = junction + ((1200 - junction) * i) / strips;
-          const y1 = junction + ((1200 - junction) * (i + 1)) / strips;
-          const z = (r.F * r.Hc) / Math.max(1, (y0 + y1) / 2 - r.vy0);
-          const scale = ((1 / 0.42) * (r.F / z)) / 1024;
-          pat.setTransform(new DOMMatrix().scaleSelf(scale, scale * (r.Hc / z) * 1.4));
-          g.fillStyle = pat;
-          g.globalAlpha = 0.5 * Math.min(1, 3 / z);
-          g.fillRect(left, y0, right - left, y1 - y0 + 1);
+          const y0 = junction + ((bottom - junction) * i) / strips;
+          const y1 = junction + ((bottom - junction) * (i + 1)) / strips;
+          const yc = (y0 + y1) / 2;
+          const z = (r.F * r.Hc) / Math.max(1, yc - r.vy0);
+          const sx = r.F / (z * tex);
+          const sy = (r.F * r.Hc) / (z * z * tex);
+          const vc = z * tex;
+          for (let j = 0; j < cols; j++) {
+            const x0 = left + ((right - left) * j) / cols;
+            const x1 = left + ((right - left) * (j + 1)) / cols;
+            const xc = (x0 + x1) / 2;
+            const uc = ((xc * z) / r.F) * tex;
+            // ∂x/∂v = −x / (z · tex) : le cisaillement qui fait converger les joints
+            const k = -xc / (z * tex);
+            pat.setTransform(new DOMMatrix([sx, 0, k, -sy, xc - sx * uc - k * vc, yc + sy * vc]));
+            fg.fillStyle = pat;
+            fg.fillRect(x0 - 0.5, y0 - 0.5, x1 - x0 + 1, y1 - y0 + 1);
+          }
         }
-        g.globalAlpha = 1;
+        fg.globalCompositeOperation = 'destination-in';
+        const fade = fg.createLinearGradient(0, junction, 0, bottom);
+        for (let i = 0; i <= 16; i++) {
+          const y = junction + ((bottom - junction) * i) / 16;
+          const z = (r.F * r.Hc) / Math.max(1, y - r.vy0);
+          fade.addColorStop(i / 16, `rgba(0,0,0,${0.5 * Math.min(1, 3 / z)})`);
+        }
+        fg.fillStyle = fade;
+        fg.fillRect(left, junction - 1, right - left, bottom - junction + 1);
+        g.save();
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.drawImage(layer, 0, 0);
+        g.restore();
       }
     }
     const vg = g.createLinearGradient(0, -900, 0, 900);

@@ -134,6 +134,14 @@ Exigence : un personnage se reconnaît **à sa silhouette seule** (test : rempli
   - ossuaires des bords atténués (× 0,6) : décor de fond, pas de seconde lecture de crânes à côté des squelettes ;
   - ossements épars **asymétriques** (crâne penché, fémur, côtes) — jamais de « tête de mort et os croisés » ;
   - brume basse en 3 couches au pied du mur, rai de lune froid sur le couloir central (respiration lente).
+- Sol de l'arène (P3.6, `render/FloorTexture.ts`, défaut A8) — dalles **peintes en code** au démarrage, pas de photo :
+  - grandes dalles (≈ 0,6 × 0,8 m) en quinconce, rangées de hauteurs inégales, posées légèrement de travers ;
+  - anthracite chaud, d'une dalle à l'autre ± 20 % de valeur ; marbrure, suie, salpêtre pâle ; **aucune mousse verte** ;
+  - usure : arêtes arrondies, coins et bords ébréchés, fissures parfois ramifiées, piqûres ; crasse en dégradé le long
+    des joints (jamais un liseré net qui dessinerait un cadre) ;
+  - le relief vient d'une **carte de hauteur** dont dérivent les normales et l'occlusion des joints : la lumière des
+    torches accroche les arêtes et les dalles tassées ; clarté moyenne de l'albédo ≈ 100 (sRGB), le sol reste plus
+    sombre que les combattants.
 
 ## 6. Interface
 

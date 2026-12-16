@@ -16,7 +16,8 @@
 **Aucune dépendance d'exécution.** Toute nouvelle dépendance : justification ici (besoin, alternatives, taille,
 licence, maintenance) et accord explicite. Interdit : `npm audit fix --force`, outils non fiables.
 
-Assets : icônes game-icons.net (CC BY 3.0, crédités en jeu), textures ambientCG (CC0, `public/textures/`),
+Assets : icônes game-icons.net (CC BY 3.0, crédités en jeu), textures de mur ambientCG (CC0, `public/textures/` ; le sol
+est peint en code, `render/FloorTexture.ts`),
 polices Cinzel / Spectral (SIL OFL, `src/assets/fonts/`), audio 100 % procédural.
 
 ## 2. Arborescence
@@ -38,6 +39,8 @@ src/
                           NecroArt (nécromancien : robe, capuche, bâton à lanterne de côtes),
                           WardenArt (Gardien des Ossuaires : chevalier squelette en bronze, espadon),
                           CryptDecor (décor de crypte de l'arène : architecture pré-rendue, brume, lune, suie),
+                          FloorTexture (dalles du sol peintes au démarrage : hauteur → normales + occlusion ;
+                          en qualité basse, posées case par case en perspective par Renderer.prerenderRoom2D),
                           ParticleSystem, ItemIcons, sprites, shaders, Camera
   modes/                  DungeonMode (machine à états du donjon), dungeonUI (HUD de combat ; combat de boss : barre en
                           haut, annonces `callout` dans la barre à la place du nom), adventurePanels

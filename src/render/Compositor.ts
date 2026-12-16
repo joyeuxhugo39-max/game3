@@ -200,7 +200,7 @@ export class Compositor {
   }
 
   /** Charge une texture de matériau (répétée, mipmappée). */
-  loadMaterial(name: 'wallA' | 'wallN' | 'floorA' | 'floorN', img: HTMLImageElement | ImageBitmap): void {
+  loadMaterial(name: 'wallA' | 'wallN' | 'floorA' | 'floorN', img: HTMLImageElement | HTMLCanvasElement | ImageBitmap): void {
     const gl = this.gl;
     const t = this.textures[name];
     gl.bindTexture(gl.TEXTURE_2D, t);
