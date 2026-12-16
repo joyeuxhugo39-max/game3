@@ -41,7 +41,7 @@ légendaire (sceau légendaire, Rare minimum). Leurs tables sont visibles en jeu
 
 - 12 catégories : épée, dague, hache, arc, bâton, casque, armure, gants, bottes, anneau, amulette, bouclier.
 - 9 emplacements (2 anneaux). Bases par palier d'ilvl, implicites, affixes tirés selon la qualité de rareté.
-- 50 objets uniques (effets nommés). Niveau max 60, ilvl max 75.
+- 25 objets uniques à effet nommé (20 Légendaires dont 4 exclusifs aux boss, 5 Mythiques — `loot/uniques.ts`). Niveau max 60, ilvl max 75.
 - Forge : amélioration +1 à +10 (échecs possibles à partir de +6, perte d'un niveau à partir de +9),
   recyclage en matériaux par rareté, purification des malédictions.
 

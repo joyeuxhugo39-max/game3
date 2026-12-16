@@ -6,6 +6,7 @@
  * sonore ; Légendaire et Mythique ont des séquences exclusives.
  */
 import { Rarity } from '../config/gameConfig';
+import { Rng } from '../core/rng';
 
 export interface AudioSettings {
   master: number;
@@ -17,6 +18,15 @@ export interface AudioSettings {
 type Wave = OscillatorType;
 
 const NOTE = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
+
+/**
+ * Hasard propre à l'audio (bruit, désaccord, panoramique). Il ne puise jamais dans `Math.random` :
+ * le limiteur de répétition (`ok`) suit l'horloge réelle de l'AudioContext, donc le nombre de sons joués
+ * dépend de la charge de la machine ; s'ils consommaient `Math.random`, ils décaleraient la suite des
+ * particules (image différente d'une exécution à l'autre, voir T3).
+ */
+const sndRng = new Rng(0x5a17d00d);
+const rnd = (): number => sndRng.next();
 
 export class AudioManager {
   ctx: AudioContext | null = null;
@@ -81,7 +91,7 @@ export class AudioManager {
     const ctx = this.ctx!;
     const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * seconds), ctx.sampleRate);
     const d = buf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1;
     return buf;
   }
 
@@ -93,7 +103,7 @@ export class AudioManager {
       const d = buf.getChannelData(ch);
       for (let i = 0; i < len; i++) {
         const t = i / len;
-        d[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, decay) * (i < 200 ? i / 200 : 1);
+        d[i] = (rnd() * 2 - 1) * Math.pow(1 - t, decay) * (i < 200 ? i / 200 : 1);
       }
     }
     return buf;
@@ -211,7 +221,7 @@ export class AudioManager {
       s.gain.value = opts.reverb;
       out.connect(s).connect(this.reverbSend);
     }
-    src.start(t0, Math.random() * 1.5);
+    src.start(t0, rnd() * 1.5);
     src.stop(t0 + opts.dur + 0.05);
   }
 
@@ -238,7 +248,7 @@ export class AudioManager {
         const o = ctx.createOscillator();
         o.type = 'sawtooth';
         o.frequency.value = f;
-        o.detune.value = det + (Math.random() - 0.5) * 4;
+        o.detune.value = det + (rnd() - 0.5) * 4;
         const filt = ctx.createBiquadFilter();
         filt.type = 'lowpass';
         filt.frequency.setValueAtTime(bright * 0.4, t0);
@@ -333,11 +343,11 @@ export class AudioManager {
   /** Cliquetis du coffre qui tremble (bois + ferrures). */
   rattle(intensity: number): void {
     if (this.quiet || !this.ok('rattle', 0.045)) return;
-    const pan = (Math.random() - 0.5) * 0.4;
-    if (Math.random() < 0.55) {
-      this.noiseHit({ dur: 0.05, gain: 0.08 + intensity * 0.14, freq: 300 + Math.random() * 300, q: 2.5, pan });
+    const pan = (rnd() - 0.5) * 0.4;
+    if (rnd() < 0.55) {
+      this.noiseHit({ dur: 0.05, gain: 0.08 + intensity * 0.14, freq: 300 + rnd() * 300, q: 2.5, pan });
     } else {
-      const f = 1800 + Math.random() * 2600;
+      const f = 1800 + rnd() * 2600;
       this.tone({ freq: f, dur: 0.06, gain: 0.02 + intensity * 0.04, type: 'triangle', pan });
       this.tone({ freq: f * 1.47, dur: 0.04, gain: 0.015 + intensity * 0.02, type: 'sine', pan });
     }
@@ -543,9 +553,9 @@ export class AudioManager {
   coins(n = 4): void {
     if (this.quiet || !this.ok('coins', 0.08)) return;
     for (let i = 0; i < n; i++) {
-      const t = i * 0.045 + Math.random() * 0.03;
-      const f = 2800 + Math.random() * 1800;
-      this.tone({ freq: f, t, dur: 0.12, gain: 0.04, type: 'triangle', pan: (Math.random() - 0.5) * 0.6 });
+      const t = i * 0.045 + rnd() * 0.03;
+      const f = 2800 + rnd() * 1800;
+      this.tone({ freq: f, t, dur: 0.12, gain: 0.04, type: 'triangle', pan: (rnd() - 0.5) * 0.6 });
       this.tone({ freq: f * 1.52, t, dur: 0.08, gain: 0.025, type: 'sine' });
     }
   }
@@ -577,7 +587,7 @@ export class AudioManager {
       [3450, 0.06, 0.4],
       [5100, 0.04, 0.25],
     ]) {
-      this.tone({ freq: f * (0.98 + Math.random() * 0.04), dur: d, gain: a * power, type: 'sine', reverb: 0.5 });
+      this.tone({ freq: f * (0.98 + rnd() * 0.04), dur: d, gain: a * power, type: 'sine', reverb: 0.5 });
     }
     this.sub(0, 0.3 * power, 120, 50, 0.25);
   }
@@ -702,7 +712,7 @@ export class AudioManager {
       filt.frequency.value = 260;
       filt.Q.value = 1.2;
       const lfo = ctx.createOscillator();
-      lfo.frequency.value = 0.05 + Math.random() * 0.06;
+      lfo.frequency.value = 0.05 + rnd() * 0.06;
       const lg = ctx.createGain();
       lg.gain.value = 120;
       lfo.connect(lg).connect(filt.frequency);
@@ -739,19 +749,19 @@ export class AudioManager {
     const scale = [50, 53, 55, 57, 60, 62, 65, 67, 69, 72];
     const tick = () => {
       if (!this.ctx) return;
-      const r = Math.random();
+      const r = rnd();
       if (!this.settings.muted && this.settings.music > 0) {
         if (r < 0.35) {
           // goutte
-          const f = 1200 + Math.random() * 1400;
+          const f = 1200 + rnd() * 1400;
           this.toneMusic(f, f * 0.6, 0.15, 0.03, 0.9);
         } else if (r < 0.7) {
-          const n = scale[Math.floor(Math.random() * scale.length)];
+          const n = scale[Math.floor(rnd() * scale.length)];
           this.toneMusic(NOTE(n), NOTE(n), 3.2, 0.025, 1);
-          if (Math.random() < 0.4) this.toneMusic(NOTE(n + 7), NOTE(n + 7), 3, 0.015, 1, 0.3);
+          if (rnd() < 0.4) this.toneMusic(NOTE(n + 7), NOTE(n + 7), 3, 0.015, 1, 0.3);
         }
       }
-      this.ambienceTimer = window.setTimeout(tick, 1400 + Math.random() * 2600);
+      this.ambienceTimer = window.setTimeout(tick, 1400 + rnd() * 2600);
     };
     this.ambienceTimer = window.setTimeout(tick, 2000);
   }

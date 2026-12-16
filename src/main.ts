@@ -235,9 +235,6 @@ if (import.meta.env.DEV && params.has('manual')) renderer.manual = true;
 renderer.start();
 void materialsReady.finally(boot);
 
-// Liaison d'invite multijoueur (#room=CODE) : ouvre directement le salon.
-if (location.hash.startsWith('#room=')) setTimeout(() => ui.openPanel('coop'), 1200);
-
 if (import.meta.env.DEV) {
   (window as unknown as { __test: unknown }).__test = {
     game,

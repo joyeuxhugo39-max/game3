@@ -21,7 +21,6 @@ export type FeatureId =
   | 'forge'
   | 'chests'
   | 'dungeon'
-  | 'coop'
   | 'achievements';
 
 export interface Settings {

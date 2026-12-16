@@ -32,6 +32,11 @@ Règle : un bug corrigé = un test qui l'aurait détecté.
 
 ### Déterminisme (D4) — pourquoi les images sont identiques au pixel près
 1. `Math.random` et `crypto.getRandomValues` remplacés par un générateur à graine (`DEFAULT_SEED = 1337`).
+   Ce générateur est **partagé** (particules, tirages d'objets des préréglages…) : rien de ce qui dépend d'une horloge
+   réelle ne doit y puiser. L'audio a donc son propre générateur (`AudioManager`, `sndRng`) : son limiteur de
+   répétition suit `AudioContext.currentTime`, que l'horloge de Playwright ne contrôle pas ; quand l'audio puisait
+   dans `Math.random`, une machine chargée jouait ou sautait un son, ce qui décalait les particules (T3, corrigé à la
+   mise en ligne : 12/12 identiques sous charge des 4 cœurs).
 2. URL `/?autostart&manual` : la boucle temps réel est coupée ; le temps n'avance que par `advance()`.
 3. Horloge Playwright installée puis mise en pause : `setTimeout`, `Date`, `performance.now` suivent le temps de jeu.
 4. Animations DOM (WAAPI/CSS) mises en pause dès leur apparition puis avancées du même pas que le jeu ; une
@@ -44,6 +49,8 @@ Règle : un bug corrigé = un test qui l'aurait détecté.
    4 à 184 pixels. Mesure : `npm run visual:stability` (§7).
 Conséquence : comparaison **exacte** (`maxDiffPixels: 0`, `threshold: 0`) ; une différence est un vrai changement.
 Ne jamais attendre avec `waitForFunction` en horloge figée : utiliser `advanceUntil(page, prédicat)`.
+Ne pas lancer de travail lourd (build, rapport de loot, autre Playwright) pendant `test:visual` : ce n'est plus une
+cause d'écart connue (T3), mais un écart observé dans ces conditions doit être rejoué au calme avant d'être jugé.
 
 ### Contre-tests du contrôle visuel (preuve qu'il détecte, et qu'il ne crie pas au loup)
 Mesuré le 15/12/2026 (`maxDiffPixels: 0`, `threshold: 0`, `--disable-partial-raster`) :

@@ -1,7 +1,7 @@
 # LOOT RUSH — état du projet
 
 > Mis à jour à chaque fin d'étape. La section **Journal des décisions** fait foi en cas de contradiction.
-> Dernière mise à jour : 16/12/2026 — phase 2 validée (étapes 1 à 7) ; phase 3 en cours : héros (P3.1), Brute d’ossuaire (P3.2), Nécromancien (P3.3), Gardien des Ossuaires (P3.4) validés — bestiaire de l'acte 1 complet ; boucle du carquois (P3.5) ; dalles usées du sol (P3.6) ; personnages dans la lumière de la salle (P3.7) ; FX de combat (P3.8) ; interface (P3.9) ; FX de loot (P3.10) ; D10 (pas de version mobile).
+> Dernière mise à jour : 16/12/2026 — phase 2 validée (étapes 1 à 7) ; phase 3 en cours : héros (P3.1), Brute d’ossuaire (P3.2), Nécromancien (P3.3), Gardien des Ossuaires (P3.4) validés — bestiaire de l'acte 1 complet ; boucle du carquois (P3.5) ; dalles usées du sol (P3.6) ; personnages dans la lumière de la salle (P3.7) ; FX de combat (P3.8) ; interface (P3.9) ; FX de loot (P3.10) ; D10 (pas de version mobile) ; **première mise en ligne** (GitHub Pages, D12 ; release-check §« Mise en ligne »).
 
 ## 1. Où en est-on ?
 
@@ -13,7 +13,7 @@
 | 3. Polissage dans l'ordre : héros → animations héros → 1er ennemi → ses animations → environnement → lumière → FX de combat → UI → FX de loot → cohérence | **en cours** : P3.1 héros, P3.2 Brute d’ossuaire, P3.3 Nécromancien, P3.4 Gardien des Ossuaires validés, P3.5 boucle du carquois (A7) corrigée, P3.6 dalles du sol (A8), P3.7 lumière des personnages, P3.8 FX de combat, P3.9 interface, P3.10 FX de loot validées ; suite : cohérence |
 | 4. Gameplay (5 zones, ≥ 15 types d'ennemis, équilibrage) | à faire |
 | 5. Multijoueur compétitif (profils, comparateur, duels 1v1, classement, saisons) | à faire |
-| 6. Validation finale (release-check) | à faire |
+| 6. Validation finale (release-check) | à faire ; **release-check passé pour la première mise en ligne publique** (16/12/2026, D12) — à refaire en fin de projet |
 
 Répartition d'effort visée : 35 % art · 25 % animations/VFX · 15 % gameplay/loot · 10 % UI · 10 % multijoueur · 5 % optimisation.
 
@@ -21,7 +21,7 @@ Répartition d'effort visée : 35 % art · 25 % animations/VFX · 15 % gameplay/
 
 **Ce qui fonctionne (testé)**
 - Boucle coffre : 6 coffres, ouverture en 10 temps, révélation par rareté (6 raretés), sac, équipement, puissance.
-- Loot : `LootEngine` (bases, affixes, 50 uniques, 12 catégories), taux normalisés en arithmétique entière,
+- Loot : `LootEngine` (bases, affixes, 25 uniques, 12 catégories), taux normalisés en arithmétique entière,
   Protection du Destin (Rare après 40 coffres éligibles sans Rare+, jamais Légendaire/Mythique) — tests 100 000 tirages.
 - Forge (amélioration, recyclage, purification), progression (niveau 60, ilvl 75), codex, exploits, sauvegarde
   versionnée avec somme de contrôle (localStorage).
@@ -60,12 +60,15 @@ Répartition d'effort visée : 35 % art · 25 % animations/VFX · 15 % gameplay/
 | U12 | ~~Annonces de phase du boss (« Le Gardien appelle ses serviteurs ! ») écrites en travers du boss (pile d'annonces à 170 px)~~ **corrigé en P3.4** (pendant un combat de boss, l'annonce prend la place du nom dans la barre, le temps de sa lecture) | 3 (UI) | `artifacts/anim/p34-phase-b/` |
 | U13 | ~~« PARFAIT » (parade parfaite) naît au point de choc, qui tombe en perspective sur l'ennemi d'en face : le mot couvre sa tête et la ligne de narration (« Vos forces grandissent. »)~~ **corrigé en P3.9** (à droite du casque du héros, `PERFECT_TEXT_DX`) | 3 (UI) | `artifacts/floor/p38-parry-apres.png` |
 | U14 | ~~Révélation en 1280×720 : carte d'objet plus haute que l'espace (500 px), « Équiper / Vendre » sous le pli d'une carte qui défile ; titre de rareté coupé par la carte ; annonces « Niveau » / « Nouveau » posées sur l'objet révélé~~ **corrigé en P3.10** (corps qui défile + pied fixe, hauteur réelle ; intertitres dans la bande du haut) | 3 (UI) | `artifacts/floor/p310-cards2.png`, `p310-banners2.png` |
+| U15 | Boutons d'action désactivés des cartes d'objet (« Équiper » quand le niveau requis manque) : seulement la classe `disabled` (grisé, clic ignoré), ni attribut `disabled` ni `aria-disabled` — un lecteur d'écran les annonce actifs. Ajouter `aria-disabled="true"` dans `ui/ItemCard.ts` | 3 (UI) | parcours de mise en ligne, `artifacts/release-preview/` |
+| U16 | Libellé anglais « Endgame » dans le panneau Donjons (palier de l'acte 4 : « Acte 4 · Endgame ») → « Ultime » ou « Fin de partie » | 3 (UI) | `artifacts/ui-audit/release/panel-dungeon.json` |
 | N2 | L'arrêt sur image (`hitStop`, P3.8) et le ralenti de la parade parfaite (`slowMotion`) ralentissent la **simulation** : juste en solo, impossible en duel (un client ne ralentit pas une simulation partagée) → arrêt purement visuel à prévoir | 5 | TECHNICAL_ARCHITECTURE (VFX) |
 | G1 | 4 actes aux noms différents des 5 zones demandées | 4 | voir D2 |
 | G2 | 16 types d'ennemis + 4 boss, mais silhouettes insuffisamment distinctes (cf. A3) ; cible ≥ 15 types **visuellement** distincts | 4 | spec |
-| M1 | Restes du mode coopératif : onglet « Co-op » (`ui/UI.ts`), déblocage et exploits (`game/ProgressionSystem.ts`), `ItemSource 'coop'`, `stats.coopRuns`, relève en coopération (`combat/CombatSim.ts`), lien d'invitation `#room=` qui ouvre le panneau coop (`main.ts`), méta-description de `index.html` | 5 | D1 |
+| M1 | Restes du mode coopératif : ~~onglet « Co-op » (`ui/UI.ts`), panneau « Coopération » (`modes/adventurePanels.ts`), déblocage, objectif `coop1` et exploit « Fraternité d’armes » (`game/ProgressionSystem.ts`), lien d'invitation `#room=` (`main.ts`), méta-description de `index.html`~~ **retirés de l'interface le 16/12/2026** (mise en ligne) ; restes internes, invisibles du joueur : `ItemSource 'coop'`, `stats.coopRuns`, paramètre `coop` de `Game.endRun`/`bossDefeated`, relève en coopération (`combat/CombatSim.ts`), commentaires de `dungeonUI` | 5 | D1 |
 | P1 | Performance sur GPU réel **non mesurée** : la session n'a qu'un GPU logiciel (image complète ~130 ms, référence `npm run perf --label studio`). À mesurer sur la machine du propriétaire avant publication. Coût CPU d'un dessin (GPU logiciel, `visual:sheet`) : héros 2,08 ms (composition en tampons : contour + contre-jour), squelette 0,39 ms, archer 0,47 ms sans contre-jour ; **3,3 ms et 4,3 ms avec le contre-jour de lune (P2.5)**, composé en tampons comme le héros (image complète de combat inchangée dans le bruit : 131,6 ms). Héros et contre-jour des ennemis sont les premiers candidats à optimiser si le GPU réel le demande ; le contre-jour est déjà coupé en qualité basse | 6 | `npm run perf`, `npm run visual:sheet` |
 | T2 | ~~Test unitaire instable : 1 échec isolé (1/58) le 15/12 à 12:57, non reproduit ; nom perdu~~ **corrigé en P3.3** : reproduit le 15/12 à 22:42 — `Sauvegarde › détecte la corruption…` remplaçait la **première** occurrence de « 456 » dans la sauvegarde ; quand l'horodatage de l'enveloppe (hors somme de contrôle) en contenait une, la corruption manquait l'or et la sauvegarde principale restait valide. Le test corrompt désormais l'or dans les données et vérifie que la corruption a eu lieu. Le code de sauvegarde n'est pas en cause | 2 | vitest |
+| T3 | ~~`test:visual` : `reveal-mythic` différent (41 386 px, étincelles et balancement de l'objet) pendant un build et un rapport de loot lancés en parallèle ; identique au calme~~ **corrigé à la mise en ligne** : l'audio puisait dans `Math.random` (générateur à graine partagé avec les particules en test) alors que son limiteur de répétition suit l'horloge réelle de l'AudioContext ; il a son propre générateur (`sndRng`). Preuve : 12/12 identiques sous charge des 4 cœurs | 6 | TESTING_GUIDE §D4 |
 | T1 | `npm audit` signale des avis sur des dépendances de dev ; ne pas forcer de mise à jour majeure (à revoir en phase 6) | 6 | audit |
 
 ## 3. Plan détaillé de la prochaine phase (Phase 2 — scène de référence)
@@ -599,6 +602,41 @@ Défauts mineurs : sur un objet unique en 1280×720 cinématique, la comparaison
 pli ; le bouton « Équiper ▲ » porte déjà l'information. Les rayons du Mythique sont moins marqués qu'avant.
 Verdict : **VALIDÉ**.
 
+### Mise en ligne — release-check — 16/12/2026 (skills `release-check`, `game-review`)
+
+Demande du propriétaire : README et mise en ligne sur GitHub. Livré : `README.md` (présentation, captures
+`docs/media/`, taux, commandes, crédits), `.github/workflows/deploy.yml` (D12), retrait de la coopération de
+l'interface (M1, D1), générateur propre à l'audio (T3), comptes d'uniques corrigés dans GAME_DESIGN (25, pas 50).
+
+| # | Point | Commande / preuve | Résultat |
+|---|---|---|---|
+| 1 | Arbre propre | `git status` : seuls les fichiers de l'étape ; branche `claude/focused-ramanujan-yesr6w` | ✓ |
+| 2 | Tests | `npm run check` 58/58 · `npm run test:smoke` 8/8 · `npm run test:visual` 12/12 (références mises à jour et regardées, puis 12/12 **sous charge des 4 cœurs**) · `npm run loot:report` conforme (écarts ≤ 4 σ ; ordinaire 74,99 / 17,00 / 6,00 / 1,50 / 0,50 / 0,01 %) | ✓ |
+| 3 | Build | `npm run build` sans avertissement : JS 772 kB (gzip 295 kB), CSS 55 kB, polices 93 kB, textures 352 kB ; `dist/` 3,1 Mo | ✓ |
+| 4 | Inspection du build | `__test` : aucun · motifs de secrets : aucun · chemins `./assets/…` relatifs · aucun identifiant de modèle (dépôt et `dist/`) · « Coopération » : 0 occurrence dans le JS | ✓ |
+| 5 | Parcours réel | `vite preview` + Playwright (`artifacts/release-preview/`) : titre → « Commencer » → salle ; navigation sans coopération ; coffre ouvert (8 à 13 s réelles en GPU logiciel) ; objet de niveau trop élevé : « Équiper » inactif, gardé ; objet suivant équipé (puissance 75 → 80), coffre suivant revenu ; rechargement → « Continuer », puissance conservée ; profil de vétéran → Donjons → carte → combat, commandes au clavier ; **0 erreur** console / page / requête | ✓ |
+| 6 | Licences | aucun nouvel asset ; crédits en jeu (`ui/panels.ts`) et README identiques : game-icons.net CC BY 3.0, ambientCG CC0, Cinzel / Spectral OFL, audio procédural | ✓ |
+| 7 | Documents | ce statut (D12, M1, T3, U15, U16), TECHNICAL_ARCHITECTURE §2 et §5, TESTING_GUIDE §D4, GAME_DESIGN §4 | ✓ |
+| 8 | Revue | ci-dessous : VALIDÉ | ✓ |
+| 9 | Publication | sur instruction du propriétaire : Pages activé (source GitHub Actions), push, workflow suivi — résultat consigné ci-dessous | voir ci-dessous |
+
+Revue (`game-review`) — preuves produites pendant la revue : `artifacts/release-preview/*.png`, comparaisons
+avant / après des 12 références (`hall` : colonne de navigation recentrée à 6 entrées), `artifacts/ui-audit/release/`.
+
+| Axe | Note | Constats |
+|---|---|---|
+| Lisibilité | 8 | inchangée ; la navigation à 6 entrées se lit mieux (plus d'onglet mort qui ouvrait « Chargement… ») |
+| Direction artistique | 8 | aucun changement de rendu ; captures du README tirées des références validées |
+| Animation | 8 | inchangée ; l'audio n'influence plus les particules (seule la graine des tests est concernée) |
+| Game feel | 8 | parcours réel fluide : coffre, équipement, retour du coffre suivant, donjon |
+| UI/UX | 8 | audit 0 erreur (hall, sac, donjons) ; défauts mineurs U15 (`aria-disabled`), U16 (« Endgame ») consignés |
+| Cohérence documentaire | 8,5 | README honnête (taux du code, défauts et limites dits, pas de coopération ni de duel annoncés comme jouables) ; documents corrigés (uniques) |
+| Robustesse technique | 8,5 | tous les tests verts ; déterminisme visuel prouvé sous charge ; publication bloquée si `npm run check` échoue |
+| Règles du projet | 9 | D1 : plus aucune coopération visible ; aucun secret ; D6 : taux affichés = code ; D7 : crédits ; D10 : bureau seul |
+
+Défauts mineurs : U15, U16 ; P1 (mesure sur GPU réel) reste ouvert — le jeu en ligne permet enfin de la faire sur la
+machine du propriétaire. Verdict : **VALIDÉ** — publiable.
+
 ## 4. Matrice des capacités de l'environnement (audit vérifié)
 
 | Capacité | Statut | Vérification |
@@ -636,6 +674,7 @@ Voir le rapport final de la mission (fin de ce document, §7) : chaque élément
 | D8 | 15/12/2026 | Noms de modules demandés (CombatSystem, EnemySystem, PvPManager…) : correspondance documentée dans TECHNICAL_ARCHITECTURE §3 ; les nouveaux modules prennent les noms demandés ; pas de renommage massif de l'existant. | éviter un remaniement risqué |
 | D10 | 15/12/2026 | **Pas de version mobile.** Cible : navigateur d'ordinateur (clavier + souris), fenêtres de 1280×720 à 1920×1080. Plus aucune capture, audit ni critère mobile n'est exigé ; la mise en page mobile existante est laissée en l'état, sans entretien ni test, et pourra être retirée si elle gêne. Les options `--mobile` des outils restent disponibles mais facultatives. | demande du propriétaire du projet |
 | D11 | 15/12/2026 | **Taille des boss : la tête reste sous la barre du boss.** Dans la projection de l'arène, toute figure de plus de 1,7 m passe l'horizon quelle que soit sa profondeur ; la barre occupe la bande du haut. Un boss mesure donc ≈ 1,75 m (`size` ≈ 1,5-1,6 contre 1 pour un squelette) et domine par la **proximité** (profondeur propre, `BOSS_Z_LOOK`), la carrure, l'armure et la lumière, pas par la hauteur. Remplace la règle « 2 à 2,5 × la taille du héros » d'ART_DIRECTION §4 (intenable : tête et arme hors cadre, A9). | captures `dungeon-boss` avant / après P3.4 |
+| D12 | 16/12/2026 | **Mise en ligne du client par GitHub Actions sur GitHub Pages** (`.github/workflows/deploy.yml`) : à chaque push sur la branche de travail — branche par défaut du dépôt — `npm ci` → `npm run check` → `npm run build` → publication de `dist/`. Un échec des tests bloque la publication. Aucun secret (jeton éphémère de GitHub, droits `pages`/`id-token` seulement) ; aucune donnée de joueur (sauvegarde locale au navigateur). Playwright reste local : release-check complet avant chaque publication importante. Précise release-check §9 (« déploiement hors session ») : le propriétaire a demandé la mise en ligne depuis la session. | demande du propriétaire du projet |
 
 ## 7. Rapport de la mission « studio » (validation du 15/12/2026)
 

@@ -43,7 +43,7 @@ src/
                           en qualité basse, posées case par case en perspective par Renderer.prerenderRoom2D),
                           ParticleSystem, ItemIcons, sprites, shaders, Camera
   modes/                  DungeonMode (machine à états du donjon), dungeonUI (HUD de combat ; combat de boss : barre en
-                          haut, annonces `callout` dans la barre à la place du nom), adventurePanels
+                          haut, annonces `callout` dans la barre à la place du nom), adventurePanels (panneau Donjons)
   ui/                     UI (HUD, navigation, bannières), panels, ItemCard, dom, *.css
   audio/AudioManager.ts   synthèse procédurale (Web Audio)
   net/                    (vide) — futur client réseau compétitif
@@ -52,7 +52,9 @@ e2e/                      Playwright : harness, smoke, visual, tools/ (capture, 
 scripts/visual.mjs        interface en ligne de commande des outils de capture
 worker/                   (prévu) Cloudflare Worker + D1 — phase 5
 .claude/                  studio : settings.json (hooks), hooks/, agents/, skills/
-docs/                     mémoire du projet
+.github/workflows/        deploy.yml : vérification + build + publication GitHub Pages (D12)
+docs/                     mémoire du projet (media/ : captures du README)
+README.md                 présentation publique, commandes, crédits
 ```
 
 ## 3. Correspondance avec les modules demandés (D8)
@@ -97,6 +99,11 @@ Client A ──WebRTC DataChannel (entrées de duel, 30 Hz)── Client B
   (code partagé, graine fixée par le serveur) ; désaccord → match annulé ; seul le Worker écrit MMR et rangs.
 - Limitation de débit, validation de schéma de toutes les entrées, requêtes D1 paramétrées.
 - GitHub n'héberge que le client statique (Pages) ; aucune donnée de joueur dans le dépôt.
+- Client statique (D12) : `.github/workflows/deploy.yml` — à chaque push sur la branche de travail (branche par
+  défaut du dépôt) ou à la demande : `npm ci`, `npm run check`, `npm run build`, puis publication de `dist/` sur
+  GitHub Pages (`actions/upload-pages-artifact`, `actions/deploy-pages`). Le workflow n'utilise aucun secret : seul le
+  jeton éphémère de GitHub, limité à `contents: read`, `pages: write`, `id-token: write`. Échec des tests = rien
+  n'est publié. Les tests Playwright restent locaux (release-check), pas dans le workflow (durée, GPU logiciel).
 - Déploiement : `wrangler` sur la machine du propriétaire (compte Cloudflare, secrets via `wrangler secret`) —
   intervention manuelle, le réseau de la session n'atteint pas l'API Cloudflare.
 

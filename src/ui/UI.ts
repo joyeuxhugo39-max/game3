@@ -52,7 +52,6 @@ const NAV: NavDef[] = [
   { id: 'character', feature: 'character', label: 'Héros', icon: 'visored-helm', key: 'c' },
   { id: 'forge', feature: 'forge', label: 'Forge', icon: 'anvil', key: 'f' },
   { id: 'dungeon', feature: 'dungeon', label: 'Donjons', icon: 'dungeon-gate', key: 'd' },
-  { id: 'coop', feature: 'coop', label: 'Co-op', icon: 'meeple-group' },
   { id: 'codex', feature: 'codex', label: 'Codex', icon: 'open-book', key: 'k' },
   { id: 'achievements', feature: 'achievements', label: 'Exploits', icon: 'trophy' },
 ];

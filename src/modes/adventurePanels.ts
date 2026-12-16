@@ -1,4 +1,4 @@
-/** Panneaux d'aventure : donjons (solo) et coopération. */
+/** Panneau d'aventure : donjons (solo ; pas de coopération, D1). */
 import { audio } from '../audio/AudioManager';
 import { ACTS } from '../config/gameConfig';
 import { formatNumber } from '../core/math';
@@ -21,8 +21,6 @@ export interface AdventureContext {
   chest: ChestAnimationController;
   applyAct: () => void;
   dungeon: DungeonMode;
-  /** Panneau de coopération (fourni par le module réseau). */
-  renderCoop?: (body: HTMLElement, ui: UI) => void;
 }
 
 const ELEMENT_LABEL: Record<string, string> = { physical: 'Physique', fire: 'Feu', poison: 'Poison', void: 'Ombre' };
@@ -111,5 +109,4 @@ export function renderDungeon(body: HTMLElement, ui: UI, ctx: AdventureContext):
 
 export function registerAdventurePanels(ui: UI, ctx: AdventureContext): void {
   ui.registerPanel({ id: 'dungeon', title: 'Donjons', render: (b) => renderDungeon(b, ui, ctx) });
-  ui.registerPanel({ id: 'coop', title: 'Coopération', render: (b) => (ctx.renderCoop ? ctx.renderCoop(b, ui) : b.append(h('p', { class: 'muted' }, 'Chargement…'))) });
 }

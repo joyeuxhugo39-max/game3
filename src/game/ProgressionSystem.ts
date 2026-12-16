@@ -48,7 +48,6 @@ export const FEATURES: FeatureDef[] = [
   { id: 'forge', name: 'Forge', hint: 'Améliorez vos objets avec le fer et l’essence.', when: (p) => p.level >= 4, requirement: 'Niveau 4' },
   { id: 'chests', name: 'Coffres', hint: 'De nouveaux coffres, de meilleures chances.', when: (p) => p.level >= 5, requirement: 'Niveau 5' },
   { id: 'dungeon', name: 'Donjons', hint: 'Affrontez les gardiens de la crypte.', when: (p) => p.level >= 6, requirement: 'Niveau 6' },
-  { id: 'coop', name: 'Coopération', hint: 'Explorez les donjons avec vos amis (2 à 4 joueurs).', when: (p) => p.level >= 7 || p.stats.dungeons >= 1, requirement: 'Niveau 7 ou un donjon terminé' },
 ];
 
 /** Débloque les fonctionnalités dont la condition est remplie ; renvoie les nouvelles. */
@@ -97,7 +96,6 @@ export const OBJECTIVES: ObjectiveDef[] = [
   { id: 'open100', title: 'Ouvrir 100 coffres', progress: (p) => [p.stats.opened, 100], reward: { shadowKey: 2, essence: 4 } },
   { id: 'upgrade7', title: 'Améliorer un objet jusqu’à +7', progress: (p) => [maxUpgrade(p), 7], reward: { essence: 6 }, visible: (p) => !!p.unlocks.forge },
   { id: 'codex30', title: 'Consigner 30 entrées au codex', progress: (p) => [codexCount(p), 30], reward: { ember: 1, gold: 300 }, visible: (p) => !!p.unlocks.codex },
-  { id: 'coop1', title: 'Terminer une expédition en coopération', progress: (p) => [p.stats.coopRuns, 1], reward: { shadowKey: 2 }, visible: (p) => !!p.unlocks.coop },
   { id: 'boss2', title: `Vaincre le gardien : ${ACTS[1].name}`, progress: (p) => [p.act >= 3 ? 1 : 0, 1], reward: { legendSeal: 1, ember: 2 }, visible: (p) => p.act >= 2 },
   { id: 'open300', title: 'Ouvrir 300 coffres', progress: (p) => [p.stats.opened, 300], reward: { legendSeal: 1 } },
   { id: 'boss3', title: `Vaincre le gardien : ${ACTS[2].name}`, progress: (p) => [p.act >= 4 ? 1 : 0, 1], reward: { legendSeal: 1, ember: 4 }, visible: (p) => p.act >= 3 },
@@ -160,7 +158,6 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'abyss', name: 'Celui qui revint', desc: 'Vaincre le seigneur de l’Abîme.', check: (p) => p.bossesDefeated.includes(ACTS[3].bossId), secret: true },
   { id: 'collector', name: 'Conservateur', desc: 'Découvrir 10 objets uniques différents.', check: (p) => Object.keys(p.codexUniques).length >= 10 },
   { id: 'allUniques', name: 'Musée des reliques', desc: `Découvrir les ${UNIQUES.length} objets uniques.`, check: (p) => Object.keys(p.codexUniques).length >= UNIQUES.length, secret: true },
-  { id: 'friends', name: 'Fraternité d’armes', desc: 'Terminer une expédition en coopération.', check: (p) => p.stats.coopRuns >= 1 },
   { id: 'level30', name: 'Vétéran', desc: 'Atteindre le niveau 30.', check: (p) => p.level >= 30 },
 ];
 
