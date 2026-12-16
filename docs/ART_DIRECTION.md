@@ -163,6 +163,15 @@ Exigence : un personnage se reconnaît **à sa silhouette seule** (test : rempli
   Combat de boss (P3.4) : la barre du boss prend la bande du haut (nom, barre, nom de l'attaque en cours), sur une
   ligne à toutes les tailles (le titre du boss s'efface sous 1440 px) ; les annonces (phase, alertes) prennent la place
   du nom dans cette barre le temps de leur lecture — le boss occupe le centre, rien n'est écrit sur lui.
+- Tailles et encres (P3.9) : texte courant et actions ≥ 12 px ; libellés secondaires (compteurs, étiquettes, en-têtes
+  en capitales espacées) ≥ 11 px, jamais moins ; `--ink-faint` (#8a8072) est l'encre la plus pâle admise et tient
+  4,5:1 sur tous les fonds de panneau — pas de texte plus sombre.
+- Navigation du hall (P3.9) : rail vertical à gauche, losange = icône seule, libellé en Cinzel 12 px à sa droite (jamais
+  de texte tourné ni réduit par une mise à l'échelle) ; la rangée entière est la cible ; le rail commence sous la plaque
+  du joueur dès 1280×720. Notifications : hall en bas à gauche, à droite des libellés ; carte d'expédition en bas à
+  droite (carte et panneau alignés en haut) ; combat en haut à gauche (P2.7).
+- Fenêtre ouverte : tout le reste devient inerte (clavier, clic, lecteur d'écran) ; une annonce du hall encore à
+  l'écran s'efface en 200 ms quand une expédition commence.
 - Animations d'UI : 120–260 ms, courbes `--ease-out-expo` / `--ease-out-back` ; jamais d'animation bloquante.
 
 ## 7. Animation et VFX (détail : skill `perfect-animation`)

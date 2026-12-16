@@ -9,6 +9,14 @@
  *    des couleurs CSS opaques des ancêtres ; sans fond opaque (scène dessinée derrière), estimé sur #07060a,
  *    marqué « estimé » et rétrogradé en avertissement (à vérifier à l'œil sur la capture) ;
  *  - éléments interactifs qui se chevauchent.
+ * Précisions de mesure (P3.9) :
+ *  - un sous-arbre `inert` (interface derrière une fenêtre modale) n'est ni interactif ni lu : il est audité dans
+ *    sa propre scène (ex. `hall`) ;
+ *  - un texte hors de l'écran mais dans un conteneur qui défile (overflow auto/scroll), lui-même à l'écran, est
+ *    atteignable : pas « hors-écran » ;
+ *  - texte en dégradé (`background-clip: text`, couleur transparente) : contraste du pire arrêt du dégradé ;
+ *  - élément dont l'opacité est animée (apparition/disparition) : contraste mesuré à l'opacité de pointe (1),
+ *    marqué « animé » — une image prise au milieu d'un fondu ne dit rien de la lisibilité.
  * Sortie : artifacts/ui-audit/<label>/<scène>.json + résumé. `--strict` : échec s'il reste une erreur.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -46,7 +54,7 @@ for (const name of only.length ? only : DEFAULT) {
       const visible = (e: Element) => {
         const s = getComputedStyle(e);
         const r = e.getBoundingClientRect();
-        return s.visibility !== 'hidden' && s.display !== 'none' && Number(s.opacity) > 0.05 && r.width > 0 && r.height > 0;
+        return !e.closest('[inert]') && s.visibility !== 'hidden' && s.display !== 'none' && Number(s.opacity) > 0.05 && r.width > 0 && r.height > 0;
       };
       const parse = (c: string): [number, number, number, number] | null => {
         const m = c.match(/rgba?\(([^)]+)\)/);
@@ -72,6 +80,17 @@ for (const name of only.length ? only : DEFAULT) {
         for (let i = layers.length - 1; i >= 0; i--) rgb = over(layers[i].slice(0, 3), layers[i][3], rgb);
         return { rgb, estimated };
       };
+      // conteneur défilant (lui-même à l'écran) qui contient l'élément : on l'atteint en faisant défiler
+      const inScroller = (e: Element) => {
+        for (let n = e.parentElement; n; n = n.parentElement) {
+          const s = getComputedStyle(n);
+          if (/(auto|scroll)/.test(s.overflowY + s.overflowX)) {
+            const r = n.getBoundingClientRect();
+            return r.left >= -1 && r.top >= -1 && r.right <= vw + 1 && r.bottom <= vh + 1;
+          }
+        }
+        return false;
+      };
       const interactive = [...document.querySelectorAll('button, a[href], input, select, textarea, [role="button"], [onclick], .nav-btn, .dg-node.can')].filter(visible);
       const boxes: { e: Element; r: DOMRect }[] = [];
       for (const e of interactive) {
@@ -96,18 +115,28 @@ for (const name of only.length ? only : DEFAULT) {
       for (const e of texts) {
         const s = getComputedStyle(e);
         const r = e.getBoundingClientRect();
-        if (r.right > vw + 1 || r.bottom > vh + 1 || r.left < -1 || r.top < -1) out.push({ level: 'erreur', rule: 'hors-ecran', el: desc(e), detail: `boîte ${Math.round(r.left)},${Math.round(r.top)} → ${Math.round(r.right)},${Math.round(r.bottom)} (écran ${vw}×${vh})` });
+        if ((r.right > vw + 1 || r.bottom > vh + 1 || r.left < -1 || r.top < -1) && !inScroller(e)) out.push({ level: 'erreur', rule: 'hors-ecran', el: desc(e), detail: `boîte ${Math.round(r.left)},${Math.round(r.top)} → ${Math.round(r.right)},${Math.round(r.bottom)} (écran ${vw}×${vh})` });
         const size = parseFloat(s.fontSize);
         if (size < 12) out.push({ level: size < 10 ? 'erreur' : 'avertissement', rule: 'texte-petit', el: desc(e), detail: `${size.toFixed(1)} px` });
         const fg = parse(s.color);
         if (!fg) continue;
         const bg = background(e);
-        const fgRgb = over(fg.slice(0, 3), fg[3] * Number(s.opacity), bg.rgb);
-        const [l1, l2] = [lum(fgRgb), lum(bg.rgb)].sort((x, y) => y - x);
-        const ratio = (l1 + 0.05) / (l2 + 0.05);
+        const animated = e.getAnimations().length > 0;
+        const opacity = animated ? 1 : Number(s.opacity);
+        // texte en dégradé : couleurs des arrêts (la couleur du texte est transparente)
+        const clipText = s.backgroundClip === 'text' || (s as unknown as { webkitBackgroundClip?: string }).webkitBackgroundClip === 'text';
+        const stops = clipText ? [...s.backgroundImage.matchAll(/rgba?\([^)]+\)/g)].map((m) => parse(m[0])).filter((c): c is [number, number, number, number] => !!c) : [];
+        const fills = stops.length ? stops : [fg];
+        let ratio = Infinity;
+        for (const c of fills) {
+          const fgRgb = over(c.slice(0, 3), c[3] * opacity, bg.rgb);
+          const [l1, l2] = [lum(fgRgb), lum(bg.rgb)].sort((x, y) => y - x);
+          ratio = Math.min(ratio, (l1 + 0.05) / (l2 + 0.05));
+        }
         const large = size >= 24 || (size >= 18.66 && Number(s.fontWeight) >= 700);
         const min = large ? 3 : 4.5;
-        if (ratio < min) out.push({ level: bg.estimated ? 'avertissement' : 'erreur', rule: 'contraste', el: desc(e), detail: `${ratio.toFixed(2)}:1 (min ${min}:1)${bg.estimated ? ' — fond estimé' : ''}` });
+        const note = (bg.estimated ? ' — fond estimé' : '') + (stops.length ? ' — dégradé (pire arrêt)' : '') + (animated ? ' — animé (opacité de pointe)' : '');
+        if (ratio < min) out.push({ level: bg.estimated ? 'avertissement' : 'erreur', rule: 'contraste', el: desc(e), detail: `${ratio.toFixed(2)}:1 (min ${min}:1)${note}` });
       }
       return out;
     }, mobile);

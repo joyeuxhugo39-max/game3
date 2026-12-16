@@ -152,6 +152,8 @@ const HITSTOP = 0.06;
 const HITSTOP_BIG = 0.09;
 /** Âge (s) en dessous duquel un texte flottant est repoussé vers le haut par un nouveau texte au même endroit. */
 const TEXT_STACK_AGE = 0.7;
+/** Décalage latéral (× échelle au sol) du mot « PARFAIT » par rapport au héros. */
+const PERFECT_TEXT_DX = 0.42;
 /** Ennemis faits d'os : des éclats volent quand on les frappe. */
 const BONY = new Set(['skeleton', 'archer', 'brute', 'warden']);
 
@@ -410,7 +412,8 @@ export class ArenaRenderer {
           const wy = c.y - c.s * 0.35;
           if (ev.perfect) {
             fx.perfect = 1;
-            this.text(wx, wy - 40, 'PARFAIT', '#d8f0ff', 34, 1.5);
+            // à côté du casque, côté opposé à la consigne : jamais sur l'ennemi d'en face (ART_DIRECTION §6, U13)
+            this.text(c.x + c.s * PERFECT_TEXT_DX, c.y - 40, 'PARFAIT', '#d8f0ff', 34, 1.5);
             P.burst(30, { x: wx, y: wy, kind: PKind.Spark, color: '#d8f0ff', size: 5, sizeEnd: 0.6, life: 0.5, drag: 2.5, stretch: 2.2, layer: PLayer.Front }, [300, 900]);
             P.burst(12, { x: wx, y: wy, kind: PKind.Star, color: '#ffe9b0', size: 10, sizeEnd: 0, life: 0.5, layer: PLayer.Front }, [80, 260]);
             this.r.shockwave(wx, wy, 420, 0.9, 0.5, 34);

@@ -42,6 +42,9 @@ interface NavDef {
   key?: string;
 }
 
+/** Centre du losange de navigation depuis le bord gauche du bouton (styles.css : `.nav-btn::before`, 8 + 40 / 2). */
+const NAV_GEM_CX = 28;
+
 const NAV: NavDef[] = [
   { id: 'inventory', feature: 'inventory', label: 'Sac', icon: 'swap-bag', key: 'i' },
   { id: 'character', feature: 'character', label: 'Héros', icon: 'visored-helm', key: 'c' },
@@ -293,6 +296,12 @@ export class UI {
   setMode(m: 'hall' | 'dungeon'): void {
     this.mode = m;
     document.body.classList.toggle('mode-dungeon', m === 'dungeon');
+    if (m === 'dungeon') {
+      // une annonce du hall encore à l'écran s'efface : rien ne s'écrit sur le combat (ART_DIRECTION §6)
+      for (const b of this.root.querySelectorAll<HTMLElement>('.banner')) {
+        animate(b, [{ opacity: getComputedStyle(b).opacity }, { opacity: 0 }], { duration: 200, fill: 'forwards' }).then(() => b.remove());
+      }
+    }
     if (m === 'hall') {
       this.refresh();
       if (!this.bannerBusy && this.bannerQueue.length) setTimeout(() => this.nextBanner(), 900);
@@ -486,13 +495,15 @@ export class UI {
   inventoryAnchor(): { x: number; y: number } | null {
     const el = this.navEls.get('inventory');
     if (!el || el.style.display === 'none') return null;
+    // centre du losange (la rangée comprend aussi le libellé, à droite)
     const r = el.getBoundingClientRect();
-    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    return { x: r.left + NAV_GEM_CX, y: r.top + r.height / 2 };
   }
 
   pulseInventory(): void {
     const el = this.navEls.get('inventory');
-    if (el) animate(el, [{ filter: 'brightness(2.2)', transform: 'rotate(45deg) scale(1)' }, { filter: 'brightness(1)', transform: 'rotate(45deg) scale(0.82)' }], { duration: 450, easing: EASE.outBack });
+    const o = `${NAV_GEM_CX}px 50%`;
+    if (el) animate(el, [{ filter: 'brightness(2.2)', transform: 'scale(1.12)', transformOrigin: o }, { filter: 'brightness(1)', transform: 'none', transformOrigin: o }], { duration: 450, easing: EASE.outBack });
   }
 
   // =========================================================================
@@ -600,6 +611,8 @@ export class UI {
     );
     this.modalLayer = h('div', { class: 'modal-backdrop', onclick: (e: Event) => e.target === this.modalLayer && this.closePanel() }, modal);
     this.root.append(this.modalLayer);
+    // le reste de l'interface devient inerte (clavier, clic, lecteur d'écran) tant que la fenêtre est ouverte
+    for (const c of this.root.children) if (c !== this.modalLayer) (c as HTMLElement).inert = true;
     this.renderPanel();
     animate(modal, [{ opacity: 0, transform: 'translateY(16px) scale(0.98)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: EASE.outExpo });
     animate(this.modalLayer, [{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
@@ -628,6 +641,7 @@ export class UI {
     const def = this.currentPanel;
     this.modalLayer = null;
     this.currentPanel = null;
+    for (const c of this.root.children) if (c !== layer) (c as HTMLElement).inert = false;
     def?.onClose?.();
     if (!silent) audio.uiClick();
     animate(layer, [{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }).then(() => layer.remove());

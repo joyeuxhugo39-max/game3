@@ -1,7 +1,7 @@
 # LOOT RUSH — état du projet
 
 > Mis à jour à chaque fin d'étape. La section **Journal des décisions** fait foi en cas de contradiction.
-> Dernière mise à jour : 16/12/2026 — phase 2 validée (étapes 1 à 7) ; phase 3 en cours : héros (P3.1), Brute d’ossuaire (P3.2), Nécromancien (P3.3), Gardien des Ossuaires (P3.4) validés — bestiaire de l'acte 1 complet ; boucle du carquois (P3.5) ; dalles usées du sol (P3.6) ; personnages dans la lumière de la salle (P3.7) ; FX de combat (P3.8) ; D10 (pas de version mobile).
+> Dernière mise à jour : 16/12/2026 — phase 2 validée (étapes 1 à 7) ; phase 3 en cours : héros (P3.1), Brute d’ossuaire (P3.2), Nécromancien (P3.3), Gardien des Ossuaires (P3.4) validés — bestiaire de l'acte 1 complet ; boucle du carquois (P3.5) ; dalles usées du sol (P3.6) ; personnages dans la lumière de la salle (P3.7) ; FX de combat (P3.8) ; interface (P3.9) ; D10 (pas de version mobile).
 
 ## 1. Où en est-on ?
 
@@ -10,7 +10,7 @@
 | 0. Studio : agents, skills, hooks, contrôle visuel, mémoire | **validé** (rapport §7) |
 | 1. Audit complet + plan | **fait** (ce document, §2 à §4) |
 | 2. Scène de référence parfaite (héros, 2 ennemis, 1er donjon, lumière, UI, animations) | **étapes 1 à 7 validées** (héros, squelette guerrier, archer, crypte, lumière, animations, UI de combat) ; critère « 60 i/s » en attente d'une mesure sur GPU réel (P1) |
-| 3. Polissage dans l'ordre : héros → animations héros → 1er ennemi → ses animations → environnement → lumière → FX de combat → UI → FX de loot → cohérence | **en cours** : P3.1 héros, P3.2 Brute d’ossuaire, P3.3 Nécromancien, P3.4 Gardien des Ossuaires validés, P3.5 boucle du carquois (A7) corrigée, P3.6 dalles du sol (A8), P3.7 lumière des personnages, P3.8 FX de combat validées ; suite : UI (U3-U5, U8, U13), FX de loot, cohérence |
+| 3. Polissage dans l'ordre : héros → animations héros → 1er ennemi → ses animations → environnement → lumière → FX de combat → UI → FX de loot → cohérence | **en cours** : P3.1 héros, P3.2 Brute d’ossuaire, P3.3 Nécromancien, P3.4 Gardien des Ossuaires validés, P3.5 boucle du carquois (A7) corrigée, P3.6 dalles du sol (A8), P3.7 lumière des personnages, P3.8 FX de combat, P3.9 interface validées ; suite : FX de loot, cohérence |
 | 4. Gameplay (5 zones, ≥ 15 types d'ennemis, équilibrage) | à faire |
 | 5. Multijoueur compétitif (profils, comparateur, duels 1v1, classement, saisons) | à faire |
 | 6. Validation finale (release-check) | à faire |
@@ -50,15 +50,15 @@ Répartition d'effort visée : 35 % art · 25 % animations/VFX · 15 % gameplay/
 | A8 | ~~Sol de l'arène : pavés moussus génériques (texture ambientCG), pas les « dalles usées » d'ART_DIRECTION §5 ; la mousse verte sort de la palette. Aucune dalle CC0 convenable trouvée (PavingStones131 : même pavé moussu) — dalles à peindre ou texture à retoucher~~ **corrigé en P3.6** (`FloorTexture.ts` : dalles peintes en code au démarrage, carte de hauteur → normales et occlusion ; textures de sol ambientCG retirées) | 3 | `artifacts/captures/a8-avant/` → `a8-v2/` |
 | U1 | ~~Carte de conseil du tutoriel masque le héros~~ **corrigé en P2.7** (colonne de droite, sous les ressources ; notifications en haut à gauche pendant un combat) | 2 | `npm run visual:anim -- --scene combat --tips` |
 | U2 | ~~Pastille « PAREZ » sur l'ennemi central~~ **corrigé en P2.7** (à côté du héros, dans son couloir, contour sombre) | 2 | `dungeon-combat` |
-| U3 | Contraste insuffisant (texte en `--ink-faint`, 3,48:1) : `.faint`, `.pity-line` (hall), `.nl` (libellés de la carte du donjon) ; `.cur-float` 1,45-2,63:1 (min 4,5:1). `.xp-txt` **corrigé en P2.7**. Piste : éclaircir le jeton `--ink-faint` (une ligne, toutes les références changent) | 3 (UI) | `npm run ui:audit` |
-| U4 | Texte trop petit : libellés de la navigation du hall 8 px ; HUD et objectifs 10-11 px. HUD de combat (9 px) **corrigé en P2.7** (12 px) | 3 (UI) | `npm run ui:audit` (hall) |
-| U5 | Cibles : lien « Probabilités » 64×19 px (< 24) ; bouton « Réclamer » recouvre la croix de fermeture (panneau forge) | 3 (UI) | `npm run ui:audit` (panel-forge) |
-| U8 | Hall : la plaque du joueur recouvre la pointe du losange « Sac » de la navigation (≈ 10 px) | 3 (UI) | `hall` |
+| U3 | ~~Contraste insuffisant (texte en `--ink-faint`, 3,48:1) : `.faint`, `.pity-line`, `.nl`, `.cur-float`~~ **corrigé en P3.9** : `--ink-faint` = #8a8072 (≥ 4,5:1 sur tous les fonds de panneau) ; `.cur-float` est un fondu de 1,3 s que l'audit mesurait en plein fondu : mesuré à son pic, il passe | 3 (UI) | `npm run ui:audit` |
+| U4 | ~~Texte trop petit : libellés de la navigation du hall 8 px ; HUD et objectifs 10-11 px~~ **corrigé en P3.9** : navigation 12 px (libellés hors des losanges), étiquettes 9 → 11 px, en-têtes 10 → 11 px, petits boutons 11 → 12 px ; restent en 11 px des libellés secondaires (compteurs, en-têtes de tableau, XP), avertissements justifiés (ART_DIRECTION §6) | 3 (UI) | `npm run ui:audit` (hall) |
+| U5 | ~~Cibles : lien « Probabilités » 64×19 px ; bouton « Réclamer » recouvre la croix de fermeture~~ **corrigé en P3.9** : lien à 24 px de haut ; l'interface derrière une fenêtre est désormais `inert` (le clavier y entrait), le « Réclamer » recouvert n'est plus atteignable | 3 (UI) | `npm run ui:audit` (panel-forge) |
+| U8 | ~~Hall : la plaque du joueur recouvre la pointe du losange « Sac »~~ **corrigé en P3.9** (rail compact : 7 × 56 px, commence à 146 px en 1280×720) | 3 (UI) | `hall` |
 | U9 | ~~Deux ennemis dans un même couloir (rangs 1 et 2) : noms, barres et noms d'attaque superposés~~ **corrigé en P3.3** (`labelAnchor` : les étiquettes de l'ennemi de derrière s'empilent au-dessus de celles de l'ennemi de devant) | 3 (UI) | `dungeon-act1` |
 | U10 | ~~Nom d'attaque dessiné avant les acteurs : la lanterne du nécromancien (et la massue levée de la brute) le masquaient~~ **corrigé en P3.3** (`drawCastLabels`, après les acteurs et les barres) | 3 (UI) | `dungeon-act1` |
 | U11 | ~~Barre du boss en 1280×720 : nom et titre sur deux lignes chacun, nom d'attaque poussé sur la couronne du boss~~ **corrigé en P3.4** (une ligne ; titre masqué sous 1440 px de large, l'intro du boss l'annonce déjà) | 3 (UI) | `dungeon-boss` (1280) |
 | U12 | ~~Annonces de phase du boss (« Le Gardien appelle ses serviteurs ! ») écrites en travers du boss (pile d'annonces à 170 px)~~ **corrigé en P3.4** (pendant un combat de boss, l'annonce prend la place du nom dans la barre, le temps de sa lecture) | 3 (UI) | `artifacts/anim/p34-phase-b/` |
-| U13 | « PARFAIT » (parade parfaite) naît au point de choc, qui tombe en perspective sur l'ennemi d'en face : le mot couvre sa tête et la ligne de narration (« Vos forces grandissent. ») | 3 (UI) | `artifacts/floor/p38-parry-apres.png` |
+| U13 | ~~« PARFAIT » (parade parfaite) naît au point de choc, qui tombe en perspective sur l'ennemi d'en face : le mot couvre sa tête et la ligne de narration (« Vos forces grandissent. »)~~ **corrigé en P3.9** (à droite du casque du héros, `PERFECT_TEXT_DX`) | 3 (UI) | `artifacts/floor/p38-parry-apres.png` |
 | N2 | L'arrêt sur image (`hitStop`, P3.8) et le ralenti de la parade parfaite (`slowMotion`) ralentissent la **simulation** : juste en solo, impossible en duel (un client ne ralentit pas une simulation partagée) → arrêt purement visuel à prévoir | 5 | TECHNICAL_ARCHITECTURE (VFX) |
 | G1 | 4 actes aux noms différents des 5 zones demandées | 4 | voir D2 |
 | G2 | 16 types d'ennemis + 4 boss, mais silhouettes insuffisamment distinctes (cf. A3) ; cible ≥ 15 types **visuellement** distincts | 4 | spec |
@@ -247,7 +247,7 @@ propriétaire avant la publication. La phase 3 (polissage) commence.
    carquois de l'archer (A7)~~ **corrigée le 15/12/2026** (P3.5 ci-dessous).
 4. ~~Environnement : dalles usées du sol (A8).~~ **Validé le 16/12/2026** (revue P3.6 ci-dessous).
 5. ~~Lumière~~ **validée le 16/12/2026** (revue P3.7 ci-dessous) ; ~~FX de combat~~ **validés le 16/12/2026** (revue P3.8) ;
-   UI (U3, U4, U5, U8, U13), FX de loot, cohérence.
+   ~~UI (U3, U4, U5, U8, U13)~~ **validée le 16/12/2026** (revue P3.9) ; FX de loot, cohérence.
 
 ### Revue P3.1 — finitions du héros — 15/12/2026 (skill `game-review`)
 
@@ -470,6 +470,60 @@ revérifiées 12/12 ; `npm run test:smoke` 8/8.
 
 Défauts mineurs reportés : U13 (« PARFAIT » sur la tête de l'ennemi, étape UI) ; N2 (arrêt sur image à rendre purement
 visuel pour les duels, phase 5). Verdict : **VALIDÉ**.
+
+### Revue P3.9 — interface : contraste, tailles, cibles, chevauchements — 16/12/2026 (skills `perfect-ui`, `game-review`)
+
+Constat de départ (`npm run ui:audit` sur 11 écrans, label `p39-avant` ; captures `artifacts/captures/p39-avant/` et
+`p39-avant-1280/`) : 196 erreurs, dont
+- texte en `--ink-faint` à 3,48:1 (U3) ;
+- libellés de navigation à 8 px et étiquettes à 9 px (U4) ;
+- lien « Probabilités » de 19 px de haut (U5) ;
+- plaque du joueur sur le losange « Sac » en 1280×720 (U8).
+
+Trois familles d'erreurs venaient de l'outil, pas du jeu :
+- « Réclamer » sur la croix d'une fenêtre : il est sous le fond de la fenêtre ;
+- éléments « hors écran » : ils sont dans une liste qui défile ;
+- « Niveau 5 » à 1,00:1 : texte en dégradé, dont la couleur propre est transparente.
+
+Correction :
+- jeton `--ink-faint` #8a8072 ;
+- rail de navigation refait : losange en `::before`, icône seule, libellé 12 px à droite, rangée entière cliquable, 7 × 56 px ;
+- étiquettes 11 px, en-têtes 11 px, petits boutons 12 px (interlettrage 0,06 em) ;
+- lien de 24 px ;
+- interface derrière une fenêtre rendue `inert` : le clavier atteignait les boutons masqués ;
+- notifications : hall à droite des libellés ; carte d'expédition en bas à droite, carte et panneau alignés en haut. Avant,
+  les notifications couvraient une salle de la carte, et en bas à droite elles auraient couvert « Abandonner ».
+- « PARFAIT » à côté du casque (U13) ;
+- bannière du hall effacée à l'entrée d'une expédition.
+
+L'outil d'audit mesure désormais correctement (sans rien exclure) :
+- sous-arbres `inert` ignorés, audités dans leur propre scène ;
+- conteneurs défilants pris en compte ;
+- pire arrêt d'un texte en dégradé ;
+- opacité animée mesurée à son pic.
+
+Preuves (après) :
+- `npm run ui:audit -- --strict` sur les 11 écrans : **0 erreur**. Restent 87 avertissements « texte-petit », tous à
+  11 px : compteurs, en-têtes de tableau, XP, provenance du codex, comparaisons — libellés secondaires (ART_DIRECTION §6) ;
+- captures `artifacts/captures/p39-apres/` et `p39-apres-1280/`, en particulier hall, forge, héros, sac et carte ;
+- carte avant / après `artifacts/floor/p39-map-cmp.png` et `p39-map-c.png` ; parade parfaite `artifacts/floor/p39-parry.png` ;
+- carte d'objet révélé `artifacts/floor/p39-reveal-rates.png` ;
+- `npm run check` 58/58.
+`npm run test:visual` : 10/12 attendu (hall, révélations, fenêtres, carte ; combat et boss inchangés au pixel près),
+références régénérées et regardées (`reveal-common`, carte, fenêtres) puis revérifiées 12/12 ; `npm run test:smoke` 8/8
+(les parcours cliquent la nouvelle navigation).
+
+| Axe | Note | Constats |
+|---|---|---|
+| UI/UX | 8,5 | navigation lisible d'un coup d'œil (icône + mot), cibles plus grandes ; aucune superposition en 1280×720 ; carte d'expédition dégagée ; hiérarchie des encres conservée (`--ink-faint` reste nettement sous `--ink-dim`) |
+| Lisibilité | 8,5 | plus aucun texte sous 11 px ni sous 4,5:1 ; « PARFAIT » ne couvre plus l'ennemi ; rien d'écrit sur le combat |
+| Direction artistique | 8 | losanges et Cinzel conservés ; libellés à droite sur le mur, ombrés ; rail plus discret qu'avant |
+| Robustesse technique | 8,5 | `inert` géré à l'ouverture et à la fermeture (y compris l'ouverture d'une fenêtre par-dessus une autre) ; audit plus juste, documenté dans TESTING_GUIDE |
+| Cohérence documentaire | 8 | ART_DIRECTION §6 (tailles, encres, navigation, notifications), TECHNICAL_ARCHITECTURE, TESTING_GUIDE, U3/U4/U5/U8/U13 clos |
+| Règles du projet | 9 | bureau seul (D10) ; aucune dépendance ; le bouton « Co-op » reste visible jusqu'au nettoyage M1 (phase 5) |
+
+Défauts mineurs : 87 libellés secondaires en 11 px (assumés) ; « Co-op » dans la navigation (M1, phase 5).
+Verdict : **VALIDÉ**.
 
 ## 4. Matrice des capacités de l'environnement (audit vérifié)
 

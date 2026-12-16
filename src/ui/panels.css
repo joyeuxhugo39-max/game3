@@ -70,7 +70,7 @@
   color: #ff8a8a;
 }
 
-.nav-btn.full {
+.nav-btn.full::before {
   border-color: #c4202f;
 }
 
@@ -86,7 +86,7 @@
 }
 .obj-title {
   font-family: var(--font-title);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.3em;
   color: var(--gold);
@@ -666,7 +666,7 @@ h3.sec {
 }
 .slot-lbl {
   white-space: nowrap;
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   color: var(--ink-faint);
   text-transform: uppercase;
@@ -1253,10 +1253,11 @@ h3.sec {
   }
 }
 
-/* Fil de notifications : en bas à gauche, loin du coffre et de l'objet révélé */
+/* Fil de notifications : en bas à gauche, loin du coffre et de l'objet révélé ; à droite des libellés de la
+   navigation (P3.9 : ils finissent vers 160 px) et avant la flèche de choix du coffre en 1280×720 */
 #ui .toasts {
   top: auto;
-  left: calc(100px + env(safe-area-inset-left, 0px));
+  left: calc(176px + env(safe-area-inset-left, 0px));
   bottom: calc(24px + var(--safe-bottom));
   transform: none;
   flex-direction: column-reverse;
@@ -1264,7 +1265,7 @@ h3.sec {
 }
 #ui .toast {
   min-width: 0;
-  max-width: 340px;
+  max-width: 300px;
   text-align: left;
   font-size: 13px;
   padding: 8px 16px;

@@ -28,7 +28,7 @@
   --bg: #07060a;
   --ink: #e9e1d2;
   --ink-dim: #a69a88;
-  --ink-faint: #6d6458;
+  --ink-faint: #8a8072; /* ≥ 4,5:1 sur tous les fonds de panneau (P3.9, U3) */
   --gold: #d6a44c;
   --gold-hi: #f6dc98;
   --gold-lo: #6b4c1c;
@@ -246,7 +246,8 @@ button:focus-visible,
 
 .btn.small {
   padding: 6px 10px;
-  font-size: 11px;
+  font-size: 12px;
+  letter-spacing: 0.06em;
 }
 
 .btn .ico {
@@ -507,7 +508,8 @@ button:focus-visible,
   background-position: center;
 }
 
-/* Navigation latérale */
+/* Navigation latérale (P3.9) : losange = icône seule ; libellé lisible à droite, hors de toute rotation ou mise à
+   l'échelle. Toute la rangée (losange + libellé) est la cible. Rail compact : dégage la plaque du joueur en 1280×720. */
 .side-nav {
   position: absolute;
   left: 14px;
@@ -515,63 +517,83 @@ button:focus-visible,
   transform: translateY(-50%);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
 }
 
 .nav-btn {
   position: relative;
-  width: 64px;
-  height: 64px;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  height: 56px;
+  padding: 0 10px 0 0;
+  background: none;
+  border: 0;
+}
+
+.nav-btn::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  width: 40px;
+  height: 40px;
   background:
     radial-gradient(80% 80% at 50% 30%, rgba(214, 164, 76, 0.12), transparent 70%),
     linear-gradient(180deg, rgba(24, 20, 28, 0.95), rgba(8, 7, 10, 0.95));
   border: 1px solid rgba(214, 164, 76, 0.3);
-  transform: rotate(45deg) scale(0.82);
+  transform: rotate(45deg);
   transition:
     transform 0.2s var(--ease-out-back),
     border-color 0.2s,
     box-shadow 0.2s;
-  margin: 4px 0;
 }
 
 .nav-btn > .inner {
-  transform: rotate(-45deg);
+  position: relative;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 12px;
 }
 
 .nav-btn .ico {
   width: 26px;
   height: 26px;
+  margin: 0 15px;
   background-size: contain;
   background-repeat: no-repeat;
   background-position: center;
 }
 
 .nav-btn .lbl {
+  margin-left: -15px;
   font-family: var(--font-title);
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--ink-dim);
   white-space: nowrap;
+  text-shadow:
+    0 1px 3px #000,
+    0 0 10px #000;
+  transition: color 0.2s;
 }
 
-.nav-btn:hover {
-  transform: rotate(45deg) scale(0.9);
+.nav-btn:hover::before,
+.nav-btn:focus-visible::before {
+  transform: rotate(45deg) scale(1.1);
   border-color: var(--gold);
   box-shadow: 0 0 20px rgba(214, 164, 76, 0.25);
 }
 
+.nav-btn:hover .lbl,
+.nav-btn:focus-visible .lbl {
+  color: var(--gold-hi);
+}
+
 .nav-btn .badge {
   position: absolute;
-  top: -6px;
-  right: -6px;
-  transform: rotate(-45deg);
+  top: 0;
+  left: 40px;
   min-width: 18px;
   height: 18px;
   padding: 0 4px;
@@ -586,7 +608,7 @@ button:focus-visible,
   box-shadow: 0 0 8px rgba(255, 40, 60, 0.7);
 }
 
-.nav-btn.new {
+.nav-btn.new::before {
   animation: navNew 1.6s ease-in-out infinite;
 }
 
@@ -608,7 +630,7 @@ button:focus-visible,
 @keyframes navAppear {
   0% {
     opacity: 0;
-    transform: rotate(45deg) scale(0.2);
+    transform: scale(0.2);
     filter: brightness(4);
   }
   60% {
@@ -616,7 +638,7 @@ button:focus-visible,
     filter: brightness(2);
   }
   100% {
-    transform: rotate(45deg) scale(0.82);
+    transform: none;
     filter: brightness(1);
   }
 }
@@ -686,6 +708,10 @@ button:focus-visible,
 }
 
 .link-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 4px;
   font-size: 12px;
   color: var(--ink-dim);
   text-decoration: underline dotted rgba(214, 164, 76, 0.5);
@@ -698,7 +724,7 @@ button:focus-visible,
 }
 
 .pity-line {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-faint);
   text-shadow: 0 1px 3px #000;
 }
@@ -908,9 +934,9 @@ button:focus-visible,
 .tag {
   display: inline-block;
   font-family: var(--font-title);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.15em;
+  letter-spacing: 0.12em;
   padding: 2px 6px;
   border: 1px solid currentColor;
   text-transform: uppercase;
@@ -1209,8 +1235,7 @@ button:focus-visible,
     left: 6px;
   }
   .nav-btn {
-    width: 52px;
-    height: 52px;
+    height: 48px;
   }
   .open-btn {
     min-width: 200px;

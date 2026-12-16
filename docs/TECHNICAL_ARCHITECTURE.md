@@ -111,6 +111,7 @@ pas d'allocation par image dans les boucles chaudes ; textures ≤ 2048 px ; bun
 - `.claude/agents/*.md` : 7 sous-agents ; `.claude/skills/*/SKILL.md` : 6 procédures.
 - `e2e/harness.ts` : démarrage déterministe, scènes nommées, avance du temps synchronisée (moteur + animations DOM).
 - `e2e/tools/` : capture, anim, perf, ui-audit, stability — lancés par `scripts/visual.mjs` (Node, sans dépendance).
+- Interface (P3.9) : `UI.openPanel` rend `inert` tous les enfants de `#ui` sauf la fenêtre, `closePanel` les rend ; `UI.setMode('dungeon')` efface les bannières du hall encore affichées ; centre du losange de navigation `NAV_GEM_CX` (cible d'absorption du butin, pulsation du Sac), lié à `.nav-btn::before` dans `styles.css`.
 - `scripts/loot-report.ts` : rapport de taux (vite-node). Sorties de tous les outils : `artifacts/` (ignoré par git).
 - Les crochets `__test`, `?manual` et `?force=` ne sont actifs qu'en développement (`import.meta.env.DEV`) ;
   `?autostart` est actif partout : il équivaut à cliquer « Commencer / Continuer » sur l'écran titre.

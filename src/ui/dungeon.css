@@ -521,7 +521,8 @@ body.mode-dungeon .hud-right .icon-btn {
   position: absolute;
   inset: 0;
   display: flex;
-  align-items: center;
+  /* carte et panneau alignés en haut (titres sur une même ligne) : le coin bas droit reste aux notifications */
+  align-items: flex-start;
   justify-content: center;
   gap: 22px;
   padding: calc(80px + var(--safe-top)) 24px 24px;
@@ -733,7 +734,6 @@ body.mode-dungeon .hud-right .icon-btn {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  align-self: center;
 }
 
 .dg-runinfo h3 {
@@ -1156,7 +1156,7 @@ body.mode-dungeon .hud-right .icon-btn {
 
 .ac-tier {
   font-family: var(--font-title);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.24em;
   text-transform: uppercase;
   color: var(--ac);
@@ -1309,10 +1309,19 @@ body.mode-dungeon .hud-right .icon-btn {
 
 /* En combat : notifications en haut à gauche, sous la plaque du joueur (en bas à gauche, elles couvraient le
    héros dans le couloir de gauche) ; annonces de combat de boss : dans la barre du gardien (dungeonUI.callout) */
+/* Carte de l'expédition : en bas à droite, sous le panneau de l'expédition (à gauche, elles couvraient les salles) */
+body.mode-dungeon #ui .toasts {
+  left: auto;
+  right: 24px;
+  align-items: flex-end;
+}
+
 body:has(.dg-combat:not(.idle)) #ui .toasts {
   top: calc(112px + var(--safe-top));
   bottom: auto;
   left: 16px;
+  right: auto;
+  align-items: flex-start;
   flex-direction: column;
 }
 
