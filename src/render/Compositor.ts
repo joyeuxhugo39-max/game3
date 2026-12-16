@@ -42,6 +42,8 @@ export interface PostParams {
   bloomThreshold: number;
   chroma: number;
   flash: [number, number, number, number];
+  /** Coup reçu : liseré rouge aux bords de l'écran, 0..1. */
+  hurt: number;
   vignette: number;
   saturation: number;
   contrast: number;
@@ -364,6 +366,7 @@ export class Compositor {
     gl.uniform1f(f.u.uBloomStrength, bloomEnabled ? post.bloom : 0);
     gl.uniform1f(f.u.uChroma, post.chroma);
     gl.uniform4f(f.u.uFlash, ...post.flash);
+    gl.uniform1f(f.u.uHurt, post.hurt);
     gl.uniform1f(f.u.uVignette, post.vignette);
     gl.uniform1f(f.u.uSaturation, post.saturation);
     gl.uniform1f(f.u.uContrast, post.contrast);

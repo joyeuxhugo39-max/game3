@@ -1,7 +1,7 @@
 # LOOT RUSH — état du projet
 
 > Mis à jour à chaque fin d'étape. La section **Journal des décisions** fait foi en cas de contradiction.
-> Dernière mise à jour : 16/12/2026 — phase 2 validée (étapes 1 à 7) ; phase 3 en cours : héros (P3.1), Brute d’ossuaire (P3.2), Nécromancien (P3.3), Gardien des Ossuaires (P3.4) validés — bestiaire de l'acte 1 complet ; boucle du carquois (P3.5) ; dalles usées du sol (P3.6) ; personnages dans la lumière de la salle (P3.7) ; D10 (pas de version mobile).
+> Dernière mise à jour : 16/12/2026 — phase 2 validée (étapes 1 à 7) ; phase 3 en cours : héros (P3.1), Brute d’ossuaire (P3.2), Nécromancien (P3.3), Gardien des Ossuaires (P3.4) validés — bestiaire de l'acte 1 complet ; boucle du carquois (P3.5) ; dalles usées du sol (P3.6) ; personnages dans la lumière de la salle (P3.7) ; FX de combat (P3.8) ; D10 (pas de version mobile).
 
 ## 1. Où en est-on ?
 
@@ -10,7 +10,7 @@
 | 0. Studio : agents, skills, hooks, contrôle visuel, mémoire | **validé** (rapport §7) |
 | 1. Audit complet + plan | **fait** (ce document, §2 à §4) |
 | 2. Scène de référence parfaite (héros, 2 ennemis, 1er donjon, lumière, UI, animations) | **étapes 1 à 7 validées** (héros, squelette guerrier, archer, crypte, lumière, animations, UI de combat) ; critère « 60 i/s » en attente d'une mesure sur GPU réel (P1) |
-| 3. Polissage dans l'ordre : héros → animations héros → 1er ennemi → ses animations → environnement → lumière → FX de combat → UI → FX de loot → cohérence | **en cours** : P3.1 héros, P3.2 Brute d’ossuaire, P3.3 Nécromancien, P3.4 Gardien des Ossuaires validés, P3.5 boucle du carquois (A7) corrigée, P3.6 dalles du sol (A8), P3.7 lumière des personnages validées ; suite : FX de combat, UI (U3-U5, U8), FX de loot, cohérence |
+| 3. Polissage dans l'ordre : héros → animations héros → 1er ennemi → ses animations → environnement → lumière → FX de combat → UI → FX de loot → cohérence | **en cours** : P3.1 héros, P3.2 Brute d’ossuaire, P3.3 Nécromancien, P3.4 Gardien des Ossuaires validés, P3.5 boucle du carquois (A7) corrigée, P3.6 dalles du sol (A8), P3.7 lumière des personnages, P3.8 FX de combat validées ; suite : UI (U3-U5, U8, U13), FX de loot, cohérence |
 | 4. Gameplay (5 zones, ≥ 15 types d'ennemis, équilibrage) | à faire |
 | 5. Multijoueur compétitif (profils, comparateur, duels 1v1, classement, saisons) | à faire |
 | 6. Validation finale (release-check) | à faire |
@@ -58,6 +58,8 @@ Répartition d'effort visée : 35 % art · 25 % animations/VFX · 15 % gameplay/
 | U10 | ~~Nom d'attaque dessiné avant les acteurs : la lanterne du nécromancien (et la massue levée de la brute) le masquaient~~ **corrigé en P3.3** (`drawCastLabels`, après les acteurs et les barres) | 3 (UI) | `dungeon-act1` |
 | U11 | ~~Barre du boss en 1280×720 : nom et titre sur deux lignes chacun, nom d'attaque poussé sur la couronne du boss~~ **corrigé en P3.4** (une ligne ; titre masqué sous 1440 px de large, l'intro du boss l'annonce déjà) | 3 (UI) | `dungeon-boss` (1280) |
 | U12 | ~~Annonces de phase du boss (« Le Gardien appelle ses serviteurs ! ») écrites en travers du boss (pile d'annonces à 170 px)~~ **corrigé en P3.4** (pendant un combat de boss, l'annonce prend la place du nom dans la barre, le temps de sa lecture) | 3 (UI) | `artifacts/anim/p34-phase-b/` |
+| U13 | « PARFAIT » (parade parfaite) naît au point de choc, qui tombe en perspective sur l'ennemi d'en face : le mot couvre sa tête et la ligne de narration (« Vos forces grandissent. ») | 3 (UI) | `artifacts/floor/p38-parry-apres.png` |
+| N2 | L'arrêt sur image (`hitStop`, P3.8) et le ralenti de la parade parfaite (`slowMotion`) ralentissent la **simulation** : juste en solo, impossible en duel (un client ne ralentit pas une simulation partagée) → arrêt purement visuel à prévoir | 5 | TECHNICAL_ARCHITECTURE (VFX) |
 | G1 | 4 actes aux noms différents des 5 zones demandées | 4 | voir D2 |
 | G2 | 16 types d'ennemis + 4 boss, mais silhouettes insuffisamment distinctes (cf. A3) ; cible ≥ 15 types **visuellement** distincts | 4 | spec |
 | M1 | Restes du mode coopératif : onglet « Co-op » (`ui/UI.ts`), déblocage et exploits (`game/ProgressionSystem.ts`), `ItemSource 'coop'`, `stats.coopRuns`, relève en coopération (`combat/CombatSim.ts`), lien d'invitation `#room=` qui ouvre le panneau coop (`main.ts`), méta-description de `index.html` | 5 | D1 |
@@ -244,7 +246,8 @@ propriétaire avant la publication. La phase 3 (polissage) commence.
    le Gardien des Ossuaires (A9)~~ **validé le 15/12/2026** (revue P3.4) ; Rejeton (acte 4) reporté en phase 4 ; silhouettes propres pour Goule et Noyé (A6) ; ~~boucle du
    carquois de l'archer (A7)~~ **corrigée le 15/12/2026** (P3.5 ci-dessous).
 4. ~~Environnement : dalles usées du sol (A8).~~ **Validé le 16/12/2026** (revue P3.6 ci-dessous).
-5. ~~Lumière~~ **validée le 16/12/2026** (revue P3.7 ci-dessous) ; FX de combat, UI (U3, U4, U5, U8), FX de loot, cohérence.
+5. ~~Lumière~~ **validée le 16/12/2026** (revue P3.7 ci-dessous) ; ~~FX de combat~~ **validés le 16/12/2026** (revue P3.8) ;
+   UI (U3, U4, U5, U8, U13), FX de loot, cohérence.
 
 ### Revue P3.1 — finitions du héros — 15/12/2026 (skill `game-review`)
 
@@ -425,6 +428,48 @@ du héros, écart ≤ 1/255 dû au bloom), références régénérées et regard
 
 Défaut mineur : la teinte chaude couvre tout le flanc (pas seulement les arêtes) — approximation assumée d'une torche
 placée derrière l'ennemi. Verdict : **VALIDÉ**.
+
+### Revue P3.8 — FX de combat (impacts, coup reçu, parade) — 16/12/2026 (skills `perfect-animation`, `game-review`)
+
+Constat de départ (séquence `artifacts/anim/p38-avant/`, `--scene combat --fps 20 --keys 0.1:KeyE,0.9:Space,1.6:KeyE,2.3:KeyE`) :
+- t = 1,60-1,65 s : l'ennemi frappé devient un mannequin blanc (éclair à 75 %) ; étincelles invisibles (7, taille 3) ; aucun
+  éclat d'os, aucun arrêt sur image : le coup ne « porte » pas.
+- t = 2,70-2,85 s : coup reçu → boule blanche saturée aux pieds du héros (8 halos additifs de taille 40), voile rouge plein
+  écran qui teinte aussi les télégraphes (couleur réservée), héros rose ; plus de trois effets à la fois.
+- Sonde de parade parfaite (`artifacts/floor/p38-parry-avant.png`) : halo blanc d'environ 200 px qui avale la tête et le torse
+  du héros pendant six images, sol blanchi par le flash plein écran. Compétence : « ampoule » jaune dans la main du héros.
+- Chiffres de dégâts superposés (« 120 » et « 54 » lus « 1254 »).
+
+Correction : arrêt sur image de 60/90 ms sur les coups du héros local (`Renderer.hitStop`) ; éclair d'ennemi plafonné à 45 %
+avec extinction cubique ; étincelles en traînées (`stretch` 2,4) et éclats d'os qui retombent au sol (`BONY`) ; boule
+d'impact supprimée (la lumière portée au sol reste) ; voile rouge remplacé par une vignette des bords (`uHurt`) et un éclair
+chaud de deux images sur le héros ; halo de parade parfaite réduit à un reflet, flash plein écran 0,22 → 0,1 ; halo de
+compétence 40 → 28 unités à 45 % ; pile des textes flottants (`TEXT_STACK_AGE`). Règles : ART_DIRECTION §7 ; modules :
+TECHNICAL_ARCHITECTURE (VFX).
+
+Preuves (après) : séquences `artifacts/anim/p38-a/` (premier réglage), `p38-b/`, `p38-c/` (final) — frappe
+`artifacts/floor/p38b-strike.png` (images 32-40 : éclair tenu pendant l'arrêt, os lisibles dès l'image 35, traînées et
+éclats visibles, « 120 » au-dessus de « 54 »), coup reçu `artifacts/floor/p38c-hurt.png` (torse du héros 40 → 89 → 80 → 55,
+bords de l'écran R 17 → 35, centre et télégraphes intacts, deux « −11 » de la salve empilés), parade parfaite
+`artifacts/floor/p38-parry-apres.png` (héros lisible à chaque image) ; `npm run check` 58/58 ; `npm run perf` sur la même
+machine (le conteneur a redémarré : base mesurée sur HEAD, label `p38-base`) : combat p50/p95 170,6/183,4 → 174,7/187,1 ms
+(+2 %), boss 163,9/170,8 → 163,5/168,8 (dans le bruit).
+`npm run test:visual` 10/12 attendu : seules `dungeon-combat` et `dungeon-boss` changent (l'arrêt sur image décale
+le temps de la scène ; éclats d'os au sol), références régénérées, regardées (`artifacts/floor/p38-vis-zoom.png`) puis
+revérifiées 12/12 ; `npm run test:smoke` 8/8.
+
+| Axe | Note | Constats |
+|---|---|---|
+| Lisibilité | 8,5 | squelette lisible dès l'image qui suit l'arrêt ; plus aucun halo sur une silhouette ; télégraphes rouges intacts pendant le coup reçu ; chiffres de dégâts séparés |
+| Animation | 8 | arrêt 60/90 ms dans la fourchette (§7) ; éclats d'os qui suivent une parabole et se posent ; le recul du héros reste piloté par `hurt` (inchangé) |
+| Game feel | 8,5 | le coup porte (arrêt + éclair + traînées + os) ; le coup reçu se lit au bord de l'œil sans masquer l'action ; la parade parfaite garde ralenti, onde, étincelles froides et secousse |
+| Direction artistique | 8,5 | rouge rendu aux télégraphes ; étincelles à la couleur de l'élément ; éclats couleur os ; reflets froids pour la parade |
+| Robustesse technique | 8,5 | aucune allocation nouvelle par image ; coût dans le bruit ; uniforme nul = image identique hors coup reçu |
+| Cohérence documentaire | 8 | ART_DIRECTION §7, TECHNICAL_ARCHITECTURE, défauts U13 et N2 ajoutés |
+| Règles du projet | 10 | aucun asset ; aucune règle de combat touchée (l'arrêt ne ralentit que le PvE, N2 pour les duels) |
+
+Défauts mineurs reportés : U13 (« PARFAIT » sur la tête de l'ennemi, étape UI) ; N2 (arrêt sur image à rendre purement
+visuel pour les duels, phase 5). Verdict : **VALIDÉ**.
 
 ## 4. Matrice des capacités de l'environnement (audit vérifié)
 

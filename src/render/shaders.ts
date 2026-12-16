@@ -196,6 +196,7 @@ uniform float uWaveWidth[${MAX_WAVES}];
 uniform float uBloomStrength;
 uniform float uChroma;
 uniform vec4 uFlash;               // rgb, amount
+uniform float uHurt;               // coup reçu : liseré de sang aux bords, 0..1
 uniform float uVignette;
 uniform float uSaturation;
 uniform float uContrast;
@@ -242,6 +243,9 @@ void main() {
   float vig = smoothstep(0.95, 0.25, length(fromC * vec2(1.0, uRes.y / uRes.x) * 1.35));
   col *= mix(1.0, vig, uVignette);
 
+  // coup reçu : le sang monte des bords ; le centre (héros, télégraphes) garde ses couleurs
+  float edge = smoothstep(0.55, 1.3, length(fromC * 2.0));
+  col = mix(col, vec3(0.36, 0.0, 0.02), clamp(uHurt, 0.0, 1.0) * edge * 0.85);
   col = mix(col, uFlash.rgb, clamp(uFlash.a, 0.0, 1.0));
   col += (hash(px + fract(uTime) * 100.0) - 0.5) * uGrain;
   frag = vec4(clamp(col, 0.0, 1.0), 1.0);

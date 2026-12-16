@@ -2062,8 +2062,10 @@ export function drawHero(ctx: CanvasRenderingContext2D, x: number, y: number, s:
   ctx.drawImage(bufFig, 0, 0, bw, bh, minx, miny, bw, bh);
   if (p.hurt > 0.02) {
     // éclair bref et chaud, puis s'éteint : lisible sans repeindre l'armure en rouge
-    tint('rgb(255,120,96)');
-    ctx.globalAlpha = alpha * Math.min(1, p.hurt) * 0.32;
+    // la vignette rouge des bords porte le message « touché » ; ici seulement un éclair chaud qui retombe vite
+    const h = Math.min(1, p.hurt);
+    tint('rgb(255,168,128)');
+    ctx.globalAlpha = alpha * h * h * h * 0.28;
     ctx.globalCompositeOperation = 'lighter';
     ctx.drawImage(bufSil, 0, 0, bw, bh, minx, miny, bw, bh);
     ctx.globalCompositeOperation = 'source-over';
@@ -2081,7 +2083,8 @@ export function drawHero(ctx: CanvasRenderingContext2D, x: number, y: number, s:
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (p.perfect > 0.02) {
     const q = at(-4, -80);
-    glowAt(ctx, q.x, q.y, (40 + p.perfect * 50) * k, '#bfe4ff', p.perfect);
+    // reflet froid sur la garde, pas un halo qui avale la silhouette (l'onde de choc et les étincelles font le reste)
+    glowAt(ctx, q.x, q.y, (16 + p.perfect * 14) * k, '#bfe4ff', p.perfect * 0.5);
   }
   if (p.potion > 0.02) {
     const q = at(0, -50);
@@ -2089,7 +2092,7 @@ export function drawHero(ctx: CanvasRenderingContext2D, x: number, y: number, s:
   }
   if (p.skill > 0.02) {
     const q = at(20, -70);
-    glowAt(ctx, q.x, q.y, 40 * k, '#ffcf70', p.skill);
+    glowAt(ctx, q.x, q.y, 28 * k, '#ffb860', p.skill * 0.45);
   }
   if (p.invuln) {
     const q = at(0, -50);

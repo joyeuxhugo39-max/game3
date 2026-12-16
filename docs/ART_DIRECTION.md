@@ -170,6 +170,16 @@ Exigence : un personnage se reconnaît **à sa silhouette seule** (test : rempli
 - 12 principes : anticipation, follow-through, arcs, timing, exagération maîtrisée, poids.
 - Coups : anticipation lisible (≥ 0,25 s pour un coup normal), impact (hit-stop 40–80 ms, flash, recul), retour.
 - VFX à la couleur de la source (élément, rareté, télégraphe) ; durée de vie courte ; pas de bruit visuel permanent.
+- Impact d'un coup du héros (P3.8) : arrêt sur image de 60 ms (90 ms sur un critique ou une compétence) qui tient l'éclair
+  de l'ennemi ; éclair plafonné à 45 % puis éteint selon une courbe cubique (les os sont de nouveau lisibles à l'image qui
+  suit l'arrêt) ; étincelles en traînées projetées vers le fond, jamais vers le héros ; sur un ennemi osseux, éclats d'os
+  qui retombent et restent un instant au sol. Les chiffres de dégâts s'empilent, ils ne se recouvrent jamais.
+- Coup reçu par le héros (P3.8) : vignette rouge sombre sur les **bords** de l'écran (centre, silhouette et télégraphes
+  intacts) et éclair chaud de deux images sur le héros. Jamais de voile rouge plein écran : le rouge appartient aux
+  télégraphes (§2).
+- Aucun halo saturé ne doit avaler une silhouette (ni boule blanche aux pieds, ni halo de parade parfaite, ni « ampoule »
+  dans la main pendant une compétence) : un reflet, une lumière portée au sol, des étincelles. La force d'un moment vient
+  du mouvement (arrêt, ralenti, onde de choc, secousse), pas de la saturation.
 - Frappe du héros (P2.6) : armé pendant les 0,24 s qui précèdent le coup (buste qui tourne, coude levé, lame couchée
   vers l'extérieur ; corde tirée pour l'arc, bâton qui se charge) → impact (traînée sur l'arc réel) → tenue 0,08 s
   avec léger dépassement → retour en douceur (0,3 s au total). L'armé cède devant la parade et la frappe.

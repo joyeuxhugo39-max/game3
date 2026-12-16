@@ -147,6 +147,14 @@ export interface ShadowCaster {
   i: number;
 }
 
+/** Arrêt sur image d'un coup du héros local (s) : coup normal, puis critique ou compétence. */
+const HITSTOP = 0.06;
+const HITSTOP_BIG = 0.09;
+/** Âge (s) en dessous duquel un texte flottant est repoussé vers le haut par un nouveau texte au même endroit. */
+const TEXT_STACK_AGE = 0.7;
+/** Ennemis faits d'os : des éclats volent quand on les frappe. */
+const BONY = new Set(['skeleton', 'archer', 'brute', 'warden']);
+
 /** Teinte chaude des torches sur les flancs des combattants : intensité au contact et portée (m). */
 const TORCH_WARM_MAX = 0.7;
 const TORCH_WARM_R = 2.4;
@@ -352,7 +360,16 @@ export class ArenaRenderer {
           const col = TYPE_COLOR[ev.el] ?? '#ffd9a0';
           const mine = ev.from === this.localId;
           const big = ev.kind === 'skill' || ev.kind === 'cata';
-          P.burst(ev.crit || big ? 16 : 7, { x: c.x, y: c.y, kind: PKind.Spark, color: ev.crit ? '#ffd76a' : col, size: 3, sizeEnd: 0.5, life: 0.35, gravity: 400, drag: 2, layer: PLayer.Front }, [180, ev.crit ? 620 : 380]);
+          // étincelles au point de contact, projetées vers le haut et le fond (loin du héros, qui est devant)
+          P.burst(ev.crit || big ? 16 : 10, { x: c.x, y: c.y, kind: PKind.Spark, color: ev.crit ? '#ffd76a' : col, size: 5.5, sizeEnd: 1, life: 0.36, gravity: 620, drag: 1.4, stretch: 2.4, layer: PLayer.Front }, [300, ev.crit ? 720 : 540], [-Math.PI * 0.92, -Math.PI * 0.08]);
+          // éclats d'os sur les ennemis osseux : ils retombent et s'arrêtent au sol
+          const look = ENEMIES[e.id]?.look;
+          if (look && BONY.has(look)) {
+            const foot = this.floor(fx.x, fx.z).y;
+            P.burst(ev.crit || big ? 8 : 5, { x: c.x, y: c.y, kind: PKind.Shard, color: '#d6c8ab', size: 5.2, sizeEnd: 2.4, life: 0.8, gravity: 950, vrot: 14, floor: foot, layer: PLayer.Front }, [160, 360], [-Math.PI * 0.95, -Math.PI * 0.05]);
+          }
+          // arrêt sur image : le coup « porte » (40-80 ms, ART_DIRECTION §7)
+          if (mine) this.r.hitStop(ev.crit || big ? HITSTOP_BIG : HITSTOP);
           if (big) {
             this.r.shockwave(c.x, c.y, 260, 0.6, 0.45, 30);
             cam.addTrauma(0.22);
@@ -380,7 +397,7 @@ export class ArenaRenderer {
           if (isLocal) {
             audio.playerHurt();
             cam.addTrauma(Math.min(0.6, 0.15 + frac * 1.6));
-            this.r.flash('#ff1a1a', Math.min(0.35, 0.08 + frac), 3);
+            this.r.hurtVignette(Math.min(0.9, 0.38 + frac * 3));
           }
           break;
         }
@@ -394,17 +411,17 @@ export class ArenaRenderer {
           if (ev.perfect) {
             fx.perfect = 1;
             this.text(wx, wy - 40, 'PARFAIT', '#d8f0ff', 34, 1.5);
-            P.burst(36, { x: wx, y: wy, kind: PKind.Spark, color: '#d8f0ff', size: 4, sizeEnd: 0.5, life: 0.5, drag: 2.5, layer: PLayer.Front }, [300, 900]);
+            P.burst(30, { x: wx, y: wy, kind: PKind.Spark, color: '#d8f0ff', size: 5, sizeEnd: 0.6, life: 0.5, drag: 2.5, stretch: 2.2, layer: PLayer.Front }, [300, 900]);
             P.burst(12, { x: wx, y: wy, kind: PKind.Star, color: '#ffe9b0', size: 10, sizeEnd: 0, life: 0.5, layer: PLayer.Front }, [80, 260]);
             this.r.shockwave(wx, wy, 420, 0.9, 0.5, 34);
-            this.flashLight(wx, wy, '#cfe8ff', 3, 2);
+            this.flashLight(wx, wy, '#cfe8ff', 2, 2);
             if (ev.hero === this.localId) {
               this.r.slowMotion(0.25, 0.28);
-              this.r.flash('#e8f4ff', 0.22, 5);
+              this.r.flash('#e8f4ff', 0.1, 6);
               cam.punch(0.012);
             }
           } else {
-            P.burst(14, { x: wx, y: wy, kind: PKind.Spark, color: '#ffe2a8', size: 3, sizeEnd: 0.5, life: 0.35, layer: PLayer.Front }, [200, 500]);
+            P.burst(14, { x: wx, y: wy, kind: PKind.Spark, color: '#ffe2a8', size: 4, sizeEnd: 0.6, life: 0.35, stretch: 2, layer: PLayer.Front }, [200, 500]);
           }
           audio.parry(ev.perfect);
           break;
@@ -430,8 +447,8 @@ export class ArenaRenderer {
           for (const l of ev.lanes) {
             const p = this.floor(HERO_X[l], HERO_Z - 0.1);
             P.burst(ev.lanes.length > 1 ? 10 : 6, { x: p.x, y: p.y - 10, kind: PKind.Debris, color: '#3a332c', size: 4, sizeEnd: 2, life: 0.6, gravity: 900, floor: p.y + 6, layer: PLayer.Front }, [120, 340], [-Math.PI * 0.9, -Math.PI * 0.1]);
-            P.burst(8, { x: p.x, y: p.y - 30, kind: PKind.Glow, color: col, size: 40, sizeEnd: 0, life: 0.35, layer: PLayer.Front }, [20, 120]);
-            this.flashLight(p.x, p.y - 40, col, ev.lanes.length > 1 ? 2.4 : 1.4, 1.2);
+            // lumière au sol, couleur du télégraphe (plus de boule de halos additifs saturée en blanc aux pieds du héros)
+            this.flashLight(p.x, p.y - 12, col, ev.lanes.length > 1 ? 2 : 1.1, 1.6);
           }
           if (ev.lanes.length > 1) cam.addTrauma(0.3);
           break;
@@ -645,6 +662,17 @@ export class ArenaRenderer {
   }
 
   private text(x: number, y: number, text: string, color: string, size: number, life: number): void {
+    // pile : un nombre encore jeune au même endroit monte d'un cran au lieu d'être recouvert
+    let below = y, belowSize = size, belowW = text.length * size * 0.34;
+    for (let i = this.texts.length - 1; i >= 0; i--) {
+      const o = this.texts[i];
+      if (o.t > TEXT_STACK_AGE) continue;
+      const w = o.text.length * o.size * 0.34;
+      if (Math.abs(o.x - x) > w + belowW) continue;
+      const gap = (o.size + belowSize) * 0.55;
+      if (o.y > below - gap) o.y = below - gap;
+      below = o.y; belowSize = o.size; belowW = w;
+    }
     this.texts.push({ x, y, vy: -70, text, color, size, t: 0, life, pop: 1 });
     if (this.texts.length > 40) this.texts.shift();
   }

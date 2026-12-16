@@ -74,6 +74,7 @@ export class Renderer {
     bloomThreshold: 0.62,
     chroma: 0.0012,
     flash: [1, 1, 1, 0],
+    hurt: 0,
     vignette: 0.85,
     saturation: 1.05,
     contrast: 1.06,
@@ -83,6 +84,8 @@ export class Renderer {
   };
   /** Flash plein écran décroissant. */
   private flashFx = { r: 1, g: 1, b: 1, a: 0, decay: 4 };
+  /** Liseré de coup reçu (0..1), s'éteint en temps réel. */
+  private hurtFx = 0;
   /** Aberration chromatique transitoire. */
   chromaBoost = 0;
   /** Accessibilité : atténue les flashs plein écran. */
@@ -247,6 +250,21 @@ export class Renderer {
     this.slowmo = { scale, t: 0, dur: duration };
   }
 
+  /**
+   * Arrêt sur image d'un impact (hit-stop) : quasi-gel bref. N'écourte jamais un ralenti plus long déjà en cours
+   * (parade parfaite, mise à mort).
+   */
+  hitStop(duration: number): void {
+    if (this.slowmo && this.slowmo.dur - this.slowmo.t > duration) return;
+    this.slowmo = { scale: 0.04, t: 0, dur: duration };
+  }
+
+  /** Coup reçu : liseré rouge aux bords de l'écran (le centre, où se lisent héros et télégraphes, reste intact). */
+  hurtVignette(amount: number): void {
+    const a = this.reduceFlashes ? amount * 0.5 : amount;
+    this.hurtFx = Math.max(this.hurtFx, Math.min(1, a));
+  }
+
   /** Mise à jour de la simulation (appelée à chaque pas). */
   onUpdate(cb: (dt: number, time: number) => void): void {
     this.updateCallbacks.push(cb);
@@ -362,6 +380,7 @@ export class Renderer {
     this.waves = this.waves.filter((w) => w.t < w.duration);
     // le flash s'éteint en temps réel (indépendant du ralenti) : un éclair, pas un voile
     this.flashFx.a = Math.max(0, this.flashFx.a - rawDt * this.flashFx.decay * Math.max(0.25, this.flashFx.a));
+    this.hurtFx = Math.max(0, this.hurtFx - rawDt * 1.8);
     this.chromaBoost = Math.max(0, this.chromaBoost - dt * 0.02);
   }
 
@@ -375,6 +394,16 @@ export class Renderer {
         ctx.fillStyle = `rgba(${this.flashFx.r * 255},${this.flashFx.g * 255},${this.flashFx.b * 255},${Math.min(1, this.flashFx.a)})`;
         ctx.fillRect(0, 0, this.sceneCanvas.width, this.sceneCanvas.height);
         ctx.globalCompositeOperation = 'source-over';
+      }
+      if (this.hurtFx > 0.01) {
+        const W = this.sceneCanvas.width;
+        const H = this.sceneCanvas.height;
+        const R = Math.hypot(W, H) / 2;
+        const g = ctx.createRadialGradient(W / 2, H / 2, R * 0.42, W / 2, H / 2, R);
+        g.addColorStop(0, 'rgba(92,0,5,0)');
+        g.addColorStop(1, `rgba(92,0,5,${0.85 * this.hurtFx})`);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
       }
       if (this.room.darkness > 0.01) {
         ctx.fillStyle = `rgba(0,0,0,${this.room.darkness * 0.85})`;
@@ -399,6 +428,7 @@ export class Renderer {
       ...this.post,
       chroma: this.post.chroma + this.chromaBoost,
       flash: [this.flashFx.r, this.flashFx.g, this.flashFx.b, Math.min(1, this.flashFx.a)],
+      hurt: this.hurtFx,
     };
     this.compositor.render(
       this.sceneCanvas,

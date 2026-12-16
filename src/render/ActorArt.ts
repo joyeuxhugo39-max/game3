@@ -72,6 +72,9 @@ const BOX_BOSS: [number, number, number, number] = [-150, -215, 150, 16];
 const GROUND_H = 52;
 const WARM_W = 34;
 const TORCH_WARM = '255,150,72';
+/** Éclair d'impact des ennemis : intensité maximale, et niveau de « hurt » à partir duquel elle est atteinte. */
+const FLASH_MAX = 0.45;
+const HURT_FULL = 0.6;
 /** Cadres propres à un look (unités locales, avant `size`) : le Gardien tient dans ±96 × 154 (épée armée, flammes). */
 const BOX_LOOK: Partial<Record<string, [number, number, number, number]>> = { warden: [-96, -140, 96, 14] };
 
@@ -592,7 +595,10 @@ export function drawEnemy(ctx: CanvasRenderingContext2D, look: string, x: number
   }
   ctx.globalAlpha = alpha;
   const fn = DRAW[look] ?? drawSkeletonWarrior;
-  const flash = p.hurt > 0.02 ? `rgba(255,245,235,${p.hurt * 0.75})` : null;
+  // éclair de coup bref, plafonné à 0,5 : les os restent lisibles sous le blanc (plus de « mannequin blanc »)
+  // éclair bref : plein pendant l'arrêt sur image, puis s'éteint vite (courbe cubique) pour rendre les os lisibles
+  const fl = Math.min(1, p.hurt / HURT_FULL);
+  const flash = p.hurt > 0.02 ? `rgba(255,242,228,${(FLASH_MAX * fl * fl * fl).toFixed(3)})` : null;
   paintFigure(ctx, BOX_LOOK[look] ?? (size > 1.3 ? BOX_BOSS : BOX_ACTOR), flash, p.rim ?? null, p.warm ?? null, (g) => fn(g, p));
   ctx.restore();
   if (p.stun) {
