@@ -41,6 +41,12 @@ compte (loot, télégraphes, PV, interactions). Jamais de blanc pur ni de noir p
     surtout le mur, la lune éclaire le couloir) ;
   - **halo de télégraphe** : flaque de la couleur du télégraphe au pied de l'attaquant, en plus du couloir menacé
     (la menace part de lui) ; il ne masque jamais l'ombre de contact.
+- Personnages dans la lumière de la salle (P3.7) — un ennemi ne doit pas paraître éclairé « en studio » :
+  - **jambes dans l'ombre du sol** : assombrissement de 62 % aux pieds, fondu à mi-cuisse ; le crâne et le torse restent
+    les zones les plus claires (lecture de la silhouette intacte) ;
+  - **flanc tourné vers la torche** teinté chaud (`#ff9648`), d'autant plus que la torche est proche et vive (il suit
+    son scintillement) ; l'ennemi du centre reçoit les deux torches, plus faiblement ;
+  - le héros garde son contre-jour chaud propre (torches devant lui) ; rien de tout cela en qualité basse.
 
 ## 4. Personnages et créatures — fin des « mannequins »
 

@@ -147,6 +147,10 @@ export interface ShadowCaster {
   i: number;
 }
 
+/** Teinte chaude des torches sur les flancs des combattants : intensité au contact et portée (m). */
+const TORCH_WARM_MAX = 0.7;
+const TORCH_WARM_R = 2.4;
+
 let shadowSpr: HTMLCanvasElement | null = null;
 /** Ombre portée floue : dense aux pieds (x = 0), fondue vers la pointe (x = 1) et sur les côtés. */
 function shadowSprite(): HTMLCanvasElement {
@@ -840,6 +844,25 @@ export class ArenaRenderer {
     ctx.restore();
   }
 
+  /**
+   * Lumière chaude des torches sur un combattant en (X, Z) : par flanc (gauche / droite de l'écran), décroissance en
+   * 1 / (1 + d²/R²) et scintillement de la flamme. Les torches sont derrière les ennemis : elles éclairent le flanc
+   * tourné vers elles, pas la face.
+   */
+  private torchWarm(X: number, Z: number): { l: number; r: number } | undefined {
+    if (!this.casters.length) return undefined;
+    let l = 0;
+    let r = 0;
+    for (const t of this.casters) {
+      const dx = t.X - X;
+      const dz = t.Z - Z;
+      const a = (TORCH_WARM_MAX * t.i) / (1 + (dx * dx + dz * dz) / (TORCH_WARM_R * TORCH_WARM_R));
+      if (dx < 0) l += a;
+      else r += a;
+    }
+    return { l: Math.min(TORCH_WARM_MAX, l), r: Math.min(TORCH_WARM_MAX, r) };
+  }
+
   /** Ombres portées par les torches : une par source, à l'opposé de la flamme, plus courte et fondue. */
   private drawCastShadows(ctx: CanvasRenderingContext2D, v: CombatView): void {
     if (!this.casters.length) return;
@@ -1144,6 +1167,7 @@ export class ArenaRenderer {
       move: fx.move,
       // clair de lune : vient du haut, et du rai central pour les couloirs latéraux (coûteux : coupé en qualité basse)
       rim: this.r.quality === 'low' ? undefined : { a: 0.45 * (1 - this.r.room.darkness), x: clamp01((0.1 - fx.x) / 2.6 + 0.5) * 2 - 1 },
+      warm: this.r.quality === 'low' ? undefined : this.torchWarm(fx.x, fx.z),
     };
     const shake = fx.shake * 4 * Math.sin(time * 70);
     drawEnemy(ctx, def.look, p.x + shake, p.y, p.s, def.size, pose);

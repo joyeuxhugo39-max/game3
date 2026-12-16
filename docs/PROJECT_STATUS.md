@@ -1,7 +1,7 @@
 # LOOT RUSH — état du projet
 
 > Mis à jour à chaque fin d'étape. La section **Journal des décisions** fait foi en cas de contradiction.
-> Dernière mise à jour : 16/12/2026 — phase 2 validée (étapes 1 à 7) ; phase 3 en cours : héros (P3.1), Brute d’ossuaire (P3.2), Nécromancien (P3.3), Gardien des Ossuaires (P3.4) validés — bestiaire de l'acte 1 complet ; boucle du carquois (P3.5) ; dalles usées du sol (P3.6) ; D10 (pas de version mobile).
+> Dernière mise à jour : 16/12/2026 — phase 2 validée (étapes 1 à 7) ; phase 3 en cours : héros (P3.1), Brute d’ossuaire (P3.2), Nécromancien (P3.3), Gardien des Ossuaires (P3.4) validés — bestiaire de l'acte 1 complet ; boucle du carquois (P3.5) ; dalles usées du sol (P3.6) ; personnages dans la lumière de la salle (P3.7) ; D10 (pas de version mobile).
 
 ## 1. Où en est-on ?
 
@@ -10,7 +10,7 @@
 | 0. Studio : agents, skills, hooks, contrôle visuel, mémoire | **validé** (rapport §7) |
 | 1. Audit complet + plan | **fait** (ce document, §2 à §4) |
 | 2. Scène de référence parfaite (héros, 2 ennemis, 1er donjon, lumière, UI, animations) | **étapes 1 à 7 validées** (héros, squelette guerrier, archer, crypte, lumière, animations, UI de combat) ; critère « 60 i/s » en attente d'une mesure sur GPU réel (P1) |
-| 3. Polissage dans l'ordre : héros → animations héros → 1er ennemi → ses animations → environnement → lumière → FX de combat → UI → FX de loot → cohérence | **en cours** : P3.1 héros, P3.2 Brute d’ossuaire, P3.3 Nécromancien, P3.4 Gardien des Ossuaires validés, P3.5 boucle du carquois (A7) corrigée, P3.6 dalles du sol (A8) validées ; suite : lumière, FX, UI (U3-U5, U8), FX de loot |
+| 3. Polissage dans l'ordre : héros → animations héros → 1er ennemi → ses animations → environnement → lumière → FX de combat → UI → FX de loot → cohérence | **en cours** : P3.1 héros, P3.2 Brute d’ossuaire, P3.3 Nécromancien, P3.4 Gardien des Ossuaires validés, P3.5 boucle du carquois (A7) corrigée, P3.6 dalles du sol (A8), P3.7 lumière des personnages validées ; suite : FX de combat, UI (U3-U5, U8), FX de loot, cohérence |
 | 4. Gameplay (5 zones, ≥ 15 types d'ennemis, équilibrage) | à faire |
 | 5. Multijoueur compétitif (profils, comparateur, duels 1v1, classement, saisons) | à faire |
 | 6. Validation finale (release-check) | à faire |
@@ -244,7 +244,7 @@ propriétaire avant la publication. La phase 3 (polissage) commence.
    le Gardien des Ossuaires (A9)~~ **validé le 15/12/2026** (revue P3.4) ; Rejeton (acte 4) reporté en phase 4 ; silhouettes propres pour Goule et Noyé (A6) ; ~~boucle du
    carquois de l'archer (A7)~~ **corrigée le 15/12/2026** (P3.5 ci-dessous).
 4. ~~Environnement : dalles usées du sol (A8).~~ **Validé le 16/12/2026** (revue P3.6 ci-dessous).
-5. Lumière, FX de combat, UI (U3, U4, U5, U8), FX de loot, cohérence.
+5. ~~Lumière~~ **validée le 16/12/2026** (revue P3.7 ci-dessous) ; FX de combat, UI (U3, U4, U5, U8), FX de loot, cohérence.
 
 ### Revue P3.1 — finitions du héros — 15/12/2026 (skill `game-review`)
 
@@ -394,6 +394,37 @@ retouche, qui ne touche que le chemin sans WebGL ; `npm run test:visual` repass�
 
 Défauts mineurs : au premier rang, les fissures restent un trait un peu graphique ; la tuile se répète tous les 2,38 m
 (peu visible : rangées de hauteurs inégales, décalages propres à chaque rangée). Verdict : **VALIDÉ**.
+
+### Revue P3.7 — personnages dans la lumière de la salle — 16/12/2026 (skill `game-review`)
+
+Constat de départ (captures `artifacts/captures/a8-v2/`, agrandissement `artifacts/floor/light-enemies.png`) : les
+ennemis sont éclairés uniformément « en studio » — os ivoire du crâne aux pieds alors que le sol est sombre à leurs pieds,
+aucune trace des torches qui les flanquent : ils semblent collés sur le décor. Le héros (contre-jour chaud des deux
+côtés, torches devant lui) est cohérent : inchangé.
+
+Correction (`paintFigure`, dans le tampon déjà composé pour le contre-jour, mêmes conditions — coupé en qualité basse) :
+jambes assombries vers le sol (62 % aux pieds, fondu à mi-cuisse) ; flanc tourné vers chaque torche teinté chaud selon la
+distance et le scintillement (`ArenaRenderer.torchWarm` : ≈ 0,28 sur le flanc proche pour un ennemi latéral, ≈ 0,2 de
+chaque côté au centre), en `source-atop` (pixels de la figure seulement). Premier essai trop timide (assombrissement 50 %,
+teinte ≤ 0,11 : invisible à l'échelle du jeu, `artifacts/captures/p37-a/`) → réglage `p37-b/`.
+
+Preuves : `artifacts/captures/p37-b/` (combat, boss, acte 1 mêlé : squelettes, archer, brute, nécromancien, Gardien),
+comparaison `artifacts/floor/p37-cmp.png` ; effondrement des os éclairé `artifacts/floor/p37-death.png` (la chute reste
+lisible, os au sol un peu plus sombres) ; `npm run check` 58/58 ; `npm run test:visual` 10/12 attendu : seules
+`dungeon-combat` et `dungeon-boss` changent, pixels limités aux ennemis (x 373-856 / y 172-403 en 1280×720 ; sur le casque
+du héros, écart ≤ 1/255 dû au bloom), références régénérées et regardées ; `npm run perf` : combat p95 118,8 ms (contre
+120,0-122,0 avant), boss 112,6 (contre 114,5) — deux remplissages par figure, sans coût mesurable. `npm run test:smoke` 8/8.
+
+| Axe | Note | Constats |
+|---|---|---|
+| Lisibilité | 8,5 | crâne et torse restent les zones les plus claires ; les pieds plongent dans l'ombre du sol au lieu de flotter ; aucune perte de lecture des poses (la chute reste lisible) |
+| Direction artistique | 8,5 | deux sources par scène (ART_DIRECTION §3) enfin lisibles **sur** les personnages : lune froide en contre-jour, torches chaudes sur les flancs ; le bronze du Gardien et le bord de sa cape prennent la flamme |
+| Robustesse technique | 8,5 | aucun coût mesurable ; tout en `source-atop` dans le tampon existant ; déterministe (références à 0 pixel) |
+| Cohérence documentaire | 8 | ART_DIRECTION §3 (règles), TECHNICAL_ARCHITECTURE (`ActorPose.warm`, `torchWarm`, `GROUND_H`) |
+| Règles du projet | 10 | aucun asset ; aucune règle de combat touchée |
+
+Défaut mineur : la teinte chaude couvre tout le flanc (pas seulement les arêtes) — approximation assumée d'une torche
+placée derrière l'ennemi. Verdict : **VALIDÉ**.
 
 ## 4. Matrice des capacités de l'environnement (audit vérifié)
 

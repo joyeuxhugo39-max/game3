@@ -46,6 +46,11 @@ export interface ActorPose {
    */
   rim?: { a: number; x: number };
   /**
+   * Lumière chaude des torches sur le flanc tourné vers chacune (0..1 à gauche et à droite de l'écran), selon la
+   * distance et le scintillement. Absent : aucune (qualité basse, salle sans torche).
+   */
+  warm?: { l: number; r: number };
+  /**
    * Attaque au corps à corps en cours ou dont l'élan s'achève : 0 = taille (parable, un couloir), 1 = coup lourd
    * (à esquiver, un couloir), 2 = frappe de zone (plusieurs couloirs). Retenue pendant l'élan (`attack`) ; seul le
    * Gardien s'en sert pour choisir sa pose. Absent : 0.
@@ -60,6 +65,13 @@ const RIM_W = 1.7;
 /** Cadre de peinture des figures (unités de la figure, pieds en 0) : couvre armes levées et salves. */
 const BOX_ACTOR: [number, number, number, number] = [-100, -192, 100, 14];
 const BOX_BOSS: [number, number, number, number] = [-150, -215, 150, 16];
+/**
+ * Intégration à la lumière de la salle (P3.7) : les jambes plongent dans l'ombre du sol (sombre aux pieds, fondu à
+ * GROUND_H unités, ≈ mi-cuisse), la lumière des torches teinte le flanc tourné vers elles sur ± WARM_W unités.
+ */
+const GROUND_H = 52;
+const WARM_W = 34;
+const TORCH_WARM = '255,150,72';
 /** Cadres propres à un look (unités locales, avant `size`) : le Gardien tient dans ±96 × 154 (épée armée, flammes). */
 const BOX_LOOK: Partial<Record<string, [number, number, number, number]>> = { warden: [-96, -140, 96, 14] };
 
@@ -121,6 +133,7 @@ function paintFigure(
   box: [number, number, number, number],
   flash: string | null,
   rim: { a: number; x: number } | null,
+  warm: { l: number; r: number } | null,
   draw: (g: CanvasRenderingContext2D) => void,
 ): void {
   if (!flash && !rim) {
@@ -153,6 +166,30 @@ function paintFigure(
   g.setTransform(m.a, m.b, m.c, m.d, m.e - minx, m.f - miny);
   draw(g);
   g.setTransform(1, 0, 0, 1, 0, 0);
+  if (rim) {
+    // lumière de la salle, seulement sur les pixels de la figure (même condition que le contre-jour : qualité ≥ moyenne)
+    g.globalCompositeOperation = 'source-atop';
+    const f0 = m.transformPoint({ x: 0, y: 0 });
+    const f1 = m.transformPoint({ x: 0, y: -GROUND_H });
+    const gg = g.createLinearGradient(f0.x - minx, f0.y - miny, f1.x - minx, f1.y - miny);
+    gg.addColorStop(0, 'rgba(6,6,10,0.62)');
+    gg.addColorStop(0.35, 'rgba(6,6,10,0.3)');
+    gg.addColorStop(1, 'rgba(6,6,10,0)');
+    g.fillStyle = gg;
+    g.fillRect(0, 0, w, h);
+    if (warm && warm.l + warm.r > 0.01) {
+      // dégradé horizontal à l'écran (indépendant du sens de la figure) : chaque flanc vers sa torche
+      const half = WARM_W * Math.hypot(m.a, m.b);
+      const cx = f0.x - minx;
+      const wg = g.createLinearGradient(cx - half, 0, cx + half, 0);
+      wg.addColorStop(0, `rgba(${TORCH_WARM},${warm.l})`);
+      wg.addColorStop(0.5, `rgba(${TORCH_WARM},0)`);
+      wg.addColorStop(1, `rgba(${TORCH_WARM},${warm.r})`);
+      g.fillStyle = wg;
+      g.fillRect(0, 0, w, h);
+    }
+    g.globalCompositeOperation = 'source-over';
+  }
   // contre-jour : bande des bords éclairés, mesurée sur la silhouette avant l'éclair de coup
   let rg: CanvasRenderingContext2D | null = null;
   if (rim && rim.a > 0.01) {
@@ -556,7 +593,7 @@ export function drawEnemy(ctx: CanvasRenderingContext2D, look: string, x: number
   ctx.globalAlpha = alpha;
   const fn = DRAW[look] ?? drawSkeletonWarrior;
   const flash = p.hurt > 0.02 ? `rgba(255,245,235,${p.hurt * 0.75})` : null;
-  paintFigure(ctx, BOX_LOOK[look] ?? (size > 1.3 ? BOX_BOSS : BOX_ACTOR), flash, p.rim ?? null, (g) => fn(g, p));
+  paintFigure(ctx, BOX_LOOK[look] ?? (size > 1.3 ? BOX_BOSS : BOX_ACTOR), flash, p.rim ?? null, p.warm ?? null, (g) => fn(g, p));
   ctx.restore();
   if (p.stun) {
     ctx.save();
