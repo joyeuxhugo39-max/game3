@@ -34,7 +34,9 @@ Règle : un bug corrigé = un test qui l'aurait détecté.
 1. `Math.random` et `crypto.getRandomValues` remplacés par un générateur à graine (`DEFAULT_SEED = 1337`).
 2. URL `/?autostart&manual` : la boucle temps réel est coupée ; le temps n'avance que par `advance()`.
 3. Horloge Playwright installée puis mise en pause : `setTimeout`, `Date`, `performance.now` suivent le temps de jeu.
-4. Animations DOM (WAAPI/CSS) mises en pause dès leur apparition puis avancées du même pas que le jeu.
+4. Animations DOM (WAAPI/CSS) mises en pause dès leur apparition puis avancées du même pas que le jeu ; une
+   animation arrivée à 1 ms de sa fin est terminée (`finish()`) : sinon, au pas de 1/15 s, le navigateur l'arrondissait
+   à sa fin sans la terminer, et ce qui attendait sa fin (retrait d'un titre, annonce suivante) n'arrivait jamais (P3.10).
 5. Capture : `animations: 'disabled'`, curseur masqué, toasts et bannières masqués (`e2e/screenshot.css`).
 6. Rastérisation stable : Chromium lancé avec `--disable-partial-raster`. Sans cette option, une page **figée**
    alterne entre 2-3 rendus (anticrénelage des bords d'éléments pivotés ou courbes — anneau de niveau, losanges du
@@ -123,7 +125,7 @@ Tester un hook : `echo '<json>' | CLAUDE_PROJECT_DIR=$PWD node .claude/hooks/<sc
 
 | Commande | Mesure | Sortie | Skill |
 |---|---|---|---|
-| `npm run ui:audit -- --only a,b [--strict] [--label x]` | contraste WCAG (fond composé des ancêtres, sinon estimé ; texte en dégradé : pire arrêt ; opacité animée : mesurée à son pic), cibles < 24 px, texte < 12 px, éléments hors écran (sauf dans un conteneur qui défile, lui-même à l'écran), chevauchements ; sous-arbres `inert` (interface derrière une fenêtre) ignorés, audités dans leur propre scène (P3.9) | `artifacts/ui-audit/<label>/<scène>.json` + résumé ; `--strict` échoue s'il reste une erreur | `perfect-ui` |
+| `npm run ui:audit -- --only a,b [--strict] [--label x]` | contraste WCAG (fond composé des ancêtres, sinon estimé ; texte en dégradé : pire arrêt ; opacité animée : mesurée à son pic), cibles < 24 px, texte < 12 px, éléments hors écran (sauf dans un conteneur qui défile, lui-même à l'écran), chevauchements ; sous-arbres `inert` (interface derrière une fenêtre) ignorés, audités dans leur propre scène (P3.9) ; visibilité = opacité effective, ancêtres compris (P3.10) | `artifacts/ui-audit/<label>/<scène>.json` + résumé ; `--strict` échoue s'il reste une erreur | `perfect-ui` |
 | `npm run perf -- --scenes hall,chest,combat,boss[,act1] [--frames 240] [--label x]` | après 30 images de chauffe : coût d'une image (médiane, p95, max, % > 16,7 ms) et image complète avec `gl.finish()` (GPU compris), cadence rAF réelle 3 s, particules max, tas JS, nœuds DOM — en temps réel (horloge non simulée) | `artifacts/perf/<label>/report.md` + `.json` | `performance` |
 | `npm run loot:report [-- <tirages> <graine>]` | par coffre : poids, % affiché (normalisé), % observé, écart en σ ; pitié (promotions, plus longue série) ; sortie 1 si \|z\| > 4 ou pitié > Rare | `artifacts/loot-report.md` | `loot-balance` |
 | `npm run visual:stability -- --only a,b [--shots 10] [--args "--flag"]` | nombre de rendus distincts d'une scène figée (doit être 1) ; `--args` essaie des options Chromium | console ; échec si > 1 variante | diagnostic D4 |

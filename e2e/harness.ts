@@ -102,7 +102,10 @@ export async function advance(page: Page, seconds: number): Promise<void> {
         if (a.playState === 'finished') continue;
         const t = Number(a.currentTime ?? 0) + dt;
         const end = Number(a.effect?.getComputedTiming().endTime ?? Infinity);
-        if (Number.isFinite(end) && t >= end) a.finish();
+        // Tolérance d'1 ms : un pas de 1/15 s tombe à 2799,99… ms pour une fin à 2800 ; le navigateur arrondit ce
+        // temps à la fin, l'animation en pause sort alors de getAnimations() sans jamais se terminer, et ce qui
+        // attend sa fin (retrait d'un titre, annonce suivante) n'arrivait jamais.
+        if (Number.isFinite(end) && t >= end - 1) a.finish();
         else a.currentTime = t;
       }
     }, d);

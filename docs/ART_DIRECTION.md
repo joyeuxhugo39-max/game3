@@ -189,6 +189,15 @@ Exigence : un personnage se reconnaît **à sa silhouette seule** (test : rempli
 - Aucun halo saturé ne doit avaler une silhouette (ni boule blanche aux pieds, ni halo de parade parfaite, ni « ampoule »
   dans la main pendant une compétence) : un reflet, une lumière portée au sol, des étincelles. La force d'un moment vient
   du mouvement (arrêt, ralenti, onde de choc, secousse), pas de la saturation.
+- Ouverture d'un coffre (P3.10) : la lumière vient de la rareté. L'éclat plein écran est teinté par sa couleur (moitié
+  blanc chaud), de 6 % (Commun) à 34 % (Mythique) ; jamais d'écran blanchi. Le voile posé sur la silhouette du coffre
+  (clic, paliers, éclatement) est teinté et plafonné à 30 % : on lit toujours le bois et le fer. Aucune boule de lumière
+  à la bouche du coffre ne cache l'objet qui sort. Chaque palier dépasse le précédent par le **nombre d'effets** (étoiles,
+  orbites, pièces, ondes de choc, ralenti, extinction du Mythique), pas par la saturation. Dans le noir du Mythique,
+  trois battements de cœur rouges, de plus en plus rapprochés, gardent l'image vivante.
+- Titre de rareté et annonces (P3.10) : le titre « Légendaire » / « Mythique » tient entre le bord gauche et la carte
+  de l'objet, au-dessus de l'objet ; les annonces (niveau, nouveauté) attendent qu'il s'efface et se placent au-dessus
+  de l'objet révélé, jamais dessus.
 - Frappe du héros (P2.6) : armé pendant les 0,24 s qui précèdent le coup (buste qui tourne, coude levé, lame couchée
   vers l'extérieur ; corde tirée pour l'arc, bâton qui se charge) → impact (traînée sur l'arc réel) → tenue 0,08 s
   avec léger dépassement → retour en douceur (0,3 s au total). L'armé cède devant la parade et la frappe.

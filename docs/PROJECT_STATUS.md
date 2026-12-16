@@ -1,7 +1,7 @@
 # LOOT RUSH — état du projet
 
 > Mis à jour à chaque fin d'étape. La section **Journal des décisions** fait foi en cas de contradiction.
-> Dernière mise à jour : 16/12/2026 — phase 2 validée (étapes 1 à 7) ; phase 3 en cours : héros (P3.1), Brute d’ossuaire (P3.2), Nécromancien (P3.3), Gardien des Ossuaires (P3.4) validés — bestiaire de l'acte 1 complet ; boucle du carquois (P3.5) ; dalles usées du sol (P3.6) ; personnages dans la lumière de la salle (P3.7) ; FX de combat (P3.8) ; interface (P3.9) ; D10 (pas de version mobile).
+> Dernière mise à jour : 16/12/2026 — phase 2 validée (étapes 1 à 7) ; phase 3 en cours : héros (P3.1), Brute d’ossuaire (P3.2), Nécromancien (P3.3), Gardien des Ossuaires (P3.4) validés — bestiaire de l'acte 1 complet ; boucle du carquois (P3.5) ; dalles usées du sol (P3.6) ; personnages dans la lumière de la salle (P3.7) ; FX de combat (P3.8) ; interface (P3.9) ; FX de loot (P3.10) ; D10 (pas de version mobile).
 
 ## 1. Où en est-on ?
 
@@ -10,7 +10,7 @@
 | 0. Studio : agents, skills, hooks, contrôle visuel, mémoire | **validé** (rapport §7) |
 | 1. Audit complet + plan | **fait** (ce document, §2 à §4) |
 | 2. Scène de référence parfaite (héros, 2 ennemis, 1er donjon, lumière, UI, animations) | **étapes 1 à 7 validées** (héros, squelette guerrier, archer, crypte, lumière, animations, UI de combat) ; critère « 60 i/s » en attente d'une mesure sur GPU réel (P1) |
-| 3. Polissage dans l'ordre : héros → animations héros → 1er ennemi → ses animations → environnement → lumière → FX de combat → UI → FX de loot → cohérence | **en cours** : P3.1 héros, P3.2 Brute d’ossuaire, P3.3 Nécromancien, P3.4 Gardien des Ossuaires validés, P3.5 boucle du carquois (A7) corrigée, P3.6 dalles du sol (A8), P3.7 lumière des personnages, P3.8 FX de combat, P3.9 interface validées ; suite : FX de loot, cohérence |
+| 3. Polissage dans l'ordre : héros → animations héros → 1er ennemi → ses animations → environnement → lumière → FX de combat → UI → FX de loot → cohérence | **en cours** : P3.1 héros, P3.2 Brute d’ossuaire, P3.3 Nécromancien, P3.4 Gardien des Ossuaires validés, P3.5 boucle du carquois (A7) corrigée, P3.6 dalles du sol (A8), P3.7 lumière des personnages, P3.8 FX de combat, P3.9 interface, P3.10 FX de loot validées ; suite : cohérence |
 | 4. Gameplay (5 zones, ≥ 15 types d'ennemis, équilibrage) | à faire |
 | 5. Multijoueur compétitif (profils, comparateur, duels 1v1, classement, saisons) | à faire |
 | 6. Validation finale (release-check) | à faire |
@@ -59,6 +59,7 @@ Répartition d'effort visée : 35 % art · 25 % animations/VFX · 15 % gameplay/
 | U11 | ~~Barre du boss en 1280×720 : nom et titre sur deux lignes chacun, nom d'attaque poussé sur la couronne du boss~~ **corrigé en P3.4** (une ligne ; titre masqué sous 1440 px de large, l'intro du boss l'annonce déjà) | 3 (UI) | `dungeon-boss` (1280) |
 | U12 | ~~Annonces de phase du boss (« Le Gardien appelle ses serviteurs ! ») écrites en travers du boss (pile d'annonces à 170 px)~~ **corrigé en P3.4** (pendant un combat de boss, l'annonce prend la place du nom dans la barre, le temps de sa lecture) | 3 (UI) | `artifacts/anim/p34-phase-b/` |
 | U13 | ~~« PARFAIT » (parade parfaite) naît au point de choc, qui tombe en perspective sur l'ennemi d'en face : le mot couvre sa tête et la ligne de narration (« Vos forces grandissent. »)~~ **corrigé en P3.9** (à droite du casque du héros, `PERFECT_TEXT_DX`) | 3 (UI) | `artifacts/floor/p38-parry-apres.png` |
+| U14 | ~~Révélation en 1280×720 : carte d'objet plus haute que l'espace (500 px), « Équiper / Vendre » sous le pli d'une carte qui défile ; titre de rareté coupé par la carte ; annonces « Niveau » / « Nouveau » posées sur l'objet révélé~~ **corrigé en P3.10** (corps qui défile + pied fixe, hauteur réelle ; intertitres dans la bande du haut) | 3 (UI) | `artifacts/floor/p310-cards2.png`, `p310-banners2.png` |
 | N2 | L'arrêt sur image (`hitStop`, P3.8) et le ralenti de la parade parfaite (`slowMotion`) ralentissent la **simulation** : juste en solo, impossible en duel (un client ne ralentit pas une simulation partagée) → arrêt purement visuel à prévoir | 5 | TECHNICAL_ARCHITECTURE (VFX) |
 | G1 | 4 actes aux noms différents des 5 zones demandées | 4 | voir D2 |
 | G2 | 16 types d'ennemis + 4 boss, mais silhouettes insuffisamment distinctes (cf. A3) ; cible ≥ 15 types **visuellement** distincts | 4 | spec |
@@ -247,7 +248,8 @@ propriétaire avant la publication. La phase 3 (polissage) commence.
    carquois de l'archer (A7)~~ **corrigée le 15/12/2026** (P3.5 ci-dessous).
 4. ~~Environnement : dalles usées du sol (A8).~~ **Validé le 16/12/2026** (revue P3.6 ci-dessous).
 5. ~~Lumière~~ **validée le 16/12/2026** (revue P3.7 ci-dessous) ; ~~FX de combat~~ **validés le 16/12/2026** (revue P3.8) ;
-   ~~UI (U3, U4, U5, U8, U13)~~ **validée le 16/12/2026** (revue P3.9) ; FX de loot, cohérence.
+   ~~UI (U3, U4, U5, U8, U13)~~ **validée le 16/12/2026** (revue P3.9) ; ~~FX de loot~~ **validés le 16/12/2026**
+   (revue P3.10) ; cohérence.
 
 ### Revue P3.1 — finitions du héros — 15/12/2026 (skill `game-review`)
 
@@ -523,6 +525,78 @@ références régénérées et regardées (`reveal-common`, carte, fenêtres) pu
 | Règles du projet | 9 | bureau seul (D10) ; aucune dépendance ; le bouton « Co-op » reste visible jusqu'au nettoyage M1 (phase 5) |
 
 Défauts mineurs : 87 libellés secondaires en 11 px (assumés) ; « Co-op » dans la navigation (M1, phase 5).
+Verdict : **VALIDÉ**.
+
+### Revue P3.10 — FX de loot : ouverture des coffres par rareté — 16/12/2026 (skills `perfect-animation`, `perfect-ui`, `game-review`)
+
+Constat de départ (séquences `artifacts/anim/p310-avant-{common…mythic}`, 15 i/s ; légendaire 8 s, mythique 12 s) :
+- éclatement « blanc » à partir du Rare : éclat plein écran blanc pur (0,22 au Rare, 0,38 à l'Épique, 0,7 au
+  Légendaire, 0,9 au Mythique) et voile additif blanc à 55 % sur la silhouette du coffre. Au Légendaire, l'écran est
+  entièrement blanc pendant ≈ 0,3 s (t = 4,13 s, luminosité moyenne 153/255) ;
+- le même voile blanchissait le coffre au clic et à chaque palier de couleur ;
+- une boule blanche de halos additifs à la bouche du coffre cachait l'objet qui sort (Épique t = 2,7 s, Légendaire
+  t = 4,67 s) ;
+- Mythique : dans le noir (1,7 s), les battements de cœur étaient inaudibles à l'image, car la fente repassait au noir
+  en 0,1 s. À l'éclatement, le coffre restait sous un voile noir à 90 % et ne se lisait plus que comme une surface
+  uniforme ;
+- titre « LÉGENDAIRE » / « MYTHIQUE » coupé par la carte de l'objet, et annonces « Niveau 2 » puis
+  « Nouveau : Recyclage » posées sur l'objet ;
+- en 1280×720, « Équiper / Vendre » étaient sous le pli de la carte, qui défilait (U14). Cela se voyait déjà sur
+  l'ancienne référence `reveal-legendary`.
+
+Correction :
+- éclat teinté par la rareté (moitié blanc chaud), de 0,06 à 0,34 ;
+- voile de silhouette teinté et plafonné à 0,3 (`SILHOUETTE_FLASH_MAX`) ;
+- gerbe de halos à 16 % du nombre d'étincelles, plus petite et plus rapide ; étoiles à 22 % ;
+- constantes en tête de `ChestAnimationController` ;
+- Mythique : trois battements accélérés (0,45 / 1,0 / 1,45 s), fente restée cramoisie, salle rallumée à
+  l'éclatement (`MYTHIC_BURST_DARKNESS`) ;
+- titre de rareté et annonces en intertitres dans la bande noire du haut, l'un après l'autre (une annonce attend la fin
+  du titre) ;
+- carte révélée = corps qui défile (fondu en bas tant qu'il reste du texte) + pied fixe (actions, rappel Espace),
+  hauteur réellement disponible.
+
+Outillage corrigé, sans rien exclure :
+- `advance()` du harnais : une animation DOM en pause dont la fin tombait à 1/15 s près (2799,99 ms pour 2800)
+  sortait de `getAnimations()` sans se terminer. Ce qui attendait sa fin restait à l'écran (le titre réapparaissait
+  à 9,2 s dans la séquence) : tolérance d'1 ms ;
+- `ui:audit` : visibilité = opacité effective (ancêtres compris). Le nom du joueur, dans le bandeau masqué du mode
+  cinéma, était compté « hors écran ».
+
+Preuves (après) :
+- séquences `artifacts/anim/p310-apres-{common…mythic}` et `p310-apres2-{legendary,mythic}` (10 et 14 s) ;
+- comparaisons `artifacts/floor/p310-{common,rare,epic}-cmp.png`, `p310-leg-apres-keys.png`,
+  `p310-myth-apres-keys.png`, `p310-apres2-keys.png` ;
+- intertitres et annonces `p310-banners2.png` (1280 et 1600) ; cartes `p310-cards2.png` ;
+- pic de luminosité moyenne à l'éclatement, avant → après :
+
+  | Ordinaire | Rare | Épique | Légendaire | Mythique |
+  |---|---|---|---|---|
+  | 76 → 68 | 112 → 83 | 145 → 96 | 153 → 102 | 125 → 56 |
+
+  La progression d'un palier à l'autre est conservée jusqu'au Légendaire. Le Mythique monte par l'extinction puis
+  l'éclatement dans le Néant, pas par la luminosité ;
+- `npm run perf -- --scenes chest` (même machine, base mesurée sur le code d'avant) : image médiane
+  170,4 → 168,9 ms, p95 195,7 → 184,7 ms, particules max 928 → 783 ;
+- `npm run ui:audit -- --strict` (hall, 5 révélations) : 0 erreur ; 20 avertissements, tous des libellés secondaires
+  en 11 px ;
+- `npm run check` 58/58 ;
+- `npm run test:visual` : 8/12 identiques au pixel près ; les 4 révélations changent comme voulu, références
+  régénérées puis regardées (`artifacts/floor/p310-refs.png`) ;
+- `npm run test:smoke` 8/8 (les 6 raretés se révèlent sans erreur).
+
+| Axe | Note | Constats |
+|---|---|---|
+| Animation | 8,5 | chaque temps reste lisible (clic, paliers, bris, couvercle, éclatement, montée de l'objet) ; plus aucune image blanche ; le noir du Mythique pulse (3 battements) au lieu d'être vide |
+| Game feel | 8,5 | la récompense monte avec la rareté par les effets (étoiles, orbites, pièces, ondes, ralenti, extinction), et l'objet se voit dès sa sortie : on voit **ce qu'on a gagné** au moment fort |
+| Lisibilité | 8,5 | bois et fer lisibles à l'éclatement à toutes les raretés ; objet jamais masqué ; titre, annonces et carte ne se recouvrent plus |
+| Direction artistique | 8 | lumière à la couleur de la rareté (§2) ; Mythique dans le Néant cramoisi, coffre éclairé de l'intérieur. Les rayons du Mythique ressortent moins sur la salle rallumée (choix assumé : le coffre et l'objet priment) |
+| UI/UX | 8,5 | action principale toujours visible en 1280×720 ; intertitres de cinéma ; annonces en file d'attente |
+| Robustesse technique | 8,5 | perf non dégradée ; harnais et audit plus justes (documentés dans TESTING_GUIDE) ; aucune allocation ajoutée par image |
+| Règles du projet | 9 | taux et objets inchangés (D6) ; aucune dépendance ; bureau seul (D10) |
+
+Défauts mineurs : sur un objet unique en 1280×720 cinématique, la comparaison (« ▲ +12 puissance ») passe sous le
+pli ; le bouton « Équiper ▲ » porte déjà l'information. Les rayons du Mythique sont moins marqués qu'avant.
 Verdict : **VALIDÉ**.
 
 ## 4. Matrice des capacités de l'environnement (audit vérifié)

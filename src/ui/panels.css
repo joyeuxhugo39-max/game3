@@ -318,10 +318,27 @@
 .reveal-box > * {
   pointer-events: auto;
 }
+/* Hauteur réellement disponible à droite : sous la ligne du haut (or, réglages), ou entre les bandes cinéma (2 × 11vh). */
 .reveal-card {
-  max-height: calc(100vh - 220px);
+  max-height: calc(100vh - 140px);
+  display: flex;
+  flex-direction: column;
+}
+#ui.cinematic .reveal-box {
+  transform: translateY(-50%);
+}
+#ui.cinematic .reveal-card {
+  max-height: calc(78vh - 24px);
+}
+.reveal-body {
+  flex: 1 1 auto;
+  min-height: 0;
   overflow: auto;
   scrollbar-width: thin;
+}
+.reveal-body.more {
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent);
 }
 .reveal-extras {
   margin-top: 10px;
@@ -355,6 +372,10 @@
   font-weight: 700;
   color: #ffd27a;
 }
+/* Pied de la carte révélée : hors de la zone qui défile, toujours visible. */
+.reveal-foot {
+  flex: none;
+}
 .reveal-keep {
   text-align: center;
   margin-top: 10px;
@@ -371,6 +392,20 @@
   z-index: 20;
   padding: 18px 60px;
   background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.75), transparent 70%);
+}
+/* Objet révélé au centre : l'annonce devient un intertitre dans la bande du haut (11vh, place du titre de rareté). */
+.banner.high {
+  top: 5.5vh;
+  padding: 6px 48px;
+  white-space: nowrap;
+}
+.banner.high .b-title {
+  font-size: clamp(24px, 2.6vw, 38px);
+  line-height: 1.1;
+}
+.banner.high .b-sub {
+  margin-top: 2px;
+  font-size: 14px;
 }
 .banner .b-title {
   font-family: var(--font-title);

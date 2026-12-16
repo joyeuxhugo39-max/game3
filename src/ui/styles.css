@@ -973,17 +973,23 @@ button:focus-visible,
 }
 
 .rarity-title {
+  /* intertitre dans la bande noire du haut (11vh) : la scène, l'objet et sa carte restent libres */
   position: absolute;
   left: 0;
   right: 0;
-  top: 13vh;
+  top: 0;
+  height: 11vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
   text-align: center;
   pointer-events: none;
   font-family: var(--font-title);
   font-weight: 900;
-  font-size: clamp(34px, 7vw, 96px);
-  letter-spacing: 0.3em;
-  text-indent: 0.3em;
+  font-size: clamp(30px, 4.4vw, 64px);
+  letter-spacing: 0.2em;
+  text-indent: 0.2em;
   z-index: 6;
 }
 
@@ -992,7 +998,8 @@ button:focus-visible,
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  filter: drop-shadow(0 0 24px rgba(255, 170, 40, 0.75)) drop-shadow(0 4px 0 #3a1a04);
+  /* liseré sombre d'abord : le titre se détache des rayons dorés qui l'entourent */
+  filter: drop-shadow(0 0 2px rgba(26, 10, 0, 0.95)) drop-shadow(0 0 18px rgba(255, 170, 40, 0.6)) drop-shadow(0 4px 0 #3a1a04);
 }
 
 .rarity-title.mythic {

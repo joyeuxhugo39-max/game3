@@ -17,7 +17,7 @@
 import { audio } from '../audio/AudioManager';
 import { ANIM, ChestId, RARITIES, Rarity } from '../config/gameConfig';
 import { clamp01, dampedWave, inQuad, inOutSine, outBack, outCubic, outExpo, outQuad, seg, spring } from '../core/easing';
-import { fbm1, hexToRgb, lerp, mixRgb, RGB } from '../core/math';
+import { fbm1, hexToRgb, lerp, mixRgb, RGB, rgbToHex } from '../core/math';
 import type { Item } from '../loot/LootEngine';
 import { ChestRenderer, CHEST_STYLES, ChestPose, ChestStyle, CHEST_W, defaultPose } from './ChestRenderer';
 import { PKind, PLayer } from './ParticleSystem';
@@ -26,6 +26,36 @@ import type { Renderer } from './Renderer';
 /** Échelle d'affichage du coffre : c'est le point focal de l'écran. */
 const CHEST_SCALE = 1.3;
 const CW = CHEST_W * CHEST_SCALE;
+
+/*
+ * Éclatement du coffre (P3.10, ART_DIRECTION §7) : la lumière vient de la rareté, jamais d'un blanc qui efface la
+ * scène. Chaque palier reste plus fort que le précédent par le nombre d'effets (étoiles, orbites, ondes, ralenti),
+ * pas par un écran blanchi.
+ */
+/** Intensité de l'éclat plein écran, par rareté (mélange du post-traitement, 0–1). */
+const BURST_FLASH = [0.06, 0.1, 0.14, 0.19, 0.28, 0.34];
+/** Décroissance de l'éclat plein écran (par seconde). */
+const BURST_FLASH_DECAY = [6, 6, 5.5, 5, 4, 3.6];
+/** Part de la couleur de rareté dans la teinte de l'éclat (le reste : blanc chaud). */
+const BURST_FLASH_TINT = 0.5;
+const WARM_WHITE: RGB = { r: 255, g: 246, b: 228 };
+/** Voile lumineux sur la silhouette du coffre (le plafond est appliqué par ChestRenderer). */
+const BURST_SILHOUETTE = [0.4, 0.55, 0.8, 0.9, 1, 1];
+/** Gerbe de halos à la bouche du coffre : part du nombre d'étincelles et taille (évite la boule blanche sur l'objet). */
+const BURST_GLOW_SHARE = 0.16;
+const BURST_GLOW_SIZE = 20;
+const BURST_STAR_SHARE = 0.22;
+/**
+ * Obscurité de la salle à l'éclatement du Mythique : la lumière qui jaillit éclaire le coffre et la crypte (sans elle,
+ * le coffre restait sous un voile noir à 90 % et ne se lisait plus que comme une surface uniforme).
+ */
+const MYTHIC_BURST_DARKNESS = 0.3;
+/** Battements de cœur dans le noir du Mythique : instant (s après l'extinction) et force. */
+const HEARTBEATS: [number, number][] = [
+  [0.45, 0.6],
+  [1.0, 0.85],
+  [1.45, 1],
+];
 
 export type ChestPhase = 'idle' | 'opening' | 'revealed' | 'leaving' | 'arriving' | 'empty';
 
@@ -350,8 +380,7 @@ export class ChestAnimationController {
           P.burst(14, { x: tp.x, y: tp.y - 10, kind: PKind.Smoke, color: '#2a2630', size: 30, sizeEnd: 70, life: 1.6, drag: 1.5, gravity: -40, alpha: 0.5, layer: PLayer.Back }, [10, 50], [-Math.PI * 0.8, -Math.PI * 0.2]);
         }
       }, true);
-      this.cue(a + 0.6, () => this.heartbeat(0.7), true);
-      this.cue(a + 1.2, () => this.heartbeat(1), true);
+      for (const [dt, k] of HEARTBEATS) this.cue(a + dt, () => this.heartbeat(k), true);
       const [i0, i1] = T.implode;
       this.cue(i0, () => {
         audio.reverseSwell(i1 - i0 + 0.05);
@@ -412,7 +441,9 @@ export class ChestAnimationController {
     this.r.camera.addTrauma(0.25 * k);
     this.r.post.vignette = 1.4;
     this.pose.seam = 0.6 * k;
+    // le battement reste visible : la fente garde la couleur mythique (sinon elle revenait au noir en 0,1 s)
     this.escColor = this.rarityColor(Rarity.Mythic);
+    this.escTarget = this.escColor;
     this.r.chromaBoost = 0.004 * k;
   }
 
@@ -438,23 +469,24 @@ export class ChestAnimationController {
     const col2 = RARITIES[R].color2;
     const x = this.baseX;
     const y = this.mouthY;
-    const flash = [0.08, 0.14, 0.22, 0.38, 0.7, 0.9][R];
     const trauma = [0.28, 0.34, 0.45, 0.6, 0.8, 1][R];
     const punch = [0.02, 0.028, 0.045, 0.075, 0.11, 0.15][R];
     const count = [26, 50, 90, 160, 280, 420][R];
 
     audio.burst(R);
     audio.reveal(R);
-    // Les raretés basses restent sobres : pas de silhouette blanchie.
-    this.pose.flash = [0.4, 0.55, 0.9, 1, 1, 1][R];
+    this.pose.flash = BURST_SILHOUETTE[R];
     this.beam = [0.8, 1.2, 2.2, 2.6, 3, 3.4][R];
     this.pose.glow = [0.85, 1.15, 1.8, 2, 2.2, 2.4][R];
     this.lift = 0;
     cam.punch(punch);
     cam.addTrauma(trauma);
-    r.flash(R === Rarity.Mythic ? '#ffd0dc' : R === Rarity.Legendary ? '#fff3d0' : '#ffffff', flash, R >= Rarity.Legendary ? 3.2 : 5.5);
+    r.flash(rgbToHex(mixRgb(WARM_WHITE, hexToRgb(col), BURST_FLASH_TINT)), BURST_FLASH[R], BURST_FLASH_DECAY[R]);
     r.shockwave(x, y, 380 + R * 170, 0.45 + R * 0.25, 0.7 + R * 0.12, 30 + R * 8);
     if (R >= Rarity.Mythic) {
+      // saut masqué par l'éclat : la lumière rallume la salle d'un coup
+      this.darkness = Math.min(this.darkness, MYTHIC_BURST_DARKNESS);
+      this.darknessTarget = MYTHIC_BURST_DARKNESS;
       r.after(0.15, () => r.shockwave(x, y, 1300, 1.2, 1.3, 70));
       r.after(0.32, () => r.shockwave(x, y, 1700, 0.9, 1.6, 90));
       r.chromaBoost = 0.012;
@@ -474,9 +506,9 @@ export class ChestAnimationController {
 
     // gerbe principale
     P.burst(count, { x, y, kind: PKind.Spark, color: col, gravity: 520, drag: 1.1, size: 3.2, life: 1.2, layer: PLayer.Front, stretch: 1.3 }, [300, 900 + R * 120], [-Math.PI, 0], [0.6, 1.4], [2, 4.5]);
-    P.burst(count * 0.5, { x, y, kind: PKind.Glow, color: col, drag: 2.4, size: 30, sizeEnd: 4, life: 1.1, gravity: -60 }, [80, 420 + R * 60], [-Math.PI, 0], [0.6, 1.5], [14, 40]);
+    P.burst(count * BURST_GLOW_SHARE, { x, y, kind: PKind.Glow, color: col, drag: 2.4, size: BURST_GLOW_SIZE, sizeEnd: 4, life: 1.1, gravity: -60 }, [220, 520 + R * 60], [-Math.PI, 0], [0.6, 1.5], [12, 30]);
     if (R >= Rarity.Rare) {
-      P.burst(count * 0.4, { x, y, kind: PKind.Star, color: R >= Rarity.Mythic ? '#ffffff' : col, drag: 1.6, size: 26, sizeEnd: 8, life: 1.6, gravity: 60 }, [120, 520], [-Math.PI, 0], [1, 2], [16, 34]);
+      P.burst(count * BURST_STAR_SHARE, { x, y, kind: PKind.Star, color: R >= Rarity.Mythic ? '#ffd0dc' : col, drag: 1.6, size: 22, sizeEnd: 6, life: 1.6, gravity: 60 }, [220, 560], [-Math.PI, 0], [1, 2], [14, 28]);
     }
     if (R >= Rarity.Epic) {
       P.burst(count * 0.35, { x, y, kind: PKind.Glow, color: col2, drag: 0.8, size: 22, sizeEnd: 0, life: 2, orbit: 260, orbitX: x, orbitY: y - 120 }, [60, 240], [0, Math.PI * 2], [1.4, 2.4]);

@@ -101,6 +101,9 @@ function depthOf(x: number, y: number, z: number): number {
 }
 
 const shadeCache = new Map<string, string>();
+/** Plafond du voile lumineux additif posé sur la silhouette du coffre (clic, paliers, éclatement). */
+const SILHOUETTE_FLASH_MAX = 0.3;
+
 function shade(hex3: [string, string, string], t: number, tint?: RGB, tintAmt = 0): string {
   const k = `${hex3[0]}${hex3[1]}${hex3[2]}|${t.toFixed(2)}|${tint && tintAmt > 0.005 ? `${tint.r | 0},${tint.g | 0},${tint.b | 0}|${tintAmt.toFixed(2)}` : ''}`;
   const hit = shadeCache.get(k);
@@ -548,11 +551,13 @@ export class ChestRenderer {
       ctx.restore();
     }
 
-    // ---------- flash blanc sur la silhouette ----------
+    // ---------- voile lumineux sur la silhouette ----------
+    // Teinté par la lumière de la rareté et plafonné : le bois et le fer restent lisibles (ART_DIRECTION §7).
     if (pose.flash > 0.01) {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      ctx.fillStyle = `rgba(255,244,225,${Math.min(0.6, pose.flash * 0.55)})`;
+      const fc = glowRgb;
+      ctx.fillStyle = `rgba(${(fc.r + 255) >> 1},${(fc.g + 244) >> 1},${(fc.b + 225) >> 1},${Math.min(SILHOUETTE_FLASH_MAX, pose.flash * SILHOUETTE_FLASH_MAX)})`;
       poly(ctx, [P(-hw, 0, 0), P(hw, 0, 0), P(hw, 0, DP), P(hw, HB, DP), P(hw, HB, 0), P(-hw, HB, 0)]);
       ctx.fill();
       for (const s of strips) {

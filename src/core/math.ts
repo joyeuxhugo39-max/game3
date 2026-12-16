@@ -33,6 +33,11 @@ export function rgbToCss(c: RGB, a = 1): string {
   return `rgba(${c.r | 0},${c.g | 0},${c.b | 0},${a})`;
 }
 
+export function rgbToHex(c: RGB): string {
+  const h = (v: number): string => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+  return `#${h(c.r)}${h(c.g)}${h(c.b)}`;
+}
+
 export function mixRgb(a: RGB, b: RGB, t: number): RGB {
   return { r: lerp(a.r, b.r, t), g: lerp(a.g, b.g, t), b: lerp(a.b, b.b, t) };
 }

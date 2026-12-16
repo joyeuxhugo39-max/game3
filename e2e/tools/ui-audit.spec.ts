@@ -15,6 +15,7 @@
  *  - un texte hors de l'écran mais dans un conteneur qui défile (overflow auto/scroll), lui-même à l'écran, est
  *    atteignable : pas « hors-écran » ;
  *  - texte en dégradé (`background-clip: text`, couleur transparente) : contraste du pire arrêt du dégradé ;
+ *  - visibilité : opacité effective (produit des opacités des ancêtres), comme à l'écran ;
  *  - élément dont l'opacité est animée (apparition/disparition) : contraste mesuré à l'opacité de pointe (1),
  *    marqué « animé » — une image prise au milieu d'un fondu ne dit rien de la lisibilité.
  * Sortie : artifacts/ui-audit/<label>/<scène>.json + résumé. `--strict` : échec s'il reste une erreur.
@@ -54,7 +55,10 @@ for (const name of only.length ? only : DEFAULT) {
       const visible = (e: Element) => {
         const s = getComputedStyle(e);
         const r = e.getBoundingClientRect();
-        return !e.closest('[inert]') && s.visibility !== 'hidden' && s.display !== 'none' && Number(s.opacity) > 0.05 && r.width > 0 && r.height > 0;
+        // opacité effective : un texte dans un bandeau effacé (opacité 0 du parent) n'est pas visible
+        let op = 1;
+        for (let a: Element | null = e; a; a = a.parentElement) op *= Number(getComputedStyle(a).opacity);
+        return !e.closest('[inert]') && s.visibility !== 'hidden' && s.display !== 'none' && op > 0.05 && r.width > 0 && r.height > 0;
       };
       const parse = (c: string): [number, number, number, number] | null => {
         const m = c.match(/rgba?\(([^)]+)\)/);

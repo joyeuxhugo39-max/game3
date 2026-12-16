@@ -44,6 +44,8 @@ interface NavDef {
 
 /** Centre du losange de navigation depuis le bord gauche du bouton (styles.css : `.nav-btn::before`, 8 + 40 / 2). */
 const NAV_GEM_CX = 28;
+/** Délai entre deux vérifications de la fin du titre de rareté avant une annonce (ms). */
+const BANNER_TITLE_WAIT = 250;
 
 const NAV: NavDef[] = [
   { id: 'inventory', feature: 'inventory', label: 'Sac', icon: 'swap-bag', key: 'i' },
@@ -386,8 +388,8 @@ export class UI {
     animate(
       el,
       [
-        { opacity: 0, transform: 'scale(1.5)', letterSpacing: '0.6em', filter: 'blur(12px) brightness(3)' },
-        { opacity: 1, transform: 'scale(1)', letterSpacing: '0.3em', filter: 'blur(0) brightness(1)', offset: 0.18 },
+        { opacity: 0, transform: 'scale(1.5)', letterSpacing: '0.45em', filter: 'blur(12px) brightness(3)' },
+        { opacity: 1, transform: 'scale(1)', letterSpacing: '0.2em', filter: 'blur(0) brightness(1)', offset: 0.18 },
         { opacity: 1, transform: 'scale(0.98)', offset: 0.75 },
         { opacity: 0, transform: 'scale(0.96) translateY(-10px)', filter: 'blur(4px)' },
       ],
@@ -432,8 +434,20 @@ export class UI {
     }
     card.insertBefore(extras, card.querySelector('.actions'));
     const keep = h('div', { class: 'reveal-keep faint small' }, 'OUVRIR ou Espace : garder et continuer');
-    card.append(keep);
+    // Corps qui défile + pied fixe : sur une carte longue (1280×720, unique à nombreux affixes), le texte défile et
+    // l'action principale reste visible.
+    const foot = h('div', { class: 'reveal-foot' });
+    const acts = card.querySelector('.actions');
+    if (acts) foot.append(acts);
+    foot.append(keep);
+    const body = h('div', { class: 'reveal-body' });
+    while (card.firstChild) body.append(card.firstChild);
+    card.append(body, foot);
+    // fondu au bas du corps tant qu'il reste du texte à faire défiler
+    const more = (): void => void body.classList.toggle('more', body.scrollTop + body.clientHeight < body.scrollHeight - 2);
+    body.addEventListener('scroll', more, { passive: true });
     this.revealBox.append(card);
+    more();
     const R = item.rarity;
     const dur = 420 + R * 70;
     animate(
@@ -542,6 +556,12 @@ export class UI {
       this.bannerBusy = false;
       return;
     }
+    // Le titre de rareté (Légendaire, Mythique) passe d'abord : une seule annonce à la fois (ART_DIRECTION §6).
+    if (this.bannerQueue.length && this.root.querySelector('.rarity-title')) {
+      this.bannerBusy = true;
+      setTimeout(() => this.nextBanner(), BANNER_TITLE_WAIT);
+      return;
+    }
     const b = this.bannerQueue.shift();
     if (!b) {
       this.bannerBusy = false;
@@ -554,7 +574,9 @@ export class UI {
   }
 
   private showBanner(title: string, sub: string, cls: string, duration: number): void {
-    const el = h('div', { class: `banner ${cls} passthrough` }, h('div', { class: 'b-title' }, title), h('div', { class: 'b-sub' }, sub));
+    // Objet révélé à l'écran : l'annonce monte au-dessus de lui au lieu de le couvrir.
+    const high = this.revealedItem ? ' high' : '';
+    const el = h('div', { class: `banner ${cls}${high} passthrough` }, h('div', { class: 'b-title' }, title), h('div', { class: 'b-sub' }, sub));
     this.root.append(el);
     animate(
       el,
