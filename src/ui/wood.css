@@ -116,3 +116,28 @@
   background: var(--gold-hi);
   border-color: #f6dc98;
 }
+
+/* police pixel (Pixelify Sans, OFL) : titres des fenêtres, monnaies, onglets d'objectifs, noms des PNJ */
+.modal-head h2 {
+  font-family: var(--font-pixel);
+  font-weight: 700;
+  font-size: 24px;
+  letter-spacing: 0.08em;
+}
+.cur {
+  font-family: var(--font-pixel);
+  font-weight: 600;
+  font-size: 15px;
+}
+.obj-tab,
+.npc-name,
+.npc-float .npc-name,
+.dg-turn,
+.dg-speed {
+  font-family: var(--font-pixel);
+  letter-spacing: 0.06em;
+}
+.obj-tab {
+  font-size: 13px;
+  letter-spacing: 0.1em;
+}

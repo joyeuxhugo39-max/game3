@@ -9,6 +9,7 @@ est affichée dans le jeu (Options › Crédits). Source de vérité : `src/conf
 | Icônes monochromes de l’interface | game-icons.net (Lorc, Delapouite, sbed) | CC BY 3.0 | https://game-icons.net |
 | Texture de mur | ambientCG | CC0 | https://ambientcg.com |
 | Polices Cinzel et Spectral | Natanael Gama ; Production Type | SIL OFL 1.1 | https://fonts.google.com |
+| Police pixel Pixelify Sans (titres et étiquettes) | Stefie Justprince (The Pixelify Sans Project Authors) | SIL OFL 1.1 | https://github.com/eifetx/Pixelify-Sans |
 
 Licences : CC0 (domaine public, https://creativecommons.org/publicdomain/zero/1.0/) ; CC BY 3.0
-(https://creativecommons.org/licenses/by/3.0/) ; SIL Open Font License 1.1 (https://openfontlicense.org).
+(https://creativecommons.org/licenses/by/3.0/) ; SIL Open Font License 1.1 (https://openfontlicense.org ; texte joint pour Pixelify Sans : `licences/PixelifySans-OFL.txt`).

@@ -26,4 +26,5 @@ export const CREDITS: readonly Credit[] = [
   },
   { what: 'Texture de mur', author: 'ambientCG', licence: 'CC0', url: 'https://ambientcg.com' },
   { what: 'Polices Cinzel et Spectral', author: 'Natanael Gama ; Production Type', licence: 'SIL OFL 1.1', url: 'https://fonts.google.com' },
+  { what: 'Police pixel Pixelify Sans (titres et étiquettes)', author: 'Stefie Justprince (The Pixelify Sans Project Authors)', licence: 'SIL OFL 1.1', url: 'https://github.com/eifetx/Pixelify-Sans' },
 ];

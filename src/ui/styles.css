@@ -5,6 +5,12 @@
   font-display: swap;
 }
 @font-face {
+  font-family: 'Pixelify Sans';
+  src: url('../assets/fonts/pixelify-latin.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
   font-family: 'Spectral';
   src: url('../assets/fonts/spectral-400.woff2') format('woff2');
   font-weight: 400;
@@ -46,6 +52,7 @@
   --r-legendary: #ffb21e;
   --r-mythic: #ff2d55;
   --font-title: 'Cinzel', 'Trajan Pro', Georgia, serif;
+  --font-pixel: 'Pixelify Sans', 'Cinzel', Georgia, sans-serif;
   --font-body: 'Spectral', Georgia, 'Times New Roman', serif;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
