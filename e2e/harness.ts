@@ -60,7 +60,8 @@ export async function bootGame(page: Page, opts: { seed?: number; preset?: Prese
     if (m.type() === 'error') errors.push(`console: ${m.text()}`);
   });
   if (opts.realTime) realTimePages.add(page);
-  else await page.clock.install();
+  // date fixe : les défis de la semaine (tirés selon la semaine) restent les mêmes d'une exécution à l'autre
+  else await page.clock.install({ time: new Date('2026-12-16T12:00:00Z') });
   await page.addInitScript(seedRandom, opts.seed ?? DEFAULT_SEED);
   await page.goto('/?autostart&manual');
   await page.waitForFunction(() => !!(window as any).__test && !document.querySelector('.boot'), null, { timeout: 45_000 });
@@ -261,6 +262,18 @@ export const SCENES: Record<string, (page: Page) => Promise<void>> = {
   },
   'hall-fresh': async (page) => {
     await advance(page, 1.5);
+  },
+  // outil (hors régression) : onglet « Semaine » des objectifs, un défi accompli
+  'hall-weekly': async (page) => {
+    await applyPreset(page, 'veteran');
+    await page.evaluate(() => {
+      const t = (window as any).__test;
+      t.game.weeklyTick();
+      t.game.profile.stats.opened += 45;
+      t.game.touch();
+    });
+    await page.locator('.obj-tab', { hasText: 'Semaine' }).click();
+    await advance(page, 4);
   },
   // outil (hors régression) : cave d'un joueur avancé — trophées, pavillons, vitrine ; bulle de Bartholomé ouverte
   'hall-trophies': async (page) => {

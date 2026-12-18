@@ -104,6 +104,17 @@ export interface Profile {
   weakKnown: string[];
   /** Fragments de clé (élites) : 3 → une Clé rouillée. */
   keyShards: number;
+  /** Défis de la semaine (lot 5.2, D25) : semaine en cours, défis tirés, compteurs de départ, défis réclamés. */
+  weekly: WeeklyState;
+}
+
+export interface WeeklyState {
+  /** Semaine ISO (UTC) des défis en cours, « 2026-W51 » ; vide : pas encore tirés. */
+  key: string;
+  ids: string[];
+  /** Valeur de chaque compteur au début de la semaine. */
+  base: Record<string, number>;
+  claimed: string[];
 }
 
 /** Forme sauvegardée d'un objet. */
@@ -224,6 +235,7 @@ export function newProfile(now = Date.now()): Profile {
     tips: [],
     dungeonBest: {},
     endlessBest: {},
+    weekly: { key: '', ids: [], base: {}, claimed: [] },
     objectivesClaimed: [],
     achievements: {},
     settings: defaultSettings(),
@@ -329,6 +341,13 @@ export function deserializeProfile(json: string): Profile {
   }
   if (Array.isArray(raw.weakKnown)) p.weakKnown = [...new Set(raw.weakKnown.filter((x): x is string => typeof x === 'string' && x.length < 32))].slice(0, 128);
   if (isNum(raw.keyShards, 0, 1e6)) p.keyShards = Math.floor(raw.keyShards as number);
+  const w = raw.weekly as Partial<WeeklyState> | undefined;
+  if (w && typeof w === 'object' && typeof w.key === 'string' && w.key.length < 12) {
+    const str = (a: unknown) => (Array.isArray(a) ? a.filter((x): x is string => typeof x === 'string' && x.length < 24).slice(0, 8) : []);
+    const base: Record<string, number> = {};
+    if (w.base && typeof w.base === 'object') for (const [k, v] of Object.entries(w.base)) if (k.length < 24 && isNum(v, 0, 1e9)) base[k] = Math.floor(v as number);
+    p.weekly = { key: w.key, ids: str(w.ids), base, claimed: str(w.claimed) };
+  }
   p.version = SAVE_VERSION;
   return p;
 }

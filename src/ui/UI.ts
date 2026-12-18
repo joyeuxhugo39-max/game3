@@ -12,7 +12,8 @@ import { buildRarityTable, formatPercent } from '../loot/RaritySystem';
 import { compare } from '../game/EquipmentSystem';
 import { salvageYield, sellValue } from '../game/InventorySystem';
 import type { Game } from '../game/Game';
-import { activeObjectives, FEATURES } from '../game/ProgressionSystem';
+import { activeObjectives, FEATURES, weeklyDaysLeft, weeklyStatus } from '../game/ProgressionSystem';
+import { npcPortraitUrl } from './npcTalk';
 import type { FeatureId } from '../game/state';
 import type { Item } from '../loot/LootEngine';
 import { animate, clear, costRow, EASE, glyph, h, tweenNumber } from './dom';
@@ -447,20 +448,65 @@ export class UI {
     this.npcBub?.classList.remove('on');
   }
 
+  private objTab: 'main' | 'week' = 'main';
+
   private refreshObjectives(): void {
-    const list = activeObjectives(this.game.profile);
+    const p = this.game.profile;
+    const list = activeObjectives(p);
     clear(this.objectives);
-    if (!list.length) {
+    if (!p.unlocks.objectives) {
       this.objectives.style.display = 'none';
       return;
     }
+    this.game.weeklyTick();
+    const week = weeklyStatus(p);
+    const weekReady = week.filter((w) => w.done && !w.claimed).length;
+    if (!list.length && this.objTab === 'main') this.objTab = 'week';
     this.objectives.style.display = '';
-    this.objectives.append(h('div', { class: 'obj-title' }, 'Objectifs'));
+    const tab = (id: 'main' | 'week', label: string, badge = 0) =>
+      h(
+        'button',
+        { class: `obj-tab${this.objTab === id ? ' on' : ''}`, 'aria-pressed': String(this.objTab === id), onclick: () => ((this.objTab = id), audio.uiClick(), this.refreshObjectives()) },
+        label,
+        badge ? h('b', { class: 'obj-badge' }, String(badge)) : null,
+      );
+    this.objectives.append(h('div', { class: 'obj-tabs' }, tab('main', 'Objectifs', list.filter((o) => o.done).length), tab('week', 'Semaine', weekReady)));
+    if (this.objTab === 'week') {
+      for (const w of week) {
+        const row = h(
+          'div',
+          { class: `obj${w.done ? ' done' : ''}${w.claimed ? ' claimed' : ''}` },
+          h('div', { class: 'obj-name' }, w.def.title),
+          h('div', { class: 'obj-bar' }, h('i', { style: `transform:scaleX(${w.cur / w.def.target})` })),
+          h('div', { class: 'obj-foot' }, h('span', { class: 'faint' }, w.claimed ? 'Réclamé' : `${formatNumber(w.cur)}/${formatNumber(w.def.target)}`), costRow(w.def.reward, undefined, true)),
+        );
+        if (w.done && !w.claimed)
+          row.append(
+            h(
+              'button',
+              {
+                class: 'btn small primary claim',
+                onclick: () => {
+                  if (this.game.claimWeekly(w.def.id)) {
+                    audio.unlock2();
+                    this.toast('Défi de la semaine accompli', 'good', w.def.title);
+                  }
+                },
+              },
+              'Réclamer',
+            ),
+          );
+        this.objectives.append(row);
+      }
+      const d = weeklyDaysLeft(Date.now());
+      this.objectives.append(h('div', { class: 'obj-week-foot faint' }, `Nouveaux défis dans ${d} jour${d > 1 ? 's' : ''}. Rien n’est perdu si vous les laissez filer.`));
+      return;
+    }
     for (const o of list) {
       const row = h(
         'div',
-        { class: `obj${o.done ? ' done' : ''}` },
-        h('div', { class: 'obj-name' }, o.def.title),
+        { class: `obj${o.done ? ' done' : ''}${o.def.giver ? ' given' : ''}` },
+        h('div', { class: 'obj-name' }, o.def.giver ? h('img', { class: 'obj-giver', src: npcPortraitUrl(o.def.giver), alt: '', title: o.def.giver === 'isa' ? 'Quête d’Isa' : 'Quête de Bartholomé' }) : null, o.def.title),
         h('div', { class: 'obj-bar' }, h('i', { style: `transform:scaleX(${o.cur / o.max})` })),
         h('div', { class: 'obj-foot' }, h('span', { class: 'faint' }, `${formatNumber(o.cur)}/${formatNumber(o.max)}`), costRow(o.def.reward, undefined, true)),
       );

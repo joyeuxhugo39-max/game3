@@ -11,7 +11,7 @@ import type { Slot } from '../loot/itemData';
 import { canOpen, openChest, OpenResult, RandomSource, SECURE_RANDOM } from './ChestSystem';
 import { equip, statsOf, unequip } from './EquipmentSystem';
 import { addItem, bulkSalvage, bulkSell, canAdd, expand, Result, salvage, salvageYield, sell, toggleLock } from './InventorySystem';
-import { AchievementDef, addXp, checkAchievements, checkUnlocks, claimObjective, FeatureDef } from './ProgressionSystem';
+import { AchievementDef, addXp, checkAchievements, checkUnlocks, claimObjective, claimWeekly, FeatureDef, syncWeekly } from './ProgressionSystem';
 import { SaveSystem } from './SaveSystem';
 import { newProfile, Profile, Settings } from './state';
 import { purify, upgrade, UpgradeOutcome } from './UpgradeSystem';
@@ -202,6 +202,20 @@ export class Game {
   claim(objectiveId: string) {
     const before = this.snapshot();
     const r = claimObjective(this.profile, objectiveId);
+    this.after(true, before);
+    return r;
+  }
+
+  /** Tire les défis d'une nouvelle semaine si besoin (lot 5.2) ; vrai si la liste a changé. */
+  weeklyTick(now = Date.now()): boolean {
+    if (!syncWeekly(this.profile, now)) return false;
+    this.save.schedule();
+    return true;
+  }
+
+  claimWeekly(id: string) {
+    const before = this.snapshot();
+    const r = claimWeekly(this.profile, id);
     this.after(true, before);
     return r;
   }

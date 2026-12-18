@@ -28,3 +28,60 @@ describe('lot 5.1 : PNJ qui parlent', () => {
     expect(lineAt([], 3)).toBe('');
   });
 });
+
+import { claimWeekly, syncWeekly, WEEKLY_COUNT, weekKey, weeklyDaysLeft, weeklyStatus, weekStart } from '../src/game/ProgressionSystem';
+import { deserializeProfile as deserialize, serializeProfile as serialize } from '../src/game/state';
+
+describe('lot 5.2 : défis de la semaine', () => {
+  const WED = Date.UTC(2026, 11, 16, 12); // mercredi 16/12/2026
+  it('semaine ISO (UTC) et lundi 0 h', () => {
+    expect(weekKey(WED)).toBe('2026-W51');
+    expect(new Date(weekStart(WED)).toISOString()).toBe('2026-12-14T00:00:00.000Z');
+    expect(weekKey(Date.UTC(2027, 0, 1))).toBe('2026-W53');
+    expect(weekKey(Date.UTC(2027, 0, 4))).toBe('2027-W01');
+    expect(weeklyDaysLeft(WED)).toBe(5);
+  });
+  it('tirage déterministe, compté depuis le lundi, réclamé une seule fois', () => {
+    const p = newProfile(0);
+    expect(syncWeekly(p, WED)).toBe(true);
+    expect(syncWeekly(p, WED + 3600_000)).toBe(false);
+    expect(p.weekly.ids).toHaveLength(WEEKLY_COUNT);
+    const q = newProfile(0);
+    syncWeekly(q, WED);
+    expect(q.weekly.ids).toEqual(p.weekly.ids);
+    // les défis verrouillés (donjon, forge) ne sont pas tirés pour un débutant
+    expect(p.weekly.ids.every((id) => ['w_open', 'w_gold', 'w_rare'].includes(id))).toBe(true);
+    const open = weeklyStatus(p).find((w) => w.def.id === 'w_open');
+    if (open) {
+      p.stats.opened += 39;
+      expect(weeklyStatus(p).find((w) => w.def.id === 'w_open')!.done).toBe(false);
+      expect(claimWeekly(p, 'w_open')).toBeNull();
+      p.stats.opened += 1;
+      const gold = p.currencies.gold;
+      expect(claimWeekly(p, 'w_open')).not.toBeNull();
+      expect(p.currencies.gold).toBe(gold + 250);
+      expect(claimWeekly(p, 'w_open')).toBeNull();
+    }
+  });
+  it('nouvelle semaine : nouveaux défis, rien de perdu ni de pénalité', () => {
+    const p = newProfile(0);
+    p.unlocks.dungeon = p.unlocks.forge = p.unlocks.salvage = true;
+    syncWeekly(p, WED);
+    const gold = p.currencies.gold;
+    syncWeekly(p, WED + 7 * 86_400_000);
+    expect(p.weekly.key).toBe('2026-W52');
+    expect(p.weekly.claimed).toEqual([]);
+    expect(p.currencies.gold).toBe(gold);
+    expect(weeklyStatus(p).every((w) => w.cur === 0)).toBe(true);
+  });
+  it('sauvegarde : relue et validée', () => {
+    const p = newProfile(0);
+    syncWeekly(p, WED);
+    p.weekly.claimed.push(p.weekly.ids[0]);
+    const r = deserialize(serialize(p));
+    expect(r.weekly).toEqual(p.weekly);
+    const bad = JSON.parse(serialize(p));
+    bad.weekly = { key: 42, ids: 'x' };
+    expect(deserialize(JSON.stringify(bad)).weekly.key).toBe('');
+  });
+});
