@@ -258,7 +258,33 @@ const BOSSES: EnemyDef[] = [
   },
 ];
 
-export const ENEMIES: Record<string, EnemyDef> = Object.fromEntries([...E, ...BOSSES].map((e) => [e.id, e]));
+// ---------------------------------------------------------------------------
+// Surprises des salles (lot 4.2, D23) : hors bestiaire des zones, même barème que la zone où on les croise.
+// ---------------------------------------------------------------------------
+
+const SPECIAL: EnemyDef[] = [
+  {
+    id: 'mimic', name: 'Mimique', look: 'brute', hp: 3.2, dmg: 1.15, tempo: 2.4, accent: '#ffcf5a', tint: '#6a4a2a', size: 1.1,
+    patterns: [strike({ name: 'Morsure', mult: 1.2, weight: 3 }), heavy({ id: 'gulp', name: 'Engloutir', mult: 2.4, cd: 4, weight: 2 })],
+  },
+  {
+    id: 'captain', name: 'Capitaine Barbe-Cendre', look: 'warden', hp: 8, dmg: 1.15, tempo: 1.6, accent: '#ff9a3a', tint: '#3a2a22', size: 1.5,
+    patterns: [
+      strike({ name: 'Sabre', mult: 1.3, weight: 3 }),
+      shot({ id: 'pistol', name: 'Pistolet', mult: 1.5, cd: 3, weight: 2 }),
+      heavy({ id: 'broadside', name: 'Bordée', lanes: 'all', type: 'fire', mult: 1.8, cd: 6, weight: 2, ranged: true }),
+    ],
+    boss: {
+      title: 'Gardien errant',
+      intro: 'Sa barbe fume encore du dernier abordage.',
+      hint: 'Parez le Sabre (or), brisez la Bordée (rouge).',
+      element: 'fire',
+      phases: [{ at: 0.4, text: 'Barbe-Cendre allume ses mèches !', haste: 0.85, cast: 'broadside' }],
+    },
+  },
+];
+
+export const ENEMIES: Record<string, EnemyDef> = Object.fromEntries([...E, ...BOSSES, ...SPECIAL].map((e) => [e.id, e]));
 
 export const ACT_ROSTER: readonly string[][] = [
   ['a1_skel', 'a1_archer', 'a1_brute', 'a1_necro'],
@@ -368,4 +394,6 @@ export const AFFINITY: Record<string, { weak: HitElement; resist?: HitElement }>
   briarmother: { weak: 'fire', resist: 'poison' },
   drownedking: { weak: 'poison', resist: 'fire' },
   velzhar: { weak: 'frost', resist: 'fire' },
+  mimic: { weak: 'fire', resist: 'physical' },
+  captain: { weak: 'frost', resist: 'fire' },
 };

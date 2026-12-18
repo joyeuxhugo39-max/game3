@@ -308,6 +308,37 @@ export const SCENES: Record<string, (page: Page) => Promise<void>> = {
   'dungeon-boss2': (page) => actScene(page, 2, true),
   'dungeon-boss3': (page) => actScene(page, 3, true),
   'dungeon-boss4': (page) => actScene(page, 4, true),
+  // outils (hors régression) : lot 4.2 — choix après une salle, marchand, mimique, capitaine
+  'dungeon-room': async (page) => {
+    await applyPreset(page, 'midgame');
+    await enterDungeon(page, 1);
+    await startFirstFight(page);
+    await advanceUntilPlayerTurn(page);
+    await page.evaluate(() => {
+      const sim = (window as any).__test.dungeon.sim;
+      for (const e of sim.enemies) (e.hp = 0), (e.alive = false);
+      sim.outcome = 'victory';
+    });
+    await advanceUntil(page, () => (window as any).__test.dungeon.phase === 'modal', 10, 'choix après la salle');
+    await advance(page, 1);
+  },
+  'dungeon-merchant': async (page) => {
+    await applyPreset(page, 'midgame');
+    await enterDungeon(page, 2);
+    await page.evaluate(() => {
+      const d = (window as any).__test.dungeon;
+      d.run.at = 0;
+      d.showMerchant(d.run.map.nodes[1]);
+    });
+    await advance(page, 1);
+  },
+  'dungeon-mimic': async (page) => {
+    await applyPreset(page, 'midgame');
+    await enterDungeon(page, 1);
+    await startFirstFight(page);
+    await stageFight(page, [{ id: 'mimic', lane: 1, row: 0 }, { id: 'captain', lane: 2, row: 1 }]);
+    await advance(page, 1.5);
+  },
   // outil (hors régression) : écran de victoire du gardien (combat conclu d'office)
   'dungeon-bosswin': async (page) => {
     await applyPreset(page, 'veteran');

@@ -9,7 +9,7 @@ import { formatNumber } from '../core/math';
 import { ENEMIES } from '../combat/content';
 import type { CombatView, EnemyView, HeroView } from '../combat/CombatSim';
 import { TURN, type TurnAction, type TurnCommand, type TurnView } from '../combat/TurnCombat';
-import { NODE_INFO, reachable, RunNode, RunState } from '../combat/DungeonRun';
+import { CHEST_TIERS, chestRarity, CURSES, nextChestTier, NODE_INFO, reachable, RunNode, RunState, SURPRISES } from '../combat/DungeonRun';
 import type { Item } from '../loot/LootEngine';
 import { iconDataUrl, specForItem } from '../render/ItemIcons';
 import { INTENT_COLOR, INTENT_HINT } from '../render/ArenaRenderer';
@@ -237,6 +237,40 @@ export interface MapOptions {
   hpFrac: number;
   potions: number;
   blessings: string[];
+  /** Malédictions volontaires (avant la première salle) : prise / retrait. */
+  onCurse?: (id: string) => void;
+}
+
+// ===========================================================================
+// Coffre d'expédition (lot 4.2, D23)
+// ===========================================================================
+
+/** Pastille du coffre d'expédition, toujours visible pendant l'expédition. */
+export function chestBadge(pts: number, endlessFloors: number | null = null): HTMLElement {
+  const r = chestRarity(pts);
+  const nx = nextChestTier(pts);
+  const def = RARITIES[r];
+  const lo = CHEST_TIERS[r];
+  const frac = nx ? (pts - lo) / (CHEST_TIERS[r + 1] - lo) : 1;
+  return h(
+    'div',
+    { class: 'dg-chest', style: `--rc:${def.color}`, title: 'Coffre d’expédition : il monte de rareté à chaque salle franchie. Rentrez pour le garder ; si vous tombez, il est perdu.' },
+    glyph('locked-chest', def.color),
+    h('div', { class: 'dgc-txt' }, h('span', null, 'Coffre d’expédition'), h('b', null, def.name)),
+    h('div', { class: 'dgc-bar' }, h('i', { style: `width:${Math.round(frac * 100)}%` })),
+    h('small', null, nx ? `${RARITIES[nx.rarity].name} dans ${nx.need} pt${nx.need > 1 ? 's' : ''}` : 'Rareté maximale'),
+    endlessFloors !== null ? h('small', { class: 'dgc-depth' }, `Profondeur : ${endlessFloors} étage${endlessFloors > 1 ? 's' : ''}`) : null,
+  );
+}
+
+/** Paliers du coffre (points requis par rareté), affichés tels qu'ils sont dans le code (D6). */
+export function chestTiers(pts: number): HTMLElement {
+  const r = chestRarity(pts);
+  return h(
+    'div',
+    { class: 'dg-tiers' },
+    ...CHEST_TIERS.map((t, i) => h('span', { class: i <= r ? 'on' : '', style: `--rc:${RARITIES[i].color}` }, h('b', null, RARITIES[i].name), `${t} pt${t > 1 ? 's' : ''}`)),
+  );
 }
 
 export function mapView(run: RunState, o: MapOptions): HTMLElement {
@@ -301,9 +335,25 @@ export function mapView(run: RunState, o: MapOptions): HTMLElement {
     h('div', { class: 'ri-row' }, h('span', null, 'Points de vie'), h('div', { class: 'ri-hp' }, h('i', { style: `width:${hpPct}%` })), h('b', null, `${hpPct} %`)),
     h('div', { class: 'ri-row' }, h('span', null, 'Potions'), h('b', null, `×${o.potions}`)),
     o.blessings.length ? h('div', { class: 'ri-bless' }, h('span', null, 'Bénédictions'), ...o.blessings.map((b) => h('em', null, b))) : null,
-    h('p', { class: 'small muted' }, 'Les PV et les potions sont conservés d’une salle à l’autre. Choisissez votre route : une élite rapporte plus, un feu de camp soigne.'),
+    h('h4', { class: 'ri-sec' }, 'Coffre d’expédition'),
+    chestTiers(run.chestPts),
+    h('p', { class: 'small muted' }, `${run.chestPts} pt${run.chestPts > 1 ? 's' : ''}. Combat +1, élite +2, trésor +1, gardien +3. Perdu si vous tombez.`),
+    o.onCurse && run.at < 0 && run.depthBase === 0
+      ? h(
+          'div',
+          { class: 'ri-curses' },
+          h('h4', { class: 'ri-sec' }, 'Malédictions (+1 pt chacune)'),
+          ...CURSES.map((c) => {
+            const on = run.curses.includes(c.id);
+            return h('button', { class: `ri-curse${on ? ' on' : ''}`, 'aria-pressed': on ? 'true' : 'false', onclick: () => o.onCurse!(c.id) }, h('b', null, c.name), h('span', null, c.text));
+          }),
+        )
+      : run.curses.length
+        ? h('div', { class: 'ri-bless' }, h('span', null, 'Malédictions'), ...run.curses.map((id) => h('em', null, CURSES.find((c) => c.id === id)?.name ?? id)))
+        : null,
+    h('p', { class: 'small muted ri-surprise' }, 'Surprises d’une salle de combat : ', SURPRISES.map((x) => `${x.name}\u00a0${String(Math.round(x.rate * 1000) / 10).replace('.', ',')}\u00a0%`).join(' · '), '.'),
     o.note ? h('p', { class: 'small gold' }, o.note) : null,
-    h('button', { class: 'btn ghost small', onclick: () => o.onLeave() }, 'Abandonner l’expédition'),
+    h('button', { class: 'btn ghost small', onclick: () => o.onLeave() }, run.at >= 0 ? 'Rentrer avec le coffre' : 'Quitter l’expédition'),
   );
   const legend = h('div', { class: 'dg-legend' }, ...(['fight', 'elite', 'shrine', 'treasure', 'rest', 'boss'] as const).map((k) => h('span', null, glyph(NODE_INFO[k].icon, NODE_INFO[k].color), NODE_INFO[k].name)));
   const board = h('div', { class: 'dg-board' }, svg, wrap);

@@ -12,7 +12,6 @@ import type { Renderer } from '../render/Renderer';
 import { glyph, h } from '../ui/dom';
 import type { UI } from '../ui/UI';
 import type { DungeonMode } from './DungeonMode';
-import { KEYS } from './dungeonUI';
 
 export interface AdventureContext {
   game: Game;
@@ -61,6 +60,7 @@ export function renderDungeon(body: HTMLElement, ui: UI, ctx: AdventureContext):
           h('span', null, 'Boss : ', h('b', null, boss.name)),
           h('span', null, 'Élément : ', h('b', null, ELEMENT_LABEL[boss.boss!.element])),
           h('span', null, defeated ? '✔ Boss vaincu' : best > 0 ? `Meilleure progression : étage ${best + 1}/5` : 'Jamais exploré'),
+          defeated ? h('span', null, 'Profondeurs : ', h('b', null, p.endlessBest[a.id] ? `record ${p.endlessBest[a.id]} étages` : 'aucun record')) : null,
         ),
       ),
     );
@@ -82,24 +82,41 @@ export function renderDungeon(body: HTMLElement, ui: UI, ctx: AdventureContext):
     glyph('dungeon-gate', '#f6dc98'),
     `Entrer : ${act.name}`,
   );
+  const deepOpen = p.bossesDefeated.includes(act.bossId);
+  const deep = h(
+    'button',
+    {
+      class: 'btn big dg-deep',
+      disabled: !deepOpen,
+      title: deepOpen ? 'Les cartes s’enchaînent, chaque gardien ouvre la suivante, plus bas. Rentrez quand vous voulez avec le coffre.' : 'Vainquez d’abord le gardien de cette zone.',
+      onclick: () => {
+        audio.uiClick();
+        ui.game.setAct(selectedAct);
+        ctx.applyAct();
+        void ctx.dungeon.enter(selectedAct, true);
+      },
+    },
+    glyph('vortex', '#f6dc98'),
+    deepOpen ? `Profondeurs sans fin (record : ${p.endlessBest[selectedAct] ?? 0})` : 'Profondeurs sans fin (gardien à vaincre)',
+  );
   const warn = power < rec * 0.8 ? h('p', { class: 'small warn' }, `Votre puissance (${formatNumber(power)}) est nettement inférieure à la puissance conseillée. Les mécaniques comptent plus que la puissance, mais le gardien ne pardonnera rien.`) : null;
   const legend = h(
     'div',
     { class: 'tele-legend' },
-    h('div', null, h('i', { style: `--c:${TELE.parry}` }), h('b', null, 'Doré'), ' — parez (', h('kbd', null, KEYS.parry), ') au dernier moment'),
-    h('div', null, h('i', { style: `--c:${TELE.dodge}` }), h('b', null, 'Rouge'), ' — imparable : changez de couloir (', h('kbd', null, '←'), h('kbd', null, '→'), ')'),
-    h('div', null, h('i', { style: `--c:${TELE.all}` }), h('b', null, 'Violet'), ' — tous les couloirs : parez'),
-    h('div', null, h('i', { style: `--c:${TELE.punish}` }), h('b', null, 'Bleu nuit'), ' — Regard : ne parez pas, esquivez'),
-    h('div', null, h('i', { style: '--c:#ffe08a' }), h('b', null, 'Canalisation'), ' — interrompez avec la Frappe puissante (', h('kbd', null, KEYS.skill), ')'),
+    h('div', null, h('i', { style: `--c:${TELE.parry}` }), h('b', null, 'Doré'), ' — Garde (', h('kbd', null, '2'), ') : la pare entièrement'),
+    h('div', null, h('i', { style: `--c:${TELE.dodge}` }), h('b', null, 'Rouge'), ' — imparable : Briser (', h('kbd', null, '3'), ') l’interrompt'),
+    h('div', null, h('i', { style: `--c:${TELE.all}` }), h('b', null, 'Violet'), ' — zone : la Garde en retient la moitié'),
+    h('div', null, h('i', { style: `--c:${TELE.punish}` }), h('b', null, 'Bleu nuit'), ' — Regard : ne gardez pas, frappez'),
+    h('div', null, h('i', { style: '--c:#ffe08a' }), h('b', null, 'Canalisation'), ' — Briser (', h('kbd', null, '3'), ') l’interrompt'),
   );
   body.append(
-    h('p', { class: 'muted' }, 'Une expédition : cinq étages, des choix de route, un gardien. Vos PV et vos potions sont conservés d’une salle à l’autre.'),
+    h('p', { class: 'muted' }, 'Une expédition : cinq étages, des choix de route, un gardien. Vos PV et vos potions sont conservés d’une salle à l’autre. Un coffre d’expédition grandit à chaque salle : rentrez avec lui quand vous voulez, il est perdu si vous tombez.'),
     cards,
     h(
       'div',
       { class: 'dg-launch' },
       h('div', null, h('h3', null, boss.name), h('p', { class: 'small' }, boss.boss!.hint), warn),
-      enter,
+      h('div', { class: 'dg-launch-btns' }, enter, deep),
     ),
     h('h3', { class: 'sec' }, 'Lire les attaques'),
     legend,

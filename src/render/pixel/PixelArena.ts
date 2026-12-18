@@ -20,7 +20,7 @@ import type { Renderer } from '../Renderer';
 import { heroLook, heroWeapon } from './HeroFigure';
 import { Dir, humanSheet, mobSheet, textCanvas, type CharSheet } from './pixel';
 import { ART_H, ART_W } from './PixelStage';
-import { buildBackdrop, HORIZON, type Backdrop } from './ZoneBackdrop';
+import { buildBackdrop, envSprites, HORIZON, type Backdrop } from './ZoneBackdrop';
 
 /** Apparence Marée Morte de chaque ennemi (GAME_DESIGN §8.2–8.3 ; identifiants de jeu inchangés). */
 export const MM_LOOK: Record<string, string> = {
@@ -44,6 +44,7 @@ export const MM_LOOK: Record<string, string> = {
   briarmother: 'reine_mangrove',
   drownedking: 'docteur_corbeau',
   velzhar: 'golem_lave',
+  captain: 'boss',
 };
 
 /** Couleur des intentions (couleurs réservées des télégraphes, ART_DIRECTION §2). */
@@ -113,6 +114,45 @@ interface Shot {
   t: number;
   dur: number;
   col: string;
+}
+
+let mimicCache: CharSheet | null = null;
+
+/**
+ * Mimique : le coffre de Marée Morte, en feuille de personnage (4 lignes × 4 images). Images paires : fermé, deux yeux
+ * jaunes dans la fente ; impaires : grand ouvert, dents et langue. Marcher = mâcher.
+ */
+function mimicSheet(): CharSheet {
+  if (mimicCache) return mimicCache;
+  const env = envSprites();
+  const closed = env.chest[1], open = env.chestOpen[1];
+  const fw = Math.max(closed.w, open.w) + 4, fh = Math.max(closed.h, open.h) + 6;
+  const cv = document.createElement('canvas');
+  cv.width = fw * 4;
+  cv.height = fh * 4;
+  const g = cv.getContext('2d')!;
+  for (let row = 0; row < 4; row++)
+    for (let f = 0; f < 4; f++) {
+      const s = f % 2 ? open : closed;
+      const ox = f * fw + ((fw - s.w) >> 1), oy = row * fh + fh - s.h - 1;
+      g.drawImage(s.cv, ox, oy);
+      if (f % 2) {
+        // gueule : dents sous le couvercle, langue rouge
+        const my = oy + Math.round(s.h * 0.45);
+        g.fillStyle = '#f4ead6';
+        for (let x = 2; x < s.w - 2; x += 2) g.fillRect(ox + x, my, 1, 2);
+        g.fillStyle = '#c23a3a';
+        g.fillRect(ox + (s.w >> 1) - 2, my + 2, 4, 2);
+      } else {
+        const ey = oy + Math.round(s.h * 0.42);
+        g.fillStyle = '#ffd23a';
+        g.fillRect(ox + (s.w >> 1) - 4, ey, 2, 1);
+        g.fillRect(ox + (s.w >> 1) + 2, ey, 2, 1);
+      }
+    }
+  const meta = Array.from({ length: 4 }, () => Array.from({ length: 4 }, () => ({ eyes: [fw >> 1, fh >> 1], hand: [fw >> 1, fh >> 1] })));
+  mimicCache = { cv, meta, fw, fh, ax: fw >> 1, ay: fh - 1, white: null } as unknown as CharSheet;
+  return mimicCache;
 }
 
 const fx0 = (): ActorFx => ({ atk: 0, atkDur: 0, atkRanged: false, wind: 0, flash: 0, knock: 0, shake: 0, stun: 0, guard: 0, dead: -1, spawn: 1, castCol: null });
@@ -226,6 +266,7 @@ export class PixelArena {
   }
 
   private sheetOf(e: EnemyView): CharSheet {
+    if (e.id === 'mimic') return mimicSheet();
     return mobSheet(MM_LOOK[e.id] ?? 'zsailor');
   }
 

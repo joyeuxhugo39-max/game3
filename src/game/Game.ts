@@ -325,6 +325,24 @@ export class Game {
     return { keys, shards: p.keyShards };
   }
 
+  /** Dépense des doublons (marchand des brumes) ; false si le joueur n'en a pas assez. */
+  spendGold(n: number): boolean {
+    const p = this.profile;
+    if (n < 0 || p.currencies.gold < n) return false;
+    p.currencies.gold -= n;
+    this.touch();
+    return true;
+  }
+
+  /** Profondeurs sans fin : retient le record (étages franchis) ; vrai si c'est un nouveau record. */
+  recordEndless(act: number, floors: number): boolean {
+    const p = this.profile;
+    if (floors <= (p.endlessBest[act] ?? 0)) return false;
+    p.endlessBest[act] = floors;
+    this.touch();
+    return true;
+  }
+
   firstBossKill(act: number): boolean {
     return !this.profile.bossesDefeated.includes(ACTS[act - 1].bossId);
   }

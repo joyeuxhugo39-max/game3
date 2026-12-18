@@ -50,6 +50,8 @@ export const HORIZON = 6;
 
 let envCache: Record<string, EnvSprite[]> | null = null;
 const env = () => (envCache ??= buildEnvSprites());
+/** Sprites de décor de Marée Morte (construits une fois, partagés). */
+export const envSprites = env;
 
 function sky(pb: PB, top: Px, bottom: Px, hy: number, seed: number): void {
   for (let y = 0; y < hy; y++) {

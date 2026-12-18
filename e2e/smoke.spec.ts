@@ -204,3 +204,31 @@ test('donjon : un combat se gagne au clavier (tour par tour) et donne sa récomp
   expect(await gold()).toBeGreaterThan(gold0);
   expect(errors).toEqual([]);
 });
+
+test('donjon : après une salle, « Rentrer avec le coffre » rapporte le coffre d’expédition', async ({ page }) => {
+  const { errors } = await bootGame(page);
+  await applyPreset(page, 'midgame');
+  await enterDungeon(page, 1);
+  await expect(page.locator('.ri-curse')).toHaveCount(3);
+  await page.locator('.ri-curse').first().click();
+  await expect(page.locator('.ri-curse.on')).toHaveCount(1);
+  await startFirstFight(page);
+  await expect(page.locator('.dg-chest')).toBeVisible();
+  const before = await page.evaluate(() => (window as any).__test.game.profile.inventory.length as number);
+  await advanceUntil(page, () => (window as any).__test.dungeon.sim?.view().phase === 'player', 12, 'tour du joueur');
+  await page.evaluate(() => {
+    const sim = (window as any).__test.dungeon.sim;
+    for (const e of sim.enemies) (e.hp = 0), (e.alive = false);
+    sim.outcome = 'victory';
+  });
+  await advanceUntil(page, () => (window as any).__test.dungeon.phase === 'modal', 10, 'choix après la salle');
+  // malédiction (+1) et combat (+1) : coffre Inhabituel
+  expect(await page.evaluate(() => (window as any).__test.dungeon.run.chestPts)).toBe(2);
+  await page.locator('.dg-modal .btn', { hasText: 'Rentrer avec le coffre' }).click();
+  await expect(page.locator('.dg-modal h2', { hasText: 'Retour avec le coffre' })).toBeVisible();
+  const after = await page.evaluate(() => (window as any).__test.game.profile.inventory.length as number);
+  expect(after).toBeGreaterThan(before);
+  await page.locator('.dg-modal .btn', { hasText: 'Retour à la salle' }).click();
+  await expect(page.locator('body')).not.toHaveClass(/mode-dungeon/, { timeout: 10_000 });
+  expect(errors).toEqual([]);
+});

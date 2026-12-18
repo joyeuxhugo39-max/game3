@@ -4,14 +4,15 @@
  * et l'UI (dungeonUI) la suivent.
  */
 import { audio } from '../audio/AudioManager';
-import { ACTS, Rarity } from '../config/gameConfig';
+import { ACTS, RARITIES, Rarity } from '../config/gameConfig';
+import { formatNumber } from '../core/math';
 import { secureSeed, secureU32 } from '../core/rng';
 import { ACT_COMBAT } from '../combat/content';
 import { CombatEvent, CombatView, HeroInit, WeaponStyle } from '../combat/CombatSim';
 import { TurnCombat, type TurnAction, type TurnCommand, type TurnView } from '../combat/TurnCombat';
-import { applyBlessing, BLESSINGS, bossOf, computeReward, depthScale, encounterFor, newRun, RunNode, RunState, rewardItems } from '../combat/DungeonRun';
+import { ALTAR, applyBlessing, BLESSINGS, bossOf, chestGold, chestPayout, chestRarity, computeReward, depthScale, descend, encounterFor, floorsCleared, merchantStock, newRun, ROOM_POINTS, RunNode, RunState, rewardItems, SURPRISES, surpriseFor, toggleCurse, type SurpriseId } from '../combat/DungeonRun';
 import { KEY_SHARDS, type Game } from '../game/Game';
-import type { Item } from '../loot/LootEngine';
+import { createItem, sealFound, type Item } from '../loot/LootEngine';
 import { TELE } from '../render/ArenaRenderer';
 import { PixelArena } from '../render/pixel/PixelArena';
 import type { HallScene } from '../render/HallScene';
@@ -22,7 +23,7 @@ import { itemCard } from '../ui/ItemCard';
 import { itemActions } from '../ui/panels';
 import { compare } from '../game/EquipmentSystem';
 import type { UI } from '../ui/UI';
-import { choiceCard, CombatHud, dgModal, KEYS, lootView, mapView, tipCard } from './dungeonUI';
+import { chestBadge, chestTiers, choiceCard, CombatHud, dgModal, KEYS, lootView, mapView, tipCard } from './dungeonUI';
 
 export function weaponStyle(game: Game): WeaponStyle {
   const w = game.profile.equipped.weapon;
@@ -55,6 +56,10 @@ export class DungeonMode {
   private tipOpen: { id: string; el: HTMLElement; until: number } | null = null;
   private fightClock = 0;
   readonly localId = 'local';
+  /** Pastille du coffre d'expédition (toujours visible pendant l'expédition). */
+  private chestEl: HTMLElement | null = null;
+  /** Surprise de la salle en cours (mimique, capitaine…). */
+  private surprise: SurpriseId | null = null;
 
   constructor(
     private readonly game: Game,
@@ -82,14 +87,14 @@ export class DungeonMode {
   // Entrée / sortie
   // =========================================================================
 
-  async enter(act: number): Promise<void> {
+  async enter(act: number, endless = false): Promise<void> {
     if (this.active) return;
     const g = this.game;
     this.ui.closePanel();
     this.ui.setMode('dungeon');
     await this.fade(true);
     const potions = 3 + (g.stats.powers.includes('pilgrim') ? 1 : 0);
-    this.run = newRun(secureSeed(), act, potions);
+    this.run = newRun(secureSeed(), act, potions, endless);
     this.scene.setAmbient(ACTS[act - 1].ambient);
     this.arena.setAct(act);
     this.scene.setPixelArena(this.arena);
@@ -100,6 +105,7 @@ export class DungeonMode {
     this.ui.root.append(this.layer);
     this.ui.clearToasts();
     this.layer.replaceChildren(this.hud.el);
+    this.refreshChest();
     this.hud.el.classList.add('idle');
     audio.zoneAmbience(act);
     this.phase = 'map';
@@ -113,6 +119,8 @@ export class DungeonMode {
     await this.fade(true);
     this.sim = null;
     this.run = null;
+    this.chestEl?.remove();
+    this.chestEl = null;
     this.layer.remove();
     this.scene.setPixelArena(null);
     this.arena.reset();
@@ -164,8 +172,95 @@ export class DungeonMode {
       blessings,
       onPick: (id) => this.enterNode(id),
       onLeave: () => this.confirmLeave(),
+      onCurse: (id) => {
+        if (toggleCurse(run, id)) audio.uiClick();
+        else this.hud.callout('Pas assez de potions', 'bad');
+        this.refreshChest();
+        this.showMap();
+      },
     });
     this.setOverlay(el);
+    this.refreshChest();
+  }
+
+  /** Met à jour la pastille du coffre d'expédition. */
+  private refreshChest(): void {
+    const run = this.run;
+    this.chestEl?.remove();
+    this.chestEl = null;
+    if (!run) return;
+    // sur la carte, le panneau de l'expédition détaille déjà le coffre
+    if (this.phase === 'map' && this.overlay?.classList.contains('dg-map')) return;
+    this.chestEl = chestBadge(run.chestPts, run.endless ? floorsCleared(run) : null);
+    this.layer.append(this.chestEl);
+  }
+
+  /** Ajoute des points au coffre ; annonce le changement de rareté. */
+  private addChest(pts: number): HTMLElement | null {
+    const run = this.run!;
+    if (pts <= 0) return null;
+    const before = chestRarity(run.chestPts);
+    run.chestPts += pts;
+    const after = chestRarity(run.chestPts);
+    this.refreshChest();
+    if (after > before) {
+      audio.burst(after);
+      this.hud.callout(`Coffre d’expédition : ${RARITIES[after].name}`, 'good');
+    }
+    return h(
+      'div',
+      { class: 'dg-chest-gain', style: `--rc:${RARITIES[after].color}` },
+      h('div', null, h('b', null, `Coffre d’expédition +${pts}`), after > before ? h('span', null, ` → ${RARITIES[after].name} !`) : null, h('small', null, ` (${run.chestPts} pt${run.chestPts > 1 ? 's' : ''} au total)`)),
+      chestTiers(run.chestPts),
+    );
+  }
+
+  /** Profondeurs sans fin : record des étages franchis. */
+  private recordDepth(): void {
+    const run = this.run!;
+    if (run.endless && this.game.recordEndless(run.act, floorsCleared(run))) this.hud.callout(`Nouveau record : ${floorsCleared(run)} étages`, 'good');
+  }
+
+  /** Après une salle franchie : garder le coffre et rentrer, ou continuer. */
+  private afterRoom(title: string, body: (HTMLElement | string | null)[], cls = 'loot'): void {
+    const run = this.run!;
+    const r = chestRarity(run.chestPts);
+    this.setOverlay(
+      dgModal(title, [...body, h('p', { class: 'small muted' }, `Rentrer maintenant : un objet ${RARITIES[r].name.toLowerCase()} et ${chestGold(run.act, run.chestPts)} doublons. Continuer : le coffre peut monter… ou être perdu si vous tombez.`)], [
+        { label: 'Rentrer avec le coffre', onClick: () => this.bankChest() },
+        { label: 'Continuer', primary: true, onClick: () => this.showMap() },
+      ], cls),
+    );
+  }
+
+  /** Rentre de l'expédition avec le coffre : son contenu est donné, l'expédition se termine. */
+  private bankChest(): void {
+    const run = this.run!;
+    const g = this.game;
+    const r = chestPayout(run.act, run.chestPts, g.profile.level, secureU32);
+    const items = rewardItems(r, run.act);
+    const res = g.grantLoot(r.currencies, 0, items);
+    this.track(r.currencies, 0, res.kept);
+    this.celebrate(items);
+    audio.coins(8);
+    this.recordDepth();
+    const floor = run.at >= 0 ? run.map.nodes[run.at].floor : 0;
+    g.endRun(run.act, run.endless ? 4 : floor, false);
+    run.over = true;
+    const rarity = chestRarity(run.chestPts);
+    this.setOverlay(
+      dgModal(
+        'Retour avec le coffre',
+        [
+          h('p', null, `Coffre d’expédition ${RARITIES[rarity].name.toLowerCase()} rapporté à bon port.`),
+          lootView(r.currencies, 0, res.kept, res.recycled, (it) => this.inspect(it)),
+          run.endless ? h('p', { class: 'gold small' }, `Profondeur atteinte : ${floorsCleared(run)} étages (record : ${g.profile.endlessBest[run.act] ?? 0}).`) : null,
+          h('p', { class: 'small muted' }, `Total de l’expédition : ${run.items.length} objet(s), ${Math.round(run.gained.gold ?? 0)} doublons, ${run.xp} XP.`),
+        ],
+        [{ label: 'Retour à la salle', primary: true, onClick: () => (this.setOverlay(null), void this.leave()) }],
+        'loot',
+      ),
+    );
   }
 
   private overlay: HTMLElement | null = null;
@@ -182,10 +277,20 @@ export class DungeonMode {
   private confirmLeave(): void {
     const run = this.run;
     if (!run) return;
+    if (this.phase === 'map' && run.at >= 0) {
+      // entre deux salles : on rentre avec le coffre (rien n'est perdu)
+      this.setOverlay(
+        dgModal('Rentrer avec le coffre ?', [chestTiers(run.chestPts), h('p', null, `Le coffre d’expédition (${RARITIES[chestRarity(run.chestPts)].name}) et le butin obtenu sont conservés.`)], [
+          { label: 'Continuer l’expédition', onClick: () => this.showMap() },
+          { label: 'Rentrer avec le coffre', primary: true, onClick: () => this.bankChest() },
+        ]),
+      );
+      return;
+    }
     this.setOverlay(
       dgModal(
         'Abandonner l’expédition ?',
-        ['Le butin déjà obtenu est conservé. La progression de cette expédition est perdue.'],
+        [run.at >= 0 ? 'Le butin déjà obtenu est conservé, mais le coffre d’expédition est perdu.' : 'Vous n’avez encore rien gagné ici.'],
         [
           { label: 'Continuer', onClick: () => (this.phase === 'combat' ? this.setOverlay(null) : this.showMap()) },
           {
@@ -207,6 +312,13 @@ export class DungeonMode {
     const node = run.map.nodes[id];
     run.at = id;
     this.node = node;
+    this.surprise = surpriseFor(run, node);
+    if (this.surprise === 'merchant') return this.showMerchant(node);
+    if (this.surprise === 'altar') return this.showAltar(node);
+    if (this.surprise) {
+      const sp = SURPRISES.find((x) => x.id === this.surprise)!;
+      this.hud.callout(`Surprise : ${sp.name} !`, 'bad');
+    }
     switch (node.kind) {
       case 'fight':
       case 'elite':
@@ -275,7 +387,75 @@ export class DungeonMode {
     this.clearNode(node);
     audio.coins(6);
     this.celebrate(items);
-    this.setOverlay(dgModal('Trésor', [lootView(r.currencies, r.xp, res.kept, res.recycled, (it) => this.inspect(it))], [{ label: 'Continuer', primary: true, onClick: () => this.showMap() }], 'loot'));
+    const gain = this.addChest(ROOM_POINTS.treasure);
+    this.recordDepth();
+    this.afterRoom('Trésor', [lootView(r.currencies, r.xp, res.kept, res.recycled, (it) => this.inspect(it)), gain]);
+  }
+
+  /** Surprise : le marchand des brumes vend trois objets contre des doublons. */
+  private showMerchant(node: RunNode): void {
+    const run = this.run!;
+    const g = this.game;
+    const stock = merchantStock(run, node, g.profile.level);
+    const sold = new Set<number>();
+    const render = () => {
+      const cards = h(
+        'div',
+        { class: 'dg-shop' },
+        ...stock.map((s, i) => {
+          const it = sealFound(createItem({ seed: s.seed, rarity: s.rarity, ilvl: s.ilvl, source: 'dungeon', act: run.act }));
+          const can = !sold.has(i) && g.profile.currencies.gold >= s.price;
+          return h(
+            'div',
+            { class: `dg-ware${sold.has(i) ? ' sold' : ''}`, style: `--rc:${RARITIES[s.rarity].color}` },
+            h('button', { class: 'dgw-item', onclick: () => this.inspect(it) }, h('b', null, it.name), h('span', null, `${RARITIES[s.rarity].name} · niv. ${s.ilvl}`)),
+            h(
+              'button',
+              {
+                class: 'btn small',
+                disabled: !can,
+                onclick: () => {
+                  if (!g.spendGold(s.price)) return;
+                  sold.add(i);
+                  const res = g.grantLoot({}, 0, [it]);
+                  this.track({}, 0, res.kept);
+                  audio.coins(4);
+                  render();
+                },
+              },
+              sold.has(i) ? 'Vendu' : `${s.price} doublons`,
+            ),
+          );
+        }),
+      );
+      this.setOverlay(
+        dgModal('Marchand des brumes', [h('p', null, 'Une barque sort du brouillard. « Tout se vend, capitaine. Même ce qui mord. »'), cards, h('p', { class: 'small muted' }, `Vos doublons : ${formatNumber(Math.floor(g.profile.currencies.gold))}. Rareté des objets : celle du Coffre cerclé de fer.`)], [
+          { label: 'Reprendre la route', primary: true, onClick: () => (this.clearNode(node), this.recordDepth(), this.showMap()) },
+        ]),
+      );
+    };
+    audio.unlock2();
+    render();
+  }
+
+  /** Surprise : l'autel du pacte échange des PV contre des points de coffre. */
+  private showAltar(node: RunNode): void {
+    const run = this.run!;
+    const ok = run.hpFrac >= ALTAR.minHp;
+    const pact = () => {
+      run.hpFrac = Math.max(0.05, run.hpFrac - ALTAR.hp);
+      this.clearNode(node);
+      this.recordDepth();
+      audio.playerHurt();
+      const gain = this.addChest(ALTAR.pts);
+      this.setOverlay(dgModal('Pacte scellé', [h('p', null, 'Le sang coule sur la pierre. Le coffre s’alourdit.'), gain], [{ label: 'Continuer', primary: true, onClick: () => this.showMap() }]));
+    };
+    const cards = h(
+      'div',
+      { class: 'dg-choices' },
+      ok ? choiceCard('Offrir votre sang', `−${Math.round(ALTAR.hp * 100)} % de PV (actuellement ${Math.round(run.hpFrac * 100)} %), +${ALTAR.pts} points de coffre.`, pact, true) : h('p', { class: 'small warn' }, `Trop faible : il faut au moins ${Math.round(ALTAR.minHp * 100)} % de PV.`),
+    );
+    this.setOverlay(dgModal('Autel du pacte', ['Une pierre noire, tiède, qui attend une offrande.', cards], [{ label: 'Passer son chemin', onClick: () => (this.clearNode(node), this.recordDepth(), this.showMap()) }]));
   }
 
   private track(cur: Partial<Record<string, number>>, xp: number, items: Item[]): void {
@@ -314,7 +494,7 @@ export class DungeonMode {
       act: run.act,
       encounter: enc,
       heroes: [heroInit(g, this.localId, { hpFrac: run.hpFrac, potions: run.potions, mods: run.mods, lane: 1 })],
-      depthScale: depthScale(node.floor),
+      depthScale: depthScale(node.floor + run.depthBase),
       knownWeak: g.profile.weakKnown,
     });
     this.arena.reset();
@@ -329,7 +509,10 @@ export class DungeonMode {
       await this.bossIntro(run.act);
     }
     const label = node.kind === 'elite' ? 'Élite' : node.kind === 'boss' ? '' : 'Combat';
-    if (label) this.hud.setTitle(label, `Étage ${node.floor + 1} / ${run.map.floors}`);
+    const sp = this.surprise ? SURPRISES.find((x) => x.id === this.surprise) : null;
+    if (sp && sp.id !== 'captain') this.hud.setTitle(sp.name, `Étage ${run.depthBase + node.floor + 1}`);
+    else if (label && !sp) this.hud.setTitle(label, run.endless ? `Profondeur ${run.depthBase + node.floor + 1}` : `Étage ${node.floor + 1} / ${run.map.floors}`);
+    this.refreshChest();
     this.phase = 'combat';
     this.tutorial('turn');
   }
@@ -418,7 +601,8 @@ export class DungeonMode {
       [...sim.revealed],
     );
     if (!victory) {
-      g.endRun(run.act, node.floor, false);
+      this.recordDepth();
+      g.endRun(run.act, run.endless ? 4 : node.floor, false);
       this.showSummary(false);
       return;
     }
@@ -426,21 +610,40 @@ export class DungeonMode {
     g.weaponKills(sim.enemies.filter((e) => !e.alive).length);
     const firstKill = node.kind === 'boss' && g.firstBossKill(run.act);
     const cursedElite = sim.enemies.some((e) => e.elite === 'cursed');
-    const r = computeReward({ act: run.act, floor: node.floor, kind: node.kind, playerLevel: g.profile.level, lootMult: run.lootMult, goldFind: g.stats.goldFind, firstKill, cursedElite, u32: secureU32 });
+    const r = computeReward({ act: run.act, floor: node.floor, kind: node.kind, playerLevel: g.profile.level, lootMult: run.lootMult, goldFind: g.stats.goldFind, firstKill, cursedElite, surprise: this.surprise, u32: secureU32 });
     const items = rewardItems(r, run.act);
     const res = g.grantLoot(r.currencies, r.xp, items);
     this.track(r.currencies, r.xp, res.kept);
     this.celebrate(items);
     const shard = r.shards ? shardLine(r.shards, g.addKeyShards(r.shards)) : null;
+    const sp = this.surprise ? SURPRISES.find((x) => x.id === this.surprise) : null;
+    const gain = this.addChest(ROOM_POINTS[node.kind] + (sp?.pts ?? 0));
+    this.recordDepth();
     if (node.kind === 'boss') {
       run.bossDown = true;
-      run.over = true;
       g.bossDefeated(run.act, false);
-      this.showSummary(true, r.currencies, r.xp, res.kept, res.recycled, firstKill, sum, shard);
+      if (run.endless) {
+        // profondeurs sans fin : le gardien ouvre la carte suivante, plus bas
+        this.setOverlay(
+          dgModal(`${bossOf(run.act).name} vaincu`, [lootView(r.currencies, r.xp, res.kept, res.recycled, (it) => this.inspect(it)), shard, gain, h('p', { class: 'small muted' }, `Un Coffre de capitaine vous attend dans la salle des coffres. Plus bas, les ennemis sont plus coriaces (profondeur ${floorsCleared(run) + 1}).`)], [
+            { label: 'Rentrer avec le coffre', onClick: () => this.bankChest() },
+            { label: 'Descendre plus bas', primary: true, onClick: () => (descend(run), this.refreshChest(), this.showMap()) },
+          ], 'loot'),
+        );
+        return;
+      }
+      run.over = true;
+      // le gardien vaincu : le coffre d'expédition rentre avec le héros
+      const cp = chestPayout(run.act, run.chestPts, g.profile.level, secureU32);
+      const cItems = rewardItems(cp, run.act);
+      const cRes = g.grantLoot(cp.currencies, 0, cItems);
+      this.track(cp.currencies, 0, cRes.kept);
+      for (const [k, v] of Object.entries(cp.currencies)) (r.currencies as Record<string, number>)[k] = ((r.currencies as Record<string, number>)[k] ?? 0) + (v ?? 0);
+      this.showSummary(true, r.currencies, r.xp, [...res.kept, ...cRes.kept], [...res.recycled, ...cRes.recycled], firstKill, sum, shard);
       return;
     }
     const stats = h('p', { class: 'small muted' }, `${sum.turns} tour${sum.turns > 1 ? 's' : ''} · Coups parés : ${sum.perfects} · Interruptions : ${sum.interrupts} · PV restants : ${Math.round(sum.hpFrac * 100)} %`);
-    this.setOverlay(dgModal(node.kind === 'elite' ? 'Élite vaincue' : 'Victoire', [lootView(r.currencies, r.xp, res.kept, res.recycled, (it) => this.inspect(it)), shard, stats], [{ label: 'Continuer', primary: true, onClick: () => this.showMap() }], 'loot'));
+    this.afterRoom(sp ? `${sp.name} vaincu${sp.id === 'mimic' ? 'e' : ''}` : node.kind === 'elite' ? 'Élite vaincue' : 'Victoire', [lootView(r.currencies, r.xp, res.kept, res.recycled, (it) => this.inspect(it)), shard, gain, stats]);
   }
 
   private showSummary(
@@ -482,9 +685,10 @@ export class DungeonMode {
       if (firstKill && run.act < ACTS.length) body.push(h('p', { class: 'bw-unlock' }, `Nouvelle zone débloquée : ${ACTS[run.act].name} (${ACTS[run.act].tier}).`));
       body.push(lootView(cur as never, xp, items, recycled, (it) => this.inspect(it)));
       body.push(shard);
-      body.push(h('p', { class: 'gold small' }, 'Un Coffre de boss vous attend dans la salle des coffres.'));
+      body.push(h('p', { class: 'gold small' }, `Le coffre d’expédition (${RARITIES[chestRarity(run.chestPts)].name}) est inclus dans ce butin. Un Coffre de capitaine vous attend dans la salle des coffres.`));
     } else {
-      body.push(h('p', null, 'Vous êtes tombé. Le butin obtenu pendant l’expédition est conservé.'));
+      body.push(h('p', null, `Vous êtes tombé. Le butin obtenu pendant l’expédition est conservé, mais le coffre d’expédition (${RARITIES[chestRarity(run.chestPts)].name}) est perdu.`));
+      if (run.endless) body.push(h('p', { class: 'gold small' }, `Profondeur atteinte : ${floorsCleared(run)} étages (record : ${this.game.profile.endlessBest[run.act] ?? 0}).`));
       body.push(h('p', { class: 'small muted' }, conseil(this.game, run.act)));
     }
     const total = h('p', { class: 'small muted' }, `Total de l’expédition : ${run.items.length} objet(s), ${Math.round(run.gained.gold ?? 0)} or, ${run.xp} XP.`);

@@ -91,6 +91,8 @@ export interface Profile {
   tips: string[];
   /** Profondeur max atteinte par acte (donjons). */
   dungeonBest: Record<number, number>;
+  /** Record des profondeurs sans fin par acte : étages franchis (lot 4.2). */
+  endlessBest: Record<number, number>;
   objectivesClaimed: string[];
   achievements: Record<string, number>;
   settings: Settings;
@@ -221,6 +223,7 @@ export function newProfile(now = Date.now()): Profile {
     bossChests: [],
     tips: [],
     dungeonBest: {},
+    endlessBest: {},
     objectivesClaimed: [],
     achievements: {},
     settings: defaultSettings(),
@@ -308,6 +311,8 @@ export function deserializeProfile(json: string): Profile {
   if (Array.isArray(raw.bossChests)) p.bossChests = raw.bossChests.filter((x) => isNum(x, 1, 4)).slice(0, 50);
   if (Array.isArray(raw.tips)) p.tips = raw.tips.filter((x) => typeof x === 'string' && x.length < 40).slice(0, 64);
   if (raw.dungeonBest && typeof raw.dungeonBest === 'object') p.dungeonBest = raw.dungeonBest;
+  if (raw.endlessBest && typeof raw.endlessBest === 'object')
+    for (const [k, v] of Object.entries(raw.endlessBest as Record<string, unknown>)) if (isNum(Number(k), 1, 4) && isNum(v, 0, 1e5)) p.endlessBest[Number(k)] = Math.floor(v as number);
   if (Array.isArray(raw.objectivesClaimed)) p.objectivesClaimed = raw.objectivesClaimed.filter((x) => typeof x === 'string');
   if (raw.achievements && typeof raw.achievements === 'object') p.achievements = raw.achievements;
   if (raw.settings && typeof raw.settings === 'object') p.settings = { ...def.settings, ...raw.settings };
