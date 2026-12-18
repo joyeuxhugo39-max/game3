@@ -222,7 +222,7 @@ function boot(): void {
       h('div', { class: 'tag-line' }, 'Les coffres des morts ne restent jamais fermés.'),
       h('div', { class: 'menu' }, h('button', { class: 'btn primary', onclick: enter }, isNew ? 'Commencer' : 'Continuer'), h('div', { class: 'small faint' }, isNew ? 'Une sauvegarde locale sera créée automatiquement.' : `Niveau ${profile().level} · ${profile().stats.opened} coffres ouverts`)),
     ),
-    h('div', { class: 'credits' }, 'Casque recommandé · Aucun achat réel · Icônes game-icons.net (CC BY 3.0)'),
+    h('div', { class: 'credits' }, 'Casque recommandé · Aucun achat réel · Graphismes et musique : Marée Morte (même auteur) · Crédits dans les Options'),
   );
   uiRoot.append(screen);
   if (params.has('autostart')) enter();

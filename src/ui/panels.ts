@@ -1,4 +1,5 @@
 /** Panneaux modaux : inventaire, personnage, forge, codex, exploits, taux, options. */
+import { CREDITS } from '../config/credits';
 import { audio } from '../audio/AudioManager';
 import { ACTS, CHEST_ORDER, CHESTS, CurrencyId, CURRENCIES, PITY, RARITIES, Rarity, UPGRADE } from '../config/gameConfig';
 import { formatNumber } from '../core/math';
@@ -636,7 +637,12 @@ export function renderSettings(body: HTMLElement, ui: UI, extra: { onQuality: (q
     ),
     ta,
     h('h3', { class: 'sec' }, 'Crédits'),
-    h('p', { class: 'small faint' }, 'Icônes : game-icons.net (Lorc, Delapouite, sbed) — CC BY 3.0. Textures : ambientCG — CC0. Polices : Cinzel, Spectral — SIL OFL. Sons et musique générés procéduralement.'),
+    h(
+      'ul',
+      { class: 'credits-list small' },
+      ...CREDITS.map((c) => h('li', null, h('b', null, c.what), ` — ${c.author} · ${c.licence} · `, h('a', { href: c.url, target: '_blank', rel: 'noopener' }, c.url.replace(/^https:\/\//, '')))),
+    ),
+    h('p', { class: 'small faint' }, 'Liste complète : CREDITS.md, à côté du jeu.'),
   );
 }
 
