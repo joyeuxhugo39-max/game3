@@ -7,7 +7,7 @@
 import { ACTS, CHESTS, ChestId, chestXp, CurrencyId, MAX_ILVL, Rarity } from '../config/gameConfig';
 import { secureSeed, secureU32, uniformBelow } from '../core/rng';
 import { createItem, Item } from '../loot/LootEngine';
-import { applyPity, rollRarity } from '../loot/RaritySystem';
+import { applyPity, rollRarity, weightsWithFind } from '../loot/RaritySystem';
 import { statsOf } from './EquipmentSystem';
 import { addItem, canAdd, fail, ok, Result } from './InventorySystem';
 import { addXp } from './ProgressionSystem';
@@ -88,6 +88,11 @@ export interface RandomSource {
 
 export const SECURE_RANDOM: RandomSource = { u32: secureU32, seed: secureSeed };
 
+/** Poids de rareté d'un coffre pour ce joueur : table du coffre, ajustée par sa Chance de trouvaille (D6). */
+export function chestWeights(p: Profile, id: ChestId): readonly number[] {
+  return weightsWithFind(CHESTS[id].weights, statsOf(p).findChance);
+}
+
 export function openChest(p: Profile, id: ChestId, rand: RandomSource = SECURE_RANDOM, forceRarity?: Rarity): Result<OpenResult> {
   const can = canOpen(p, id);
   if (!can.ok) return can;
@@ -97,7 +102,7 @@ export function openChest(p: Profile, id: ChestId, rand: RandomSource = SECURE_R
   let act = p.currentAct;
   if (id === 'boss') act = p.bossChests.shift()!;
 
-  const rolled = forceRarity ?? rollRarity(def.weights, rand.u32);
+  const rolled = forceRarity ?? rollRarity(chestWeights(p, id), rand.u32);
   let rarity = rolled;
   let promoted = false;
   const pity = p.pity[id];

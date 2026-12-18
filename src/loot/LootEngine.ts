@@ -38,6 +38,7 @@ import {
   weaponDamageAt,
 } from './itemData';
 import { UNIQUES, UNIQUES_BY_ID, UniqueDef } from './uniques';
+import { SET_CHANCE, setsFor, type SetId } from './sets';
 
 export interface Affix {
   key: StatKey;
@@ -85,6 +86,12 @@ export interface Item {
   obtainedAt: number;
   /** Malédiction purifiée à la forge. */
   purified?: boolean;
+  /** Version de génération (1 : objets d'avant le lot 2.3). */
+  gv: number;
+  /** Pièce d'ensemble (génération 2+). */
+  setId?: SetId;
+  /** Arme évolutive : ennemis vaincus en la portant. */
+  kills: number;
 }
 
 export interface ItemSpec {
@@ -97,7 +104,15 @@ export interface ItemSpec {
   category?: Category;
   baseId?: string;
   uniqueId?: string;
+  /** Version de génération ; absente = 1 (objets d'avant le lot 2.3). */
+  gv?: number;
 }
+
+/**
+ * Version de génération des nouveaux objets. 2 (lot 2.3) : affixe « Chance de trouvaille » et pièces d'ensemble,
+ * tirés après tout le reste pour que les objets de version 1 se régénèrent à l'identique.
+ */
+export const GEN_VERSION = 2;
 
 const round = (v: number, decimals: number) => {
   const k = Math.pow(10, decimals);
@@ -187,6 +202,7 @@ function genericName(rng: Rng, base: ItemBase, rarity: Rarity, affixes: Affix[])
 export function generateItem(spec: ItemSpec): Item {
   const rng = new Rng(spec.seed ^ 0x5bd1e995);
   const rarity = spec.rarity;
+  const gv = spec.gv ?? 1;
   const ilvl = Math.max(1, Math.min(MAX_ILVL, Math.round(spec.ilvl)));
   const rdef = RARITIES[rarity];
 
@@ -213,7 +229,7 @@ export function generateItem(spec: ItemSpec): Item {
   } else {
     const count = rng.int(rdef.affixes[0], rdef.affixes[1]);
     const pool = Object.values(AFFIXES).filter(
-      (a) => a.categories.includes(base.category) && (a.minIlvl ?? 0) <= ilvl && a.key !== implicit?.key,
+      (a) => a.categories.includes(base.category) && (a.minIlvl ?? 0) <= ilvl && a.key !== implicit?.key && (a.since ?? 1) <= gv,
     );
     const used = new Set<StatKey>();
     for (let i = 0; i < count && pool.length > used.size; i++) {
@@ -236,6 +252,12 @@ export function generateItem(spec: ItemSpec): Item {
     : genericName(rng, base, rarity, affixes);
   const lore = unique ? unique.lore : rng.pick(LORE_LINES[nameGroup(base.category)]);
   const value = Math.round(4 * (1 + ilvl * 0.18) * rdef.valueMult * (1 + affixes.length * 0.1));
+  // pièce d'ensemble : tirée en dernier (génération 2+), jamais un unique
+  let setId: SetId | undefined;
+  if (gv >= 2 && !unique && rarity >= Rarity.Uncommon && rarity <= Rarity.Epic) {
+    const sets = setsFor(base.category);
+    if (sets.length && rng.next() < SET_CHANCE) setId = rng.pick(sets).id;
+  }
 
   return {
     id: '',
@@ -260,12 +282,15 @@ export function generateItem(spec: ItemSpec): Item {
     locked: false,
     isNew: true,
     obtainedAt: 0,
+    gv,
+    setId,
+    kills: 0,
   };
 }
 
 /** Crée une instance d'objet (identifiant unique) à partir d'une spécification. */
 export function createItem(spec: ItemSpec, now = Date.now()): Item {
-  const item = generateItem(spec);
+  const item = generateItem({ ...spec, gv: spec.gv ?? GEN_VERSION });
   item.id = randomId(14);
   item.obtainedAt = now;
   return item;
@@ -282,6 +307,7 @@ export function specOf(item: Item): ItemSpec {
     baseId: item.source === 'starter' ? item.baseId : undefined,
     category: item.source === 'starter' ? item.category : undefined,
     uniqueId: item.source === 'starter' ? item.uniqueId : undefined,
+    gv: item.gv,
   };
 }
 

@@ -408,6 +408,7 @@ export class DungeonMode {
       return;
     }
     this.clearNode(node);
+    g.weaponKills(sim.enemies.filter((e) => !e.alive).length);
     const firstKill = node.kind === 'boss' && g.firstBossKill(run.act);
     const cursedElite = sim.enemies.some((e) => e.elite === 'cursed');
     const r = computeReward({ act: run.act, floor: node.floor, kind: node.kind, playerLevel: g.profile.level, lootMult: run.lootMult, goldFind: g.stats.goldFind, firstKill, cursedElite, u32: secureU32 });

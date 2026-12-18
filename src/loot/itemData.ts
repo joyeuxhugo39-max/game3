@@ -93,6 +93,7 @@ export type StatKey =
   | 'regen'
   | 'moveSpd'
   | 'goldFind'
+  | 'findChance'
   | 'cdr'
   | 'thorns'
   | 'dmgTaken';
@@ -110,6 +111,8 @@ export interface AffixDef {
   /** Suffixe pour nommer les objets Inhabituels. */
   suffix: string;
   minIlvl?: number;
+  /** Version de génération (`gv`) à partir de laquelle l'affixe peut être tiré (1 par défaut). */
+  since?: number;
 }
 
 const W: readonly Category[] = ['sword', 'dagger', 'axe', 'bow', 'staff'];
@@ -137,6 +140,7 @@ export const AFFIXES: Record<StatKey, AffixDef> = {
   regen: { key: 'regen', label: '+{v} PV par seconde', pct: false, decimals: 1, categories: ['helmet', 'armor', 'boots', 'amulet', 'shield'], weight: 5, max: (l) => 0.6 + 0.14 * l, suffix: 'du Kraken' },
   moveSpd: { key: 'moveSpd', label: '+{v} % Vitesse de déplacement', pct: true, decimals: 0, categories: ['boots'], weight: 9, max: (l) => 6 + 0.2 * l, suffix: 'du Vent arrière' },
   goldFind: { key: 'goldFind', label: '+{v} % Or trouvé', pct: true, decimals: 0, categories: ['helmet', 'boots', 'ring', 'amulet'], weight: 5, max: (l) => 10 + 0.45 * l, suffix: 'du Contrebandier' },
+  findChance: { key: 'findChance', label: '+{v} % Chance de trouvaille', pct: true, decimals: 0, categories: ['helmet', 'boots', 'ring', 'amulet'], weight: 4, max: (l) => 5 + 0.2 * l, suffix: 'du Chercheur d’épaves', since: 2 },
   cdr: { key: 'cdr', label: '−{v} % Temps de recharge', pct: true, decimals: 0, categories: ['helmet', 'gloves', 'amulet'], weight: 4, max: (l) => 4 + 0.12 * l, suffix: 'du Navigateur' },
   thorns: { key: 'thorns', label: 'Renvoie {v} dégâts aux attaquants', pct: false, decimals: 0, categories: ['armor', 'shield'], weight: 4, max: (l) => 4 + 1.5 * l, suffix: 'des Oursins' },
   dmgTaken: { key: 'dmgTaken', label: '+{v} % Dégâts subis', pct: true, decimals: 0, categories: [], weight: 0, max: () => 10, suffix: '' },

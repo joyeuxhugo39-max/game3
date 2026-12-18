@@ -8,6 +8,8 @@ import type { Item } from '../loot/LootEngine';
 import { effectiveBase, itemStatContributions, uniqueOf } from '../loot/LootEngine';
 import type { Element, Slot, StatKey } from '../loot/itemData';
 import type { PowerId } from '../loot/uniques';
+import { evolutionMult } from '../loot/evolution';
+import { setBonuses, setCounts } from '../loot/sets';
 
 export type Equipment = Partial<Record<Slot, Item>>;
 
@@ -33,6 +35,8 @@ export interface CharacterStats {
   regen: number;
   moveSpd: number;
   goldFind: number;
+  /** Chance de trouvaille (plafonnée à `STAT_CAPS.findChance`) : multiplie les poids Rare et au-delà. */
+  findChance: number;
   cdr: number;
   thorns: number;
   dmgTaken: number;
@@ -50,12 +54,13 @@ export const STAT_CAPS = {
   block: 60,
   cdr: 40,
   lifeSteal: 15,
+  findChance: 50,
 };
 
 const ZERO_RAW = (): Record<StatKey, number> => ({
   physFlat: 0, physPct: 0, fireFlat: 0, frostFlat: 0, poisonFlat: 0, elePct: 0, atkSpd: 0, critChance: 0, critDmg: 0,
   hpFlat: 0, hpPct: 0, defFlat: 0, defPct: 0, fireRes: 0, poisonRes: 0, voidRes: 0, lifeSteal: 0, bossDmg: 0, block: 0,
-  regen: 0, moveSpd: 0, goldFind: 0, cdr: 0, thorns: 0, dmgTaken: 0,
+  regen: 0, moveSpd: 0, goldFind: 0, findChance: 0, cdr: 0, thorns: 0, dmgTaken: 0,
 });
 
 /** Réduction des dégâts apportée par la défense contre un attaquant de niveau donné. */
@@ -78,6 +83,8 @@ export function computeStats(level: number, equipment: Equipment): CharacterStat
     const u = uniqueOf(item);
     if (u) powers.push(u.power.id);
   }
+  // Bonus d'ensemble (lot 2.3)
+  for (const [k, v] of Object.entries(setBonuses(setCounts(Object.values(equipment)))) as [StatKey, number][]) raw[k] += v;
   // Pouvoirs passifs des uniques qui modifient directement la fiche.
   const has = (id: PowerId) => powers.includes(id);
   if (has('deadStars')) {
@@ -97,8 +104,9 @@ export function computeStats(level: number, equipment: Equipment): CharacterStat
   let wElement: Element = 'physical';
   if (weapon) {
     const b = effectiveBase(weapon);
-    wMin = b.dmgMin ?? wMin;
-    wMax = b.dmgMax ?? wMax;
+    const evo = evolutionMult(weapon.kills ?? 0);
+    wMin = (b.dmgMin ?? wMin) * evo;
+    wMax = (b.dmgMax ?? wMax) * evo;
     aps = b.aps ?? aps;
     wElement = b.element ?? 'physical';
   }
@@ -161,6 +169,7 @@ export function computeStats(level: number, equipment: Equipment): CharacterStat
     regen: raw.regen,
     moveSpd: raw.moveSpd,
     goldFind: raw.goldFind,
+    findChance: Math.min(STAT_CAPS.findChance, raw.findChance),
     cdr: Math.min(STAT_CAPS.cdr, raw.cdr),
     thorns: raw.thorns,
     dmgTaken,

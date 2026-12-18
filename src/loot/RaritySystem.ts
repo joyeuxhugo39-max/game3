@@ -42,6 +42,26 @@ export function buildRarityTable(weights: readonly number[]): RarityTable {
   return table;
 }
 
+const findCache = new WeakMap<readonly number[], Map<number, readonly number[]>>();
+
+/**
+ * Chance de trouvaille (lot 2.3, D6) : poids Rare et au-delà multipliés par (1 + f/100), `f` entier en %,
+ * arrondis à l'unité de la table (exacts : aucun avertissement d'arrondi). Même tableau renvoyé pour la même
+ * entrée : la table normalisée affichée et celle du tirage sont la même (cache par identité).
+ */
+export function weightsWithFind(weights: readonly number[], findPct: number): readonly number[] {
+  const f = Math.max(0, Math.round(findPct));
+  if (f === 0) return weights;
+  let m = findCache.get(weights);
+  if (!m) findCache.set(weights, (m = new Map()));
+  let w = m.get(f);
+  if (!w) {
+    w = weights.map((x, r) => (r >= Rarity.Rare ? Math.round(x * (1 + f / 100) * SCALE) / SCALE : x));
+    m.set(f, w);
+  }
+  return w;
+}
+
 /** Tire une rareté à partir d'une source u32 (crypto par défaut). */
 export function rollRarity(weights: readonly number[], u32: () => number = secureU32): Rarity {
   const table = buildRarityTable(weights);

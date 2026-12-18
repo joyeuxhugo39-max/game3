@@ -36,6 +36,10 @@ légendaire (sceau légendaire, Rare minimum). Leurs tables sont visibles en jeu
 - un taux de 0,5 % n'est jamais une garantie après 200 coffres ;
 - la Protection du Destin (optionnelle, affichée) promeut au plus au **Rare** après 40 coffres éligibles sans Rare+ ;
 - toute modification de table → simulation 100 000 tirages, écart ≤ 3 σ, mise à jour de ce document.
+- **Chance de trouvaille** (D20) : affixe des casques, bottes, anneaux et amulettes (+5 à +17 %) et bonus de
+  l'ensemble du Contrebandier. Plafond **50 %**. Elle multiplie les poids **Rare et au-delà** par (1 + f/100) ;
+  la table est renormalisée et le panneau « Probabilités » comme l'info-bulle du coffre affichent la table
+  modifiée, celle du tirage. Exemple coffre ordinaire à 50 % : Rare 8,65 %, Légendaire 0,72 %.
 
 ## 4. Objets
 
@@ -44,6 +48,19 @@ légendaire (sceau légendaire, Rare minimum). Leurs tables sont visibles en jeu
 - 25 objets uniques à effet nommé (20 Légendaires dont 4 exclusifs aux boss, 5 Mythiques — `loot/uniques.ts`). Niveau max 60, ilvl max 75.
 - Forge : amélioration +1 à +10 (échecs possibles à partir de +6, perte d'un niveau à partir de +9),
   recyclage en matériaux par rareté, purification des malédictions.
+- **Ensembles** (D20) : 4 ensembles de 4 pièces ; 12 % des objets Inhabituels à Épiques non uniques en sont une pièce
+  (étiquette sur la carte). Deux anneaux du même ensemble comptent pour une pièce.
+
+  | Ensemble | Pièces | 2 pièces | 4 pièces |
+  |---|---|---|---|
+  | Atours de la capitaine Morgane | casque, armure, gants, bottes | +20 % dégâts critiques | +5 % critique, +15 % dégâts physiques |
+  | Écailles du Kraken | armure, bouclier, bottes, amulette | +10 % vie | +40 épines, +20 % défense |
+  | Butin du Contrebandier | casque, anneau, amulette, bottes | +25 % or | +15 % Chance de trouvaille |
+  | Reliques du Bokor | bâton, gants, anneau, amulette | +15 % dégâts élémentaires | +25 % élémentaires, +10 % récupération |
+- **Armes évolutives** (D20) : chaque ennemi vaincu avec l'arme portée compte ; paliers 25 « Aguerrie », 100
+  « Redoutée », 300 « Mythe des mers », +6 % de dégâts de base par palier (+18 % au plus). Le compteur est sauvegardé.
+- **Version de génération** (D20) : chaque objet garde la version de son tirage (`gv`). Les objets d'avant le lot 2.3
+  (version 1) se régénèrent à l'identique : ni ensemble ni Chance de trouvaille.
 
 ## 5. Combat (solo, base du PvP)
 

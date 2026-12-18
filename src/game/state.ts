@@ -111,6 +111,10 @@ export interface SavedItem {
   n?: 1;
   t: number;
   p?: 1;
+  /** Version de génération (absente : 1). */
+  g?: number;
+  /** Ennemis vaincus (arme évolutive). */
+  k?: number;
 }
 
 export function packItem(it: Item): SavedItem {
@@ -123,12 +127,15 @@ export function packItem(it: Item): SavedItem {
   if (it.locked) o.lk = 1;
   if (it.isNew) o.n = 1;
   if (it.purified) o.p = 1;
+  if (it.gv > 1) o.g = it.gv;
+  if (it.kills > 0) o.k = it.kills;
   return o;
 }
 
 export function unpackItem(s: SavedItem): Item {
-  const it = generateItem({ seed: s.s, rarity: s.r, ilvl: s.l, source: s.src, act: s.a, baseId: s.b, category: s.c, uniqueId: s.u });
+  const it = generateItem({ seed: s.s, rarity: s.r, ilvl: s.l, source: s.src, act: s.a, baseId: s.b, category: s.c, uniqueId: s.u, gv: s.g });
   it.id = s.i;
+  it.kills = Math.max(0, Math.floor(s.k ?? 0));
   it.upgrade = s.up | 0;
   it.locked = !!s.lk;
   it.isNew = !!s.n;

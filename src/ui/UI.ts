@@ -7,7 +7,7 @@ import { audio } from '../audio/AudioManager';
 import { CHEST_ORDER, CHESTS, ChestId, CURRENCIES, CurrencyId, PITY, RARITIES, Rarity, xpToNext } from '../config/gameConfig';
 import { formatNumber } from '../core/math';
 import type { OpenResult } from '../game/ChestSystem';
-import { chestCost, chestStock, chestUnlocked } from '../game/ChestSystem';
+import { chestCost, chestStock, chestUnlocked, chestWeights } from '../game/ChestSystem';
 import { buildRarityTable, formatPercent } from '../loot/RaritySystem';
 import { compare } from '../game/EquipmentSystem';
 import { salvageYield, sellValue } from '../game/InventorySystem';
@@ -16,7 +16,7 @@ import { activeObjectives, FEATURES } from '../game/ProgressionSystem';
 import type { FeatureId } from '../game/state';
 import type { Item } from '../loot/LootEngine';
 import { animate, clear, costRow, EASE, glyph, h, tweenNumber } from './dom';
-import { itemCard } from './ItemCard';
+import { itemCard, setCardEquipped } from './ItemCard';
 
 export interface PanelDef {
   id: string;
@@ -109,6 +109,7 @@ export class UI {
     readonly game: Game,
     readonly hooks: UIHooks,
   ) {
+    setCardEquipped(() => Object.values(this.game.profile.equipped));
     this.root = host;
     this.build();
     game.events.on('change', () => this.refresh());
@@ -367,10 +368,12 @@ export class UI {
       this.root.append(this.chestTip);
     }
     const tip = this.chestTip;
-    if (tip.dataset.id !== id) {
-      tip.dataset.id = id;
+    const weights = chestWeights(p, id);
+    const tipKey = `${id}|${weights.join(',')}`;
+    if (tip.dataset.id !== tipKey) {
+      tip.dataset.id = tipKey;
       clear(tip);
-      const probs = buildRarityTable(def.weights).probabilities;
+      const probs = buildRarityTable(weights).probabilities;
       const stock = chestStock(p, id);
       tip.append(
         h('div', { class: 'tt' }, def.name),

@@ -3,6 +3,7 @@
  * systèmes, émet des événements pour l'UI / l'audio et planifie la sauvegarde.
  * Aucune dépendance au rendu : testable et réutilisable par l'hôte réseau.
  */
+import { EVO_DMG, EVO_NAMES, evolutionStage } from '../loot/evolution';
 import { ACTS, ChestId, CurrencyId, Rarity } from '../config/gameConfig';
 import { Emitter } from '../core/events';
 import type { Item } from '../loot/LootEngine';
@@ -236,6 +237,19 @@ export class Game {
     for (const lv of ups) this.events.emit('levelUp', { level: lv });
     this.after(true, before);
     return ups;
+  }
+
+  /**
+   * Arme évolutive (lot 2.3) : `n` ennemis vaincus avec l'arme portée. Message quand un palier est franchi.
+   */
+  weaponKills(n: number): void {
+    const w = this.profile.equipped.weapon;
+    if (!w || n <= 0) return;
+    const before = evolutionStage(w.kills);
+    w.kills += n;
+    const after = evolutionStage(w.kills);
+    if (after > before) this.events.emit('toast', { text: `${w.name} évolue : ${EVO_NAMES[after]} (+${Math.round(EVO_DMG * 100 * after)} % de dégâts de base).`, kind: 'good' });
+    this.after(true);
   }
 
   /**

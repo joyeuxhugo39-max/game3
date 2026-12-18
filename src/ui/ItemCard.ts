@@ -3,8 +3,10 @@ import { RARITIES, UPGRADE } from '../config/gameConfig';
 import { formatNumber } from '../core/math';
 import type { Comparison } from '../game/EquipmentSystem';
 import { sellValue } from '../game/InventorySystem';
+import { EVO_DMG, EVO_NAMES, evolutionStage, nextEvolution } from '../loot/evolution';
+import { SETS, setCounts } from '../loot/sets';
 import { effectiveAffixValue, effectiveBase, ELEMENT_NAMES, formatAffix, isTwoHanded, Item, uniqueOf } from '../loot/LootEngine';
-import { CATEGORIES, SLOT_NAMES } from '../loot/itemData';
+import { CATEGORIES, SLOT_NAMES, WEAPON_CATEGORIES } from '../loot/itemData';
 import { iconDataUrl, specForItem } from '../render/ItemIcons';
 import { glyph, h } from './dom';
 
@@ -52,6 +54,35 @@ export function baseStatLine(item: Item): HTMLElement | null {
     return h('div', { class: 'base-stat' }, `${b.defense}`, h('small', null, `défense${b.block ? ` · ${b.block} % de blocage` : ''}`));
   }
   return null;
+}
+
+/** Objets portés (pour compter les pièces d'ensemble) : fourni par l'interface au démarrage. */
+let equippedProvider: () => readonly (Item | null | undefined)[] = () => [];
+export function setCardEquipped(fn: () => readonly (Item | null | undefined)[]): void {
+  equippedProvider = fn;
+}
+
+/** Bloc d'ensemble : nom, pièces portées, bonus à 2 et 4 pièces (actifs en surbrillance). */
+function setBlock(item: Item): HTMLElement | null {
+  if (!item.setId) return null;
+  const def = SETS[item.setId];
+  const n = setCounts(equippedProvider()).get(item.setId) ?? 0;
+  return h(
+    'div',
+    { class: 'set-block' },
+    h('div', { class: 'set-name' }, `Ensemble : ${def.name}`, h('span', { class: 'set-n' }, ` (${n}/4 portées)`)),
+    h('div', { class: 'set-bonus' + (n >= 2 ? ' on' : '') }, `2 pièces : ${def.text2}`),
+    h('div', { class: 'set-bonus' + (n >= 4 ? ' on' : '') }, `4 pièces : ${def.text4}`),
+  );
+}
+
+/** Ligne d'évolution d'une arme : palier, compteur et prochain seuil. */
+function evolutionLine(item: Item): HTMLElement | null {
+  if (!WEAPON_CATEGORIES.includes(item.category)) return null;
+  const st = evolutionStage(item.kills);
+  const next = nextEvolution(item.kills);
+  const label = st ? `${EVO_NAMES[st]} (+${Math.round(EVO_DMG * 100 * st)} % de dégâts de base)` : 'Arme évolutive';
+  return h('div', { class: 'evo-line' + (st ? ' on' : '') }, h('span', null, label), h('span', { class: 'evo-n' }, next === null ? `${item.kills} ennemis vaincus` : `${item.kills}/${next} ennemis`));
 }
 
 export function itemCard(item: Item, opts: CardOptions = {}): HTMLElement {
@@ -115,6 +146,10 @@ export function itemCard(item: Item, opts: CardOptions = {}): HTMLElement {
     );
   }
   card.append(lines);
+  const evo = evolutionLine(item);
+  if (evo) card.append(evo);
+  const set = setBlock(item);
+  if (set) card.append(set);
   if (u) card.append(h('div', { class: 'power' }, h('b', null, u.power.name), u.power.text));
   card.append(h('div', { class: 'lore' }, `« ${item.lore} »`));
 

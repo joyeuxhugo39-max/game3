@@ -3,12 +3,12 @@ import { CREDITS } from '../config/credits';
 import { audio } from '../audio/AudioManager';
 import { ACTS, CHEST_ORDER, CHESTS, CurrencyId, CURRENCIES, PITY, RARITIES, Rarity, UPGRADE } from '../config/gameConfig';
 import { formatNumber } from '../core/math';
-import { chestUnlocked } from '../game/ChestSystem';
+import { chestUnlocked, chestWeights } from '../game/ChestSystem';
 import type { OpenManyResult } from '../game/Game';
 import { compare, statsOf } from '../game/EquipmentSystem';
 import { duplicateIds, expansionCost, filterItems, salvageYield, sellValue, SortMode, sortItems } from '../game/InventorySystem';
 import { ACHIEVEMENTS } from '../game/ProgressionSystem';
-import { defenseReduction } from '../game/stats';
+import { defenseReduction, STAT_CAPS } from '../game/stats';
 import { canUpgrade, failurePenalty, purifyCost, upgradeChance, upgradeCost } from '../game/UpgradeSystem';
 import { buildRarityTable, chanceAtLeastOne, formatPercent } from '../loot/RaritySystem';
 import { Item, uniqueOf } from '../loot/LootEngine';
@@ -527,7 +527,7 @@ export function renderRates(body: HTMLElement, ui: UI): void {
   table.append(h('tr', null, h('th', null, 'Coffre'), RARITIES.map((r, i) => h('th', { class: `r${i}`, style: `color:${r.color}` }, r.name))));
   for (const id of CHEST_ORDER) {
     const known = chestUnlocked(p, id) || id === 'ordinary';
-    const probs = buildRarityTable(CHESTS[id].weights).probabilities;
+    const probs = buildRarityTable(chestWeights(p, id)).probabilities;
     table.append(
       h(
         'tr',
@@ -538,6 +538,11 @@ export function renderRates(body: HTMLElement, ui: UI): void {
     );
   }
   body.append(table);
+  const find = statsOf(p).findChance;
+  if (find > 0)
+    body.append(
+      h('p', { class: 'find-note' }, `Votre Chance de trouvaille (+${find} %, plafond ${STAT_CAPS.findChance} %) multiplie les poids Rare, Épique, Légendaire et Mythique avant normalisation : les taux ci-dessus en tiennent déjà compte et sont ceux du tirage.`),
+    );
   const ord = CHESTS.ordinary.weights;
   body.append(
     h('h3', { class: 'sec' }, 'Protection du Destin'),
