@@ -137,6 +137,10 @@ export interface THero {
   dots: Dot[];
   rootNext: boolean;
   hasteUsed: boolean;
+  /** Pas du vent : la première Garde du tour est gratuite. */
+  freeGuard: boolean;
+  /** Ressac : prochaine frappe ×3 après un coup paré. */
+  ambush: boolean;
   strikes: number;
   hollow: Set<number>;
   dealt: number;
@@ -226,6 +230,8 @@ export class TurnCombat {
         dots: [],
         rootNext: false,
         hasteUsed: false,
+        freeGuard: true,
+        ambush: false,
         strikes: 0,
         hollow: new Set(),
         dealt: 0,
@@ -356,7 +362,7 @@ export class TurnCombat {
     const h = this.heroes[0];
     if (this.phase !== 'player' || this.busy || !h?.alive || this.outcome !== 'running') return false;
     if (a === 'end') return true;
-    if (h.ap < TURN.cost[a]) return false;
+    if (h.ap < this.cost(h, a)) return false;
     if (a === 'skill' && h.skillCd > 0) return false;
     if (a === 'potion' && (h.potions <= 0 || h.hp >= h.hpMax)) return false;
     if (a === 'guard' && h.guard >= TURN.guardMax) return false;
@@ -380,7 +386,9 @@ export class TurnCombat {
       this.startEnemyPhase();
       return true;
     }
-    h.ap -= TURN.cost[c.t];
+    const free = c.t === 'guard' && this.cost(h, 'guard') === 0;
+    h.ap -= this.cost(h, c.t);
+    if (free) h.freeGuard = false;
     const t = this.time;
     switch (c.t) {
       case 'strike':
@@ -399,7 +407,8 @@ export class TurnCombat {
         break;
       case 'potion': {
         h.potions--;
-        const amt = this.heal(h, h.hpMax * TURN.potionHeal);
+        if (h.powers.has('pilgrim')) h.dots = h.dots.filter((d) => d.type !== 'poison');
+        const amt = this.heal(h, h.hpMax * TURN.potionHeal * (h.powers.has('pilgrim') ? 1.5 : 1));
         this.emit({ k: 'potion', hero: h.id, amount: amt });
         this.at(t + TURN.heroStep * 0.6, () => {});
         break;
@@ -410,6 +419,12 @@ export class TurnCombat {
       if (this.outcome === 'running' && this.phase === 'player' && h.ap <= 0) this.startEnemyPhase();
     });
     return true;
+  }
+
+  /** Coût d'une action en PA pour ce héros (Pas du vent : première Garde du tour gratuite). */
+  cost(h: THero, a: Exclude<TurnAction, 'end'>): number {
+    if (a === 'guard' && h.freeGuard && h.powers.has('windStep')) return 0;
+    return TURN.cost[a];
   }
 
   private target(h: THero): TEnemy | null {
@@ -437,10 +452,15 @@ export class TurnCombat {
     this.emit({ k: 'swing', hero: h.id, to: e.uid, ranged });
     this.at(t + 0.14, () => {
       const n = h.powers.has('doubleStrike') ? 2 : 1;
-      for (let i = 0; i < n; i++) this.hitEnemy(h, e, i ? 0.6 : 1, 'attack', ranged);
-      if (h.powers.has('chainShot') || (h.powers.has('pierceVolley') && h.strikes % 3 === 0)) {
-        for (const o of this.enemies) if (o.alive && o !== e) this.hitEnemy(h, o, h.powers.has('pierceVolley') ? 0.7 : 0.5, 'proc', ranged);
+      const amb = h.ambush ? 3 : 1;
+      if (h.ambush) {
+        h.ambush = false;
+        this.emit({ k: 'proc', hero: h.id, power: 'tideAmbush' });
       }
+      for (let i = 0; i < n; i++) this.hitEnemy(h, e, (i ? 0.6 : 1) * amb, 'attack', ranged);
+      const others = this.enemies.filter((o) => o.alive && o !== e);
+      if (h.powers.has('pierceVolley') && h.strikes % 3 === 0) for (const o of others) this.hitEnemy(h, o, 0.7, 'proc', ranged);
+      else if (h.powers.has('chainShot')) for (const o of others.slice(0, 2)) this.hitEnemy(h, o, 0.5, 'proc', ranged);
     });
     this.at(t + TURN.heroStep, () => {});
   }
@@ -476,7 +496,7 @@ export class TurnCombat {
   }
 
   private doSkill(h: THero, t: number): void {
-    h.skillCd = TURN.skillCd;
+    h.skillCd = TURN.skillCd - (h.powers.has('cataclysm') ? 1 : 0);
     this.emit({ k: 'skill', hero: h.id, aoe: true });
     const mult = TURN.skillMult * (h.powers.has('fireballStrike') ? 1.3 : 1) * (h.powers.has('cataclysm') ? 1.5 : 1);
     this.at(t + 0.22, () => {
@@ -514,15 +534,13 @@ export class TurnCombat {
         main = k;
       }
     }
-    const crit = this.rng.next() < s.critChance / 100;
+    const hollow = h.powers.has('hollowEye') && !h.hollow.has(e.uid);
+    if (hollow) h.hollow.add(e.uid);
+    const crit = this.rng.next() < s.critChance / 100 || hollow;
     if (crit) dmg *= s.critDmg / 100;
     dmg *= mult * h.mods.dmg;
     if (e.isBoss) dmg *= 1 + s.bossDmg / 100;
     if (h.powers.has('execute') && e.hp < e.hpMax * 0.3) dmg *= 2;
-    if (h.powers.has('hollowEye') && !h.hollow.has(e.uid)) {
-      h.hollow.add(e.uid);
-      dmg *= 2;
-    }
     if (h.powers.has('burnAmp') && e.dots.some((d) => d.type === 'fire')) dmg *= 1.2;
     if (e.elite === 'armored' && !e.armorBroken) dmg *= 0.4;
     dmg = Math.max(1, Math.round(dmg));
@@ -563,6 +581,16 @@ export class TurnCombat {
       this.emit({ k: 'stun', uid: e.uid, dur: 1 });
     }
     if (e.alive && crit && h.powers.has('abyssCrit')) e.dots.push({ perTurn: shown * 0.3, turns: 2, type: 'void' });
+    if (e.alive && h.powers.has('burnAmp')) {
+      e.dots = e.dots.filter((d) => d.type !== 'fire');
+      e.dots.push({ perTurn: shown * 0.15, turns: 2, type: 'fire' });
+    }
+    if (e.alive && crit && h.powers.has('deadGod') && kind !== 'proc') {
+      const extra = Math.round(e.hpMax * (e.isBoss ? 0.005 : 0.02));
+      e.hp -= extra;
+      h.dealt += extra;
+      this.emit({ k: 'hit', from: h.id, to: e.uid, amount: extra, crit: false, el: 'void', kind: 'proc', ranged: false });
+    }
     this.checkEnemy(e);
   }
 
@@ -707,7 +735,9 @@ export class TurnCombat {
           h.perfects++;
           this.emit({ k: 'parry', hero: h.id, perfect: true, from: e.uid });
           // reflet : Miroir et Gardien renvoient le coup paré
-          if (h.powers.has('mirrorParry') || h.powers.has('wardenParry')) this.hitEnemy(h, e, 0.6, 'proc', false);
+          if (h.powers.has('mirrorParry')) this.hitEnemy(h, e, 0.9, 'proc', false);
+          if (h.powers.has('wardenParry')) this.heal(h, h.hpMax * 0.08);
+          if (h.powers.has('tideAmbush')) h.ambush = true;
           continue;
         }
         blocked = true;
@@ -717,6 +747,11 @@ export class TurnCombat {
         dmg *= 0.5;
       }
       if (h.powers.has('voidVeil') && p.type === 'poison') dmg = 0;
+      if (h.powers.has('voidVeil') && dmg > 0) {
+        const def = dmg * 0.25;
+        dmg -= def;
+        h.dots.push({ perTurn: def / 2, turns: 2, type: 'void' });
+      }
       dmg = Math.round(dmg);
       this.emit({ k: 'hurt', to: h.id, from: e.uid, amount: dmg, el: p.type, blocked, parried, punished });
       this.loseHp(h, dmg);
@@ -765,6 +800,7 @@ export class TurnCombat {
     this.phase = 'player';
     h.guard = 0;
     h.hasteUsed = false;
+    h.freeGuard = true;
     h.ap = TURN.ap - (h.rootNext ? 1 : 0);
     h.rootNext = false;
     if (h.skillCd > 0) h.skillCd--;

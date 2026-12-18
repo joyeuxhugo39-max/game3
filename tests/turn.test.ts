@@ -175,3 +175,34 @@ describe('combat au tour par tour', () => {
     }
   });
 });
+
+describe('pouvoirs uniques au tour par tour', () => {
+  test('Pas du vent : la première Garde du tour est gratuite', () => {
+    const sim = new TurnCombat({ seed: 11, act: 1, encounter: { kind: 'fight', spawns: [{ id: 'a1_skel', lane: 1, row: 0 }] }, heroes: [refHero(1, 11, undefined, 'palewind')] });
+    const id = sim.heroes[0].id;
+    sim.command(id, { t: 'guard' });
+    sim.flush();
+    expect(sim.view().ap).toBe(TURN.ap);
+    sim.command(id, { t: 'guard' });
+    sim.flush();
+    expect(sim.view().ap).toBe(TURN.ap - 1);
+  });
+  test('Ressac : un coup paré arme une frappe ×3', () => {
+    const sim = new TurnCombat({ seed: 12, act: 1, encounter: { kind: 'fight', spawns: [{ id: 'a1_skel', lane: 1, row: 0 }] }, heroes: [refHero(1, 12, undefined, 'tideHelm')] });
+    const h = sim.heroes[0];
+    // attendre une intention parable, garder, laisser l'ennemi agir
+    for (let i = 0; i < 6 && !sim.intentsOf(sim.enemies[0].uid).some((x) => x.parry); i++) {
+      sim.command(h.id, { t: 'end' });
+      sim.flush();
+    }
+    sim.command(h.id, { t: 'guard' });
+    sim.flush();
+    sim.command(h.id, { t: 'end' });
+    sim.flush();
+    expect(h.perfects).toBeGreaterThan(0);
+    expect(h.ambush).toBe(true);
+    sim.command(h.id, { t: 'strike' });
+    sim.flush();
+    expect(h.ambush).toBe(false);
+  });
+});
