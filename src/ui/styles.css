@@ -367,6 +367,16 @@ button:focus-visible,
   pointer-events: auto;
 }
 
+/* `#ui > *` rend tout enfant direct cliquable : la bande du HUD laisse passer les clics vers la scène
+   (coffres du carrousel) hors de ses cartes. */
+#ui > .hud-top {
+  pointer-events: none;
+}
+
+#ui.cinematic > .hud-top > * {
+  pointer-events: none;
+}
+
 .player-plate {
   display: flex;
   align-items: center;
@@ -1317,4 +1327,69 @@ a[href],
 summary,
 select {
   cursor: var(--cur-hand, pointer);
+}
+
+/* Bulle de parchemin du carrousel des coffres (lot 1.2). */
+.chest-tip {
+  position: absolute;
+  z-index: 40;
+  width: 250px;
+  padding: 10px 12px 9px;
+  background: linear-gradient(180deg, #efe0b8, #dcc596);
+  color: #2a1a0c;
+  border: 2px solid #5a3a1c;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px #1a0e06, 0 8px 22px rgba(0, 0, 0, 0.6);
+  font-size: 13px;
+  line-height: 1.35;
+  opacity: 0;
+  transition: opacity 160ms var(--ease-out-quart, ease-out);
+  pointer-events: none;
+}
+
+.chest-tip.on {
+  opacity: 1;
+}
+
+.chest-tip .tt {
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 15px;
+  margin-bottom: 6px;
+  color: #3a1e08;
+}
+
+.chest-tip .rates {
+  display: grid;
+  gap: 1px;
+  margin-bottom: 6px;
+}
+
+.chest-tip .rate {
+  display: grid;
+  grid-template-columns: 12px 1fr auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.chest-tip .rate i {
+  width: 10px;
+  height: 10px;
+  border: 1px solid #2a1a0c;
+}
+
+.chest-tip .rate b {
+  font-variant-numeric: tabular-nums;
+}
+
+.chest-tip .pity,
+.chest-tip .stock {
+  font-size: 12.5px;
+  border-top: 1px solid rgba(90, 58, 28, 0.35);
+  padding-top: 4px;
+  margin-top: 4px;
+}
+
+.chest-tip .stock.none {
+  font-style: italic;
 }

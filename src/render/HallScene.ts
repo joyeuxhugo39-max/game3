@@ -9,6 +9,7 @@ import { CRYPT_TORCH, CryptDecor } from './CryptDecor';
 import type { Light } from './Compositor';
 import { PKind, PLayer } from './ParticleSystem';
 import { CellarScene } from './pixel/CellarScene';
+import { ChestCarousel, type CarouselTrio } from './pixel/ChestCarousel';
 import { PixelPedestal } from './pixel/PixelPedestal';
 import type { Renderer } from './Renderer';
 import { glowSprite } from './sprites';
@@ -27,6 +28,10 @@ export class HallScene {
   /** Salle des coffres en pixel art : la cave de La Sirène Borgne (lot 1.1). */
   private cellar: CellarScene;
   private pedestal = new PixelPedestal(1);
+  /** Carrousel des coffres à trois socles (lot 1.2). */
+  readonly carousel = new ChestCarousel();
+  /** Disposition courante du carrousel (fournie par le jeu) ; null = socle seul. */
+  trio: (() => CarouselTrio) | null = null;
   /** Réglages de post-traitement de l'arène, rétablis en quittant la cave (la cave n'a ni grain ni aberration). */
   private readonly arenaPost: { chroma: number; grain: number };
 
@@ -79,7 +84,13 @@ export class HallScene {
       this.arenaDark += (target - this.arenaDark) * Math.min(1, dt * 1.5);
       r.room.darkness = this.arenaDark;
       r.room.voidAmount = this.arenaDark * 0.5;
-    } else ch.update(dt);
+    } else {
+      ch.update(dt);
+      this.carousel.update(dt);
+      // les voisins s'effacent pendant l'ouverture : toute l'attention sur le coffre du centre
+      const sideTarget = ch.phase === 'idle' || ch.phase === 'arriving' || ch.phase === 'empty' ? 1 : 0;
+      this.carousel.sideVis += (sideTarget - this.carousel.sideVis) * Math.min(1, dt * 6);
+    }
     // flammes des torches
     this.flameT -= dt;
     const lit = ch.torchesLit;
@@ -413,7 +424,10 @@ export class HallScene {
       ctx.setTransform(m);
       return;
     }
-    if (this.chest.pixel) this.pedestal.draw(ctx, this.chest.baseX, this.chest.baseY, this.chest.vpp, this.chest.circleColor, this.chest.circleGlow);
+    let centerDrawn = true;
+    const trio = this.chest.pixel && this.trio ? this.trio() : null;
+    if (trio) centerDrawn = this.carousel.draw(ctx, trio, this.chest.baseY, this.chest.vpp, time, { c: this.chest.circleColor, glow: this.chest.circleGlow }).centerDrawn;
+    else if (this.chest.pixel) this.pedestal.draw(ctx, this.chest.baseX, this.chest.baseY, this.chest.vpp, this.chest.circleColor, this.chest.circleGlow);
     else {
       this.drawDais(ctx);
       this.shadeDais(ctx);
@@ -421,7 +435,7 @@ export class HallScene {
     }
     this.chest.drawBack(ctx, time);
     ctx.setTransform(m);
-    this.chest.drawChest(ctx, time);
+    if (centerDrawn) this.chest.drawChest(ctx, time);
     ctx.setTransform(m);
     this.chest.drawFront(ctx, time);
     ctx.setTransform(m);

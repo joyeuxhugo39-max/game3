@@ -22,6 +22,9 @@ export class PixelPedestal {
   readonly ax: number;
   readonly ay: number;
   private runes: { x: number; y: number; k: number }[] = [];
+  private darkCv: HTMLCanvasElement | null = null;
+  /** Du point de pose du coffre jusqu'au bas de la marche, en pixels d'art. */
+  readonly footY: number;
   private ring: { x: number; y: number }[] = [];
 
   constructor(k = 1) {
@@ -33,6 +36,7 @@ export class PixelPedestal {
     const cx = W / 2, yc = ry + 2; // centre du dessus
     this.ax = cx;
     this.ay = yc + Math.round(ry * 0.45); // le coffre se pose un peu en avant du centre
+    this.footY = yc + H + PHt + ry2 - this.ay;
     const g = this.cv.getContext('2d')!;
     const img = g.createImageData(W, Hh);
     const d = new Uint32Array(img.data.buffer);
@@ -116,9 +120,24 @@ export class PixelPedestal {
     const x0 = Math.round(vx / vpp - this.ax) * vpp, y0 = Math.round(vy / vpp - this.ay) * vpp;
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.globalAlpha = 1;
+    const a0 = ctx.globalAlpha;
     ctx.drawImage(this.cv, x0, y0, this.cv.width * vpp, this.cv.height * vpp);
-    void dark;
+    if (dark > 0.01) {
+      if (!this.darkCv) {
+        const d = (this.darkCv = document.createElement('canvas'));
+        d.width = this.cv.width;
+        d.height = this.cv.height;
+        const g = d.getContext('2d')!;
+        g.drawImage(this.cv, 0, 0);
+        g.globalCompositeOperation = 'source-atop';
+        g.fillStyle = '#05060c';
+        g.fillRect(0, 0, d.width, d.height);
+      }
+      const a = ctx.globalAlpha;
+      ctx.globalAlpha = a * Math.min(0.85, dark);
+      ctx.drawImage(this.darkCv, x0, y0, this.cv.width * vpp, this.cv.height * vpp);
+      ctx.globalAlpha = a;
+    }
     const k = Math.min(1, 0.18 + glow * 0.55);
     const base = 0x2a2630;
     const lit = (c.r << 16) | (c.g << 8) | c.b;
@@ -132,12 +151,12 @@ export class PixelPedestal {
     }
     if (glow > 0.05) {
       ctx.fillStyle = col(0.8);
-      ctx.globalAlpha = Math.min(1, glow * 0.8);
+      ctx.globalAlpha = a0 * Math.min(1, glow * 0.8);
       for (let i = 0; i < this.ring.length; i += 1) {
         const p = this.ring[i];
         ctx.fillRect(x0 + p.x * vpp, y0 + p.y * vpp, vpp, vpp);
       }
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = a0;
     }
     ctx.restore();
   }

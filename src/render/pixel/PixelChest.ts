@@ -127,12 +127,19 @@ export class PixelChest {
   }
 
   /** Dessine la pose dans le tampon. `hover` : liseré clair (le coffre se clique). */
-  render(style: ChestStyle, pose: ChestPose, time: number, hover = false): HTMLCanvasElement {
+  render(style: ChestStyle, pose: ChestPose, time: number, hover = false, grey = false): HTMLCanvasElement {
     const G = this.geo, W = G.W, PW = this.PW, ox = this.ax - W / 2, ay = this.ay;
     this.buf.fill(0);
     this.mask.fill(0);
     const heat = Math.min(1, pose.heat), dark = Math.min(1, pose.dark);
-    const tone = (c: Px) => shadePx(heat > 0.01 ? mixPx(c, 0xff5a1e, heat * 0.35) : c, 1 - dark * 0.55);
+    const tone = (c: Px) => {
+      let v = heat > 0.01 ? mixPx(c, 0xff5a1e, heat * 0.35) : c;
+      if (grey) {
+        const l = Math.round(0.3 * ch(v, 16) + 0.55 * ch(v, 8) + 0.15 * ch(v, 0));
+        v = mixPx(v, (l << 16) | (l << 8) | l, 0.8);
+      }
+      return shadePx(v, 1 - dark * 0.55);
+    };
     const wood = ramp(style.wood).map(tone), metal = ramp(style.metal).map(tone), trim = ramp(style.trim).map(tone);
     const gemC = hexPx(style.gem);
     const glowC = (Math.round(pose.glowColor.r) << 16) | (Math.round(pose.glowColor.g) << 8) | Math.round(pose.glowColor.b);

@@ -7,7 +7,8 @@ import { audio } from '../audio/AudioManager';
 import { CHEST_ORDER, CHESTS, ChestId, CURRENCIES, CurrencyId, PITY, RARITIES, Rarity, xpToNext } from '../config/gameConfig';
 import { formatNumber } from '../core/math';
 import type { OpenResult } from '../game/ChestSystem';
-import { chestCost, chestUnlocked } from '../game/ChestSystem';
+import { chestCost, chestStock, chestUnlocked } from '../game/ChestSystem';
+import { buildRarityTable, formatPercent } from '../loot/RaritySystem';
 import { compare } from '../game/EquipmentSystem';
 import { salvageYield, sellValue } from '../game/InventorySystem';
 import type { Game } from '../game/Game';
@@ -25,12 +26,23 @@ export interface PanelDef {
   onClose?: () => void;
 }
 
+/** Comment obtenir un coffre (bulle du carrousel, coffre épuisé). */
+const CHEST_HOWTO: Record<ChestId, string> = {
+  ordinary: '',
+  reinforced: 'Il coûte des doublons : vendez des objets ou partez en expédition.',
+  rare: 'Il s’ouvre avec une clé rouillée : les élites d’expédition en portent.',
+  cursed: 'Il s’ouvre avec un sceau maudit : les élites maudites en portent.',
+  boss: 'Battez un boss d’expédition pour en gagner un.',
+  legendary: 'Il s’ouvre avec un sceau royal : récompense des boss de zone.',
+};
+
 export interface UIHooks {
   /** Demande d'ouverture (bouton, clavier, clic sur le coffre). */
   onOpenRequest: () => void;
   /** L'objet révélé a été traité (équipé, recyclé, gardé…). */
   onRevealDone: (absorb: boolean) => void;
-  onChestChange: (id: ChestId) => void;
+  /** Changement de coffre ; `dir` et `prev` quand il vient du carrousel (voisin cliqué, ←/→). */
+  onChestChange: (id: ChestId, dir?: 1 | -1, prev?: ChestId) => void;
   /** Position écran (CSS px) d'un élément de navigation, pour l'absorption. */
 }
 
@@ -75,7 +87,7 @@ export class UI {
   private chestName!: HTMLElement;
   private chestCostEl!: HTMLElement;
   private pityLine!: HTMLElement;
-  private arrows!: [HTMLButtonElement, HTMLButtonElement];
+  private chestTip: HTMLElement | null = null;
   private toasts!: HTMLElement;
   private objectives!: HTMLElement;
   private revealBox!: HTMLElement;
@@ -157,16 +169,13 @@ export class UI {
     // --- Barre inférieure ---
     this.chestName = h('div', { class: 'n' });
     this.chestCostEl = h('div', { class: 'c' });
-    const prev = h('button', { class: 'arrow', 'aria-label': 'Coffre précédent', onclick: () => this.cycleChest(-1) }, h('span', null, '‹')) as HTMLButtonElement;
-    const next = h('button', { class: 'arrow', 'aria-label': 'Coffre suivant', onclick: () => this.cycleChest(1) }, h('span', null, '›')) as HTMLButtonElement;
-    this.arrows = [prev, next];
     this.openSub = h('span', { class: 'sub' });
     this.openBtn = h('button', { class: 'open-btn', onclick: () => this.hooks.onOpenRequest() }, 'Ouvrir', this.openSub) as HTMLButtonElement;
     this.pityLine = h('div', { class: 'pity-line' });
     this.bottom = h(
       'div',
       { class: 'bottom-bar' },
-      h('div', { class: 'chest-select' }, prev, h('div', { class: 'chest-name' }, this.chestName, this.chestCostEl), next),
+      h('div', { class: 'chest-select' }, h('div', { class: 'chest-name' }, this.chestName, this.chestCostEl)),
       h('div', { class: 'open-btn-wrap' }, this.openBtn),
       h('div', { class: 'bottom-links' }, this.pityLine, h('button', { class: 'link-btn', onclick: () => this.openPanel('rates') }, 'Probabilités')),
     );
@@ -272,8 +281,6 @@ export class UI {
     const p = this.game.profile;
     const avail = CHEST_ORDER.filter((c) => chestUnlocked(p, c));
     if (!avail.includes(this.selectedChest)) this.selectedChest = 'ordinary';
-    const multi = avail.length > 1;
-    this.arrows.forEach((a) => (a.style.visibility = multi ? 'visible' : 'hidden'));
     const def = CHESTS[this.selectedChest];
     this.chestName.textContent = def.name;
     clear(this.chestCostEl);
@@ -316,14 +323,72 @@ export class UI {
     this.refreshChest();
   }
 
-  private cycleChest(dir: number): void {
-    if (this.busy || this.revealedItem) return;
+  /**
+   * Carrousel : passe au coffre voisin (rareté inférieure à gauche, supérieure à droite). Sans effet au bout de
+   * la rangée (le socle y est nu).
+   */
+  stepChest(dir: 1 | -1): boolean {
+    if (this.mode !== 'hall' || this.busy || this.revealedItem || this.panelOpen) return false;
     const avail = CHEST_ORDER.filter((c) => chestUnlocked(this.game.profile, c));
     const i = avail.indexOf(this.selectedChest);
-    this.selectedChest = avail[(i + dir + avail.length) % avail.length];
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= avail.length) return false;
+    const prev = this.selectedChest;
+    this.selectedChest = avail[j];
     audio.uiClick();
-    this.hooks.onChestChange(this.selectedChest);
+    this.hideChestTip();
+    this.hooks.onChestChange(this.selectedChest, dir, prev);
     this.refreshChest();
+    return true;
+  }
+
+  /**
+   * Bulle de parchemin d'un coffre (survol) : nom, taux exacts (D6), Protection du Destin, coffres disponibles
+   * ou comment en obtenir. `at` : ancre en pixels CSS ; `side` : où poser la bulle par rapport à l'ancre.
+   */
+  showChestTip(id: ChestId, at: { x: number; y: number }, side: 'above' | 'right'): void {
+    const p = this.game.profile;
+    const def = CHESTS[id];
+    if (!this.chestTip) {
+      this.chestTip = h('div', { class: 'chest-tip passthrough', role: 'tooltip' });
+      this.root.append(this.chestTip);
+    }
+    const tip = this.chestTip;
+    if (tip.dataset.id !== id) {
+      tip.dataset.id = id;
+      clear(tip);
+      const probs = buildRarityTable(def.weights).probabilities;
+      const stock = chestStock(p, id);
+      tip.append(
+        h('div', { class: 'tt' }, def.name),
+        h(
+          'div',
+          { class: 'rates' },
+          probs.map((pr, i) => h('div', { class: 'rate' }, h('i', { style: `background:${RARITIES[i].color}` }), h('span', null, RARITIES[i].name), h('b', null, formatPercent(pr)))),
+        ),
+        h('div', { class: 'pity' }, def.pityEligible ? (p.settings.pity ? `Protection du Destin : ${p.pity[id].counter}/${PITY.threshold}` : 'Protection du Destin : désactivée') : 'Protection du Destin : sans effet sur ce coffre'),
+        h('div', { class: 'stock' + (stock === 0 ? ' none' : '') }, stock === null ? 'Gratuit : il en revient toujours un.' : stock > 0 ? `Disponibles : ${stock}` : `Aucun pour l’instant. ${CHEST_HOWTO[id]}`),
+      );
+    }
+    // la bulle reste dans la fenêtre : au-dessus de l'ancre (centrée), ou à sa droite
+    const w = tip.offsetWidth || 250, hgt = tip.offsetHeight || 220;
+    let x: number, y: number;
+    if (side === 'above') {
+      x = Math.max(8, Math.min(window.innerWidth - 8 - w, at.x - w / 2));
+      y = Math.max(8, at.y - hgt - 8);
+    } else {
+      x = Math.min(window.innerWidth - 8 - w, at.x + 12);
+      y = Math.max(8, Math.min(window.innerHeight - 8 - hgt, at.y - hgt / 2));
+    }
+    tip.style.left = `${Math.round(x)}px`;
+    tip.style.top = `${Math.round(y)}px`;
+    tip.classList.add('on');
+  }
+
+  hideChestTip(): void {
+    if (!this.chestTip) return;
+    this.chestTip.classList.remove('on');
+    delete this.chestTip.dataset.id;
   }
 
   private refreshObjectives(): void {
@@ -607,7 +672,7 @@ export class UI {
         el.classList.add('nav-appear', 'new');
         setTimeout(() => el.classList.remove('nav-appear'), 1000);
       }
-      if (id === 'chests') this.toast('Utilisez ‹ › pour choisir votre coffre.', 'info');
+      if (id === 'chests') this.toast('Cliquez sur un coffre voisin, ou ← →, pour changer de coffre.', 'info');
     }, 600);
   }
 
@@ -693,8 +758,8 @@ export class UI {
     if (this.busy) return;
     const nav = NAV.find((n) => n.key === k);
     if (nav && this.game.profile.unlocks[nav.feature]) this.openPanel(nav.id);
-    if (k === 'arrowleft') this.cycleChest(-1);
-    if (k === 'arrowright') this.cycleChest(1);
+    if (k === 'arrowleft') this.stepChest(-1);
+    if (k === 'arrowright') this.stepChest(1);
   }
 }
 

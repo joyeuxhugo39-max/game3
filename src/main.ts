@@ -6,7 +6,9 @@ import './ui/styles.css';
 import './ui/panels.css';
 import './ui/dungeon.css';
 import { audio } from './audio/AudioManager';
-import { ACTS, CHESTS, ChestId, Rarity } from './config/gameConfig';
+import { ACTS, CHEST_ORDER, CHESTS, ChestId, Rarity } from './config/gameConfig';
+import { chestStock, chestUnlocked } from './game/ChestSystem';
+import type { CarouselTrio } from './render/pixel/ChestCarousel';
 import { Game } from './game/Game';
 import type { OpenResult } from './game/ChestSystem';
 import { ChestAnimationController } from './render/ChestAnimationController';
@@ -107,6 +109,7 @@ function chestNudge(): void {
 }
 
 function requestOpen(): void {
+  ui.hideChestTip();
   audio.unlock();
   if (ui.panelOpen) return;
   switch (chest.phase) {
@@ -142,8 +145,12 @@ ui = new UI(uiRoot, game, {
     chest.dismiss(ui.selectedChest, absorb ? absorbTarget() : null);
     if (absorb) setTimeout(() => ui.pulseInventory(), 480);
   },
-  onChestChange: (id: ChestId) => {
-    if (chest.phase === 'idle' || chest.phase === 'empty') chest.arrive(id);
+  onChestChange: (id: ChestId, dir?: 1 | -1, prev?: ChestId) => {
+    if (chest.phase !== 'idle' && chest.phase !== 'empty') return;
+    if (dir && prev && chest.phase === 'idle') {
+      scene.carousel.start(dir, trioFor(prev));
+      chest.swap(id);
+    } else chest.arrive(id);
   },
 });
 
@@ -178,11 +185,28 @@ game.events.on('change', () => {
 applySettings();
 
 // ---------------------------------------------------------------------------
+// Carrousel des coffres (lot 1.2) : le coffre choisi au centre, ses voisins de rareté à gauche et à droite
+// ---------------------------------------------------------------------------
+function trioFor(id: ChestId): CarouselTrio {
+  const p = game.profile;
+  const avail = CHEST_ORDER.filter((c) => chestUnlocked(p, c));
+  const i = Math.max(0, avail.indexOf(id));
+  const slot = (c: ChestId | undefined) => (c ? { id: c, count: chestStock(p, c) } : null);
+  return { l: slot(avail[i - 1]), c: { id, count: chestStock(p, id) }, r: slot(avail[i + 1]) };
+}
+scene.trio = () => trioFor(ui.selectedChest);
+
+// ---------------------------------------------------------------------------
 // Entrées sur la scène
 // ---------------------------------------------------------------------------
 stage.addEventListener('pointerdown', (e) => {
   if (ui.panelOpen || dungeon.active) return;
   const v = renderer.toVirtual(e.clientX, e.clientY);
+  const side = chest.phase === 'idle' ? scene.carousel.hit(v.x, v.y) : 0;
+  if (side) {
+    ui.stepChest(side);
+    return;
+  }
   if (chest.phase === 'opening' || chest.phase === 'revealed' || chest.hitTest(v.x, v.y)) {
     if (chest.phase === 'idle') chest.pokeHover();
     requestOpen();
@@ -194,10 +218,27 @@ stage.addEventListener('pointermove', (e) => {
     return;
   }
   const v = renderer.toVirtual(e.clientX, e.clientY);
-  const over = chest.phase === 'idle' && chest.hitTest(v.x, v.y);
-  if (over && !chest.hovered) audio.uiHover();
+  const idle = chest.phase === 'idle' && !ui.panelOpen;
+  const over = idle && chest.hitTest(v.x, v.y);
+  const side = idle && !over ? scene.carousel.hit(v.x, v.y) : 0;
+  if ((over && !chest.hovered) || (side && side !== scene.carousel.hover)) audio.uiHover();
   chest.hovered = over;
-  stage.style.cursor = over ? 'var(--cur-hand, pointer)' : '';
+  scene.carousel.hover = side;
+  stage.style.cursor = over || side ? 'var(--cur-hand, pointer)' : '';
+  // bulle de parchemin : taux, Protection du Destin, coffres disponibles
+  if (side) {
+    const a = scene.carousel.anchor(side);
+    const t = trioFor(ui.selectedChest)[side < 0 ? 'l' : 'r'];
+    const sp = renderer.toScreen(a.x, a.y);
+    if (t) ui.showChestTip(t.id, sp, 'above');
+  } else if (over) {
+    const sp = renderer.toScreen(chest.baseX + 200, chest.chestCenterY);
+    ui.showChestTip(ui.selectedChest, sp, 'right');
+  } else ui.hideChestTip();
+});
+stage.addEventListener('pointerleave', () => {
+  scene.carousel.hover = 0;
+  ui.hideChestTip();
 });
 
 // ---------------------------------------------------------------------------

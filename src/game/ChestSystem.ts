@@ -43,6 +43,14 @@ export function chestCost(p: Profile, id: ChestId): Partial<Record<CurrencyId, n
   return out;
 }
 
+/** Nombre de coffres de ce type que le joueur peut ouvrir maintenant (null = gratuit, sans limite). */
+export function chestStock(p: Profile, id: ChestId): number | null {
+  if (id === 'boss') return p.bossChests.length;
+  const cost = Object.entries(chestCost(p, id)) as [CurrencyId, number][];
+  if (!cost.length) return null;
+  return Math.max(0, Math.min(...cost.map(([k, v]) => Math.floor(p.currencies[k] / Math.max(1, v)))));
+}
+
 export function canOpen(p: Profile, id: ChestId): Result<void> {
   if (!chestUnlocked(p, id)) return fail('Coffre non débloqué.');
   if (id === 'boss' && p.bossChests.length === 0) return fail('Aucun coffre de boss disponible : vainquez un boss.');

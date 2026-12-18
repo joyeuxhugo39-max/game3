@@ -552,6 +552,13 @@ export class ChestAnimationController {
   }
 
   /** Fait apparaître un coffre directement (au chargement). */
+  /** Change de coffre sur place (carrousel : la rangée de socles fait le mouvement). */
+  swap(id: ChestId): void {
+    this.setChest(id);
+    this.resetPose();
+    this.phase = 'idle';
+  }
+
   arrive(id: ChestId): void {
     this.setChest(id);
     this.phase = 'arriving';

@@ -47,6 +47,30 @@ test('clavier : Espace ouvre le coffre suivant', async ({ page }) => {
   expect((await game(page)).opened).toBe(before.opened + 1);
 });
 
+test('carrousel : ← → et clic sur un coffre voisin changent de coffre', async ({ page }) => {
+  const { errors } = await bootGame(page, { preset: 'midgame' });
+  const sel = () => page.evaluate(() => (window as any).__test.ui.selectedChest as string);
+  await page.evaluate(() => (window as any).__test.ui.selectChest('ordinary'));
+  await advance(page, 1.5);
+  await page.keyboard.press('ArrowRight');
+  await advance(page, 0.6);
+  expect(await sel()).toBe('reinforced');
+  // le voisin de gauche (rareté inférieure) se clique
+  const pos = await page.evaluate(() => {
+    const t = (window as any).__test;
+    const a = t.scene.carousel.anchor(-1);
+    return t.renderer.toScreen(a.x, a.y + 60);
+  });
+  await page.mouse.click(pos.x, pos.y);
+  await advance(page, 0.6);
+  expect(await sel()).toBe('ordinary');
+  // au bout de la rangée, ← ne fait rien
+  await page.keyboard.press('ArrowLeft');
+  await advance(page, 0.6);
+  expect(await sel()).toBe('ordinary');
+  expect(errors).toEqual([]);
+});
+
 test('chaque rareté se révèle sans erreur', async ({ page }) => {
   const { errors } = await bootGame(page);
   for (const r of [R.common, R.uncommon, R.rare, R.epic, R.legendary, R.mythic]) {
