@@ -882,7 +882,7 @@ export function renderSettings(body: HTMLElement, ui: UI, extra: { onQuality: (q
         onchange: () => audio.uiClick(),
       }),
     );
-  const toggle = (label: string, key: 'muted' | 'reduceShake' | 'quickOpen' | 'pity', hint = '') =>
+  const toggle = (label: string, key: 'muted' | 'reduceShake' | 'quickOpen' | 'pity' | 'fastCombat' | 'showFps', hint = '') =>
     h(
       'label',
       { class: 'opt check', title: hint },
@@ -906,7 +906,9 @@ export function renderSettings(body: HTMLElement, ui: UI, extra: { onQuality: (q
       h('label', { class: 'opt' }, h('span', null, 'Qualité graphique'), quality),
       toggle('Réduire secousses et flashs', 'reduceShake', 'Accessibilité'),
       toggle('Ouverture rapide', 'quickOpen', 'Accélère les ouvertures Communes et Inhabituelles déjà découvertes'),
+      toggle('Afficher les images par seconde', 'showFps', 'Compteur en haut de l’écran'),
       h('h3', { class: 'sec' }, 'Jeu'),
+      toggle('Combats rapides (×2)', 'fastCombat', 'Les animations de combat vont deux fois plus vite. Touche V ou bouton ×1/×2 en combat'),
       toggle('Protection du Destin', 'pity', `Promotion au rang Rare après ${PITY.threshold} coffres sans Rare (voir Probabilités)`),
       h(
         'label',

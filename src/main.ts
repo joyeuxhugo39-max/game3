@@ -5,6 +5,8 @@
 import './ui/styles.css';
 import './ui/panels.css';
 import './ui/dungeon.css';
+import './ui/wood.css';
+import { applyTheme } from './render/mm/client/render/ui-art.js';
 import { audio } from './audio/AudioManager';
 import { ACTS, CHEST_ORDER, CHESTS, ChestId, Rarity } from './config/gameConfig';
 import { chestStock, chestUnlocked } from './game/ChestSystem';
@@ -43,6 +45,8 @@ const profile = () => game.profile;
 const renderer = new Renderer(stage);
 const q = (params.get('q') as Quality | null) ?? profile().settings.quality;
 renderer.setQuality(q);
+// cadres de bois, planches et parchemin de Marée Morte (lot 5.4)
+applyTheme();
 const materialsReady = renderer.loadMaterials(import.meta.env.BASE_URL);
 
 let ui!: UI;
@@ -64,7 +68,18 @@ function applyAct(): void {
 applyAct();
 
 let dungeon!: DungeonMode;
+// compteur d'images par seconde (option, lot 5.4)
+const fpsEl = h('div', { class: 'fps-meter passthrough', 'aria-hidden': 'true' });
+document.body.append(fpsEl);
+let fpsT = 0;
 renderer.onUpdate((dt, time) => {
+  fpsT += dt;
+  if (fpsT >= 0.5) {
+    fpsT = 0;
+    const on = profile().settings.showFps;
+    fpsEl.classList.toggle('on', on);
+    if (on) fpsEl.textContent = `${Math.round(renderer.fps)} i/s`;
+  }
   if (dungeon?.active) dungeon.update(dt);
   scene.update(dt, time);
   if (dungeon?.active) return;

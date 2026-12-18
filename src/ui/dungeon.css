@@ -272,8 +272,8 @@ body.mode-dungeon .hud-right .icon-btn {
 /* ---------- Tour par tour (D22) : PA, numéro du tour, coût des actions ---------- */
 .dg-hprow {
   display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-areas: 'hp hp' 'ap turn';
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: 'hp hp hp' 'ap turn speed';
   gap: 8px 14px;
   align-items: center;
 }

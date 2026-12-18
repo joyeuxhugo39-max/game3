@@ -75,6 +75,8 @@ export interface TurnView extends CombatView {
   ap: number;
   apMax: number;
   guard: number;
+  /** Coût de la prochaine Garde (0 avec Pas du vent, U22). */
+  guardCost: number;
   skillCd: number;
   potions: number;
   targetUid: number | null;
@@ -961,6 +963,7 @@ export class TurnCombat {
       ap: h?.ap ?? 0,
       apMax: TURN.ap,
       guard: h?.guard ?? 0,
+      guardCost: h ? this.cost(h, 'guard') : TURN.cost.guard,
       skillCd: h?.skillCd ?? 0,
       potions: h?.potions ?? 0,
       targetUid: h?.targetUid ?? null,

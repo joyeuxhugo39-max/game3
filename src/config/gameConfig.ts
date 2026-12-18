@@ -193,7 +193,7 @@ export interface ActDef {
   id: number;
   name: string;
   subtitle: string;
-  tier: 'Début' | 'Intermédiaire' | 'Avancé' | 'Endgame';
+  tier: 'Début' | 'Intermédiaire' | 'Avancé' | 'Ultime';
   ilvl: [number, number];
   /** Niveau des ennemis de base. */
   enemyLevel: number;
@@ -207,7 +207,7 @@ export const ACTS: readonly ActDef[] = [
   { id: 1, name: 'Cimetière de Port-Lanterne', subtitle: 'Les morts du port y gardent encore leurs trésors.', tier: 'Début', ilvl: [1, 12], enemyLevel: 4, bossId: 'warden', ambient: '#1a2233', torch: '#ff9a3c' },
   { id: 2, name: 'Mangrove', subtitle: 'Les racines y boivent une eau empoisonnée.', tier: 'Intermédiaire', ilvl: [12, 26], enemyLevel: 16, bossId: 'briarmother', ambient: '#16241a', torch: '#c9ff6a' },
   { id: 3, name: 'Marais des pendus', subtitle: 'Un médecin au masque de corbeau y soigne les morts.', tier: 'Avancé', ilvl: [26, 42], enemyLevel: 31, bossId: 'drownedking', ambient: '#0f2430', torch: '#4fd2ff' },
-  { id: 4, name: 'Volcan', subtitle: 'La lave y garde les trésors des naufrageurs.', tier: 'Endgame', ilvl: [42, 60], enemyLevel: 46, bossId: 'velzhar', ambient: '#1c0f24', torch: '#ff2d55' },
+  { id: 4, name: 'Volcan', subtitle: 'La lave y garde les trésors des naufrageurs.', tier: 'Ultime', ilvl: [42, 60], enemyLevel: 46, bossId: 'velzhar', ambient: '#1c0f24', torch: '#ff2d55' },
 ];
 
 export const MAX_ILVL = 75;

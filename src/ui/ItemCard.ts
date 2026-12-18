@@ -216,6 +216,7 @@ export function itemCard(item: Item, opts: CardOptions = {}): HTMLElement {
           {
             class: `btn small ${a.kind ?? ''}${a.disabled ? ' disabled' : ''}`,
             title: a.title,
+            'aria-disabled': a.disabled ? 'true' : undefined,
             onclick: (e: Event) => {
               e.stopPropagation();
               if (!a.disabled) a.onClick();

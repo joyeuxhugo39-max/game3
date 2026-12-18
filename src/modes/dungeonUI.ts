@@ -56,7 +56,15 @@ export class CombatHud {
   private party: HTMLElement;
   private lagHp = 1;
   private lagBoss = 1;
+  /** Bouton de vitesse des combats ×1 / ×2 (D15, lot 5.4). */
+  speedBtn: HTMLButtonElement;
   private lastHp = -1;
+
+  setSpeed(fast: boolean): void {
+    this.speedBtn.textContent = fast ? '×2' : '×1';
+    this.speedBtn.setAttribute('aria-pressed', String(fast));
+    this.speedBtn.classList.toggle('on', fast);
+  }
 
   constructor(onCmd: (c: TurnCommand) => void) {
     const mk = (id: TurnAction, label: string, key: string, icon: string, title: string) => {
@@ -90,7 +98,8 @@ export class CombatHud {
     this.hpText = h('span', { class: 'txt' });
     this.hpBox = h('div', { class: 'dg-hp' }, this.hpLag, this.hpFill, this.hpText);
     const b = this.btns;
-    const bar = h('div', { class: 'dg-hud' }, h('div', { class: 'dg-hprow' }, this.hpBox, this.apBox, this.turnBox), h('div', { class: 'dg-btns' }, b.strike.el, b.guard.el, b.break.el, b.skill.el, b.potion.el, b.end.el));
+    this.speedBtn = h('button', { class: 'dg-speed', title: 'Vitesse des combats (V)', 'aria-pressed': 'false' }, '×1');
+    const bar = h('div', { class: 'dg-hud' }, h('div', { class: 'dg-hprow' }, this.hpBox, this.apBox, this.turnBox, this.speedBtn), h('div', { class: 'dg-btns' }, b.strike.el, b.guard.el, b.break.el, b.skill.el, b.potion.el, b.end.el));
     this.bossFill = h('i', { class: 'fill' });
     this.bossLag = h('i', { class: 'lag' });
     this.bossShield = h('i', { class: 'shield' });
@@ -167,7 +176,7 @@ export class CombatHud {
       const tvb = (view as TurnView).enemies?.find((e) => e.uid === boss.uid) as TurnView['enemies'][number] | undefined;
       const it = !boss.cast && tvb?.intent && (view as TurnView).phase !== 'over' ? tvb.intent : null;
       const weak = tvb?.weak ? ` · Faible : ${tvb.weak}` : '';
-      const dmg = it && it.kind !== 'channel' && it.kind !== 'stunned' ? ` · ${it.dmg}${it.hits > 1 ? ` (×${it.hits})` : ''}` : '';
+      const dmg = it && it.kind !== 'channel' && it.kind !== 'stunned' ? ` · ${it.hits > 1 ? `${it.hits} × ${Math.round(it.dmg / it.hits)}` : it.dmg}` : '';
       this.bossCast.textContent = boss.cast ? boss.cast.name : it ? `◆ ${it.name}${dmg} · ${INTENT_HINT[it.kind]}${weak}` : '';
       this.bossCast.style.color = it ? INTENT_COLOR[it.kind] : '';
       this.boss.classList.toggle('dead', !boss.alive);
@@ -192,7 +201,7 @@ export class CombatHud {
   private updateTurn(v: TurnView): void {
     const b = this.btns;
     const mine = v.phase === 'player' && !v.busy && v.outcome === 'running';
-    const can = (a: TurnAction) => mine && (a === 'end' || (v.ap >= TURN.cost[a as Exclude<TurnAction, 'end'>] && (a !== 'skill' || v.skillCd <= 0) && (a !== 'potion' || v.potions > 0) && (a !== 'guard' || v.guard < TURN.guardMax)));
+    const can = (a: TurnAction) => mine && (a === 'end' || (v.ap >= (a === 'guard' ? v.guardCost ?? TURN.cost.guard : TURN.cost[a as Exclude<TurnAction, 'end'>]) && (a !== 'skill' || v.skillCd <= 0) && (a !== 'potion' || v.potions > 0) && (a !== 'guard' || v.guard < TURN.guardMax)));
     for (const k of Object.keys(b) as TurnAction[]) b[k].el.classList.toggle('disabled', !can(k));
     b.skill.cd.style.height = `${(v.skillCd / TURN.skillCd) * 100}%`;
     b.skill.sub.textContent = v.skillCd > 0 ? `${v.skillCd} t.` : '';

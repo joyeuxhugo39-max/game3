@@ -2,7 +2,7 @@
  * CONTENU DU COMBAT — ennemis, élites, boss et rencontres des 4 actes.
  *
  * Principe de difficulté : on n'augmente pas seulement les PV. Chaque palier
- * (Début → Endgame) ajoute des mécaniques qui demandent des décisions :
+ * (Début → Ultime) ajoute des mécaniques qui demandent des décisions :
  * - attaques PARABLES (or) : parer au bon moment, ou changer de couloir ;
  * - attaques IMPARABLES (rouge) : il faut changer de couloir ;
  * - attaques de ZONE totale (violet) : impossible d'esquiver, il faut parer ;

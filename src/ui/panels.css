@@ -903,7 +903,7 @@ h3.sec {
 }
 .forge-row.sel {
   border-color: var(--gold);
-  background: rgba(214, 164, 76, 0.08);
+  background: rgba(214, 164, 76, 0.05);
 }
 .forge-row:hover {
   border-color: rgba(214, 164, 76, 0.3);
@@ -1660,7 +1660,7 @@ h3.sec {
 .npc-bub {
   position: relative;
   padding: 7px 9px 8px;
-  background: linear-gradient(180deg, #efe0b8, #dcc596);
+  background: linear-gradient(180deg, #efe0b8, #dcc596) #e5d3a7;
   color: #2a1a0c;
   border: 2px solid #5a3a1c;
   border-radius: 3px;

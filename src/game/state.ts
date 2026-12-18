@@ -38,6 +38,10 @@ export interface Settings {
   pity: boolean;
   /** Recyclage automatique des nouveaux objets jusqu'à cette rareté (−1 : désactivé) ; jamais les uniques. */
   autoSalvage: number;
+  /** Combats à vitesse ×2 (D15, lot 5.4). */
+  fastCombat: boolean;
+  /** Compteur d'images par seconde (lot 5.4). */
+  showFps: boolean;
 }
 
 export interface LifetimeStats {
@@ -177,7 +181,7 @@ export function unpackItem(s: SavedItem): Item {
 }
 
 export function defaultSettings(): Settings {
-  return { master: 0.8, sfx: 0.9, music: 0.55, muted: false, quality: 'high', reduceShake: false, quickOpen: true, pity: true, autoSalvage: -1 };
+  return { master: 0.8, sfx: 0.9, music: 0.55, muted: false, quality: 'high', reduceShake: false, quickOpen: true, pity: true, autoSalvage: -1, fastCombat: false, showFps: false };
 }
 
 function emptyStats(): LifetimeStats {

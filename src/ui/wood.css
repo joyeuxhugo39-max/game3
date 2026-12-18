@@ -1,0 +1,118 @@
+/*
+ * Bois et parchemin (lot 5.4, U17) : les panneaux reprennent le cadre de bois riveté, les planches et le parchemin
+ * de Marée Morte (`ui-art.js`, images posées sur :root par `applyTheme`). Un pixel d'art = 2 px CSS.
+ * L'intérieur des panneaux reste sombre (bois teinté) : les couleurs de rareté sont réglées pour un fond sombre.
+ */
+
+:root {
+  --wood-dark: linear-gradient(180deg, rgba(14, 8, 5, 0.84), rgba(9, 5, 3, 0.9));
+}
+
+/* panneaux : cadre de bois, planches teintées */
+.panel {
+  background:
+    var(--wood-dark),
+    var(--plank-img, none) 0 0 / 64px 32px repeat,
+    #160d08;
+  border: 16px solid #3a2414;
+  border-image: var(--frame-img) 16 round;
+  image-rendering: pixelated;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+}
+.panel::before,
+.panel::after {
+  content: none;
+}
+
+/* petits panneaux du HUD : cadre plus fin (une planche et un liseré de laiton) */
+.hud-top .panel,
+.toast.panel,
+.tip-card.panel,
+.objectives {
+  border: 3px solid #120a06;
+  border-image: none;
+  box-shadow:
+    inset 0 0 0 2px #8a5a32,
+    inset 0 0 0 3px #1a0e06,
+    0 8px 22px rgba(0, 0, 0, 0.6);
+}
+.objectives {
+  background:
+    var(--wood-dark),
+    var(--plank-img, none) 0 0 / 64px 32px repeat,
+    #160d08;
+}
+
+/* en-tête des fenêtres : bandeau de parchemin, encre brune */
+.modal-head {
+  margin: -2px -2px 0;
+  padding: 10px 14px 8px 20px;
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(255, 246, 220, 0) 50%, rgba(122, 74, 26, 0.3) 100%),
+    var(--parch-img, none) 0 0 / 96px 96px repeat,
+    #e6cf9c;
+  border-bottom: 3px solid #3a2414;
+  box-shadow: 0 3px 0 #120a06;
+}
+.modal-head h2 {
+  color: #3a1e08;
+  text-shadow: 0 1px 0 rgba(255, 240, 200, 0.6);
+}
+.modal-head .close-x {
+  color: #3a1e08;
+  background: rgba(255, 240, 200, 0.25);
+  border: 2px solid #5a3a1c;
+}
+.modal-head .close-x:hover,
+.modal-head .close-x:focus-visible {
+  color: #120a06;
+  background: rgba(255, 240, 200, 0.6);
+}
+
+/* monnaies : pastilles de bois cerclées de laiton */
+.cur {
+  background:
+    var(--wood-dark),
+    var(--plank-img, none) 0 0 / 64px 32px repeat,
+    #160d08;
+  border: 2px solid #120a06;
+  box-shadow: inset 0 0 0 2px #6a4428;
+}
+
+/* compteur d'images par seconde (option) */
+.fps-meter {
+  position: fixed;
+  left: 50%;
+  top: 4px;
+  transform: translateX(-50%);
+  z-index: 90;
+  display: none;
+  padding: 2px 8px;
+  font: 600 12px/1.3 var(--font-body);
+  font-variant-numeric: tabular-nums;
+  color: #f6e9c6;
+  background: rgba(10, 6, 4, 0.8);
+  border: 1px solid #6a4428;
+  pointer-events: none;
+}
+.fps-meter.on {
+  display: block;
+}
+
+/* vitesse des combats ×1 / ×2 */
+.dg-speed {
+  grid-area: speed;
+  min-width: 36px;
+  min-height: 28px;
+  padding: 2px 8px;
+  font: 700 13px/1 var(--font-title);
+  color: var(--ink-dim);
+  background: rgba(10, 6, 4, 0.75);
+  border: 2px solid #5a3a1c;
+  cursor: var(--cur-hand, pointer);
+}
+.dg-speed.on {
+  color: #1a1206;
+  background: var(--gold-hi);
+  border-color: #f6dc98;
+}

@@ -73,6 +73,7 @@ export class DungeonMode {
     this.arena.localId = this.localId;
     this.arena.skillKey = KEYS.skill;
     this.hud = new CombatHud((c) => this.command(c));
+    this.hud.speedBtn.addEventListener('click', () => this.toggleSpeed());
     this.arena.onCallout = (t, k) => this.hud.callout(t, k);
     this.layer = h('div', { class: 'dg-layer' });
     window.addEventListener('keydown', (e) => this.onKey(e));
@@ -500,6 +501,7 @@ export class DungeonMode {
     this.arena.reset();
     this.arena.setEquipment(g.profile.equipped);
     this.hud.reset();
+    this.hud.setSpeed(this.game.profile.settings.fastCombat);
     this.hud.el.classList.remove('idle');
     this.fightClock = 0;
     this.endTimer = 0;
@@ -564,7 +566,8 @@ export class DungeonMode {
     const sim = this.sim;
     if (!sim || (this.phase !== 'combat' && this.phase !== 'after')) return;
     if (this.tipOpen && performance.now() > this.tipOpen.until) this.closeTip();
-    sim.update(dt * this.timeScale);
+    sim.update(dt * this.timeScale * (this.timeScale < 1 ? 1 : this.speed));
+    this.arena.speed = this.speed;
     this.fightClock += dt;
     const events = sim.drainEvents();
     const view = sim.view();
@@ -765,6 +768,19 @@ export class DungeonMode {
   // Entrées
   // =========================================================================
 
+  /** Vitesse des combats ×1 / ×2 (D15) : réglage sauvegardé, appliqué aussitôt. */
+  private toggleSpeed(): void {
+    const fast = !this.game.profile.settings.fastCombat;
+    this.game.updateSettings({ fastCombat: fast });
+    this.hud.setSpeed(fast);
+    audio.uiClick();
+  }
+
+  /** Échelle de temps du combat : vitesse choisie, ralentie pendant un conseil de tutoriel. */
+  private get speed(): number {
+    return this.game.profile.settings.fastCombat ? 2 : 1;
+  }
+
   private onKey(e: KeyboardEvent): void {
     if (!this.active) return;
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
@@ -775,6 +791,7 @@ export class DungeonMode {
       return;
     }
     if (this.phase !== 'combat') return;
+    if (e.code === 'KeyV' && !e.repeat) return void (e.preventDefault(), this.toggleSpeed());
     if (e.repeat && e.code !== 'Space') return;
     let c: TurnCommand | null = null;
     const ACT: Record<string, TurnAction> = { Digit1: 'strike', Digit2: 'guard', Digit3: 'break', Digit4: 'skill', Digit5: 'potion', Numpad1: 'strike', Numpad2: 'guard', Numpad3: 'break', Numpad4: 'skill', Numpad5: 'potion', Space: 'end', Enter: 'end', NumpadEnter: 'end' };

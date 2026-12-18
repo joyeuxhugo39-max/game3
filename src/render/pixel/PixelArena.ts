@@ -531,7 +531,11 @@ export class PixelArena {
     }
   }
 
+  /** Vitesse des combats (×1 / ×2, D15) : les animations suivent la simulation. */
+  speed = 1;
+
   update(dt: number): void {
+    dt *= this.speed;
     this.time += dt;
     const step = (f: ActorFx) => {
       if (f.atk > 0) {
