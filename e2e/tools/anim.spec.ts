@@ -45,6 +45,11 @@ test(`animation ${name}`, async ({ page, browser }) => {
   if (scene === 'chest') {
     if (!(rarity in R)) throw new Error(`rareté inconnue : ${rarity}`);
     await page.evaluate((r) => (window as any).__test.openChest(r), R[rarity]);
+  } else if (scene === 'carousel') {
+    // carrousel des coffres : --keys 0.3:ArrowRight,1.2:ArrowLeft…
+    await applyPreset(page, 'midgame');
+    await page.evaluate(() => (window as any).__test.ui.selectChest('ordinary'));
+    await advance(page, 1.5);
   } else if (scene === 'combat' || scene === 'boss' || scene === 'act1') {
     await applyPreset(page, scene === 'boss' ? 'veteran' : 'midgame');
     // --tips : conseils du tutoriel réactivés (le préréglage les marque comme vus)

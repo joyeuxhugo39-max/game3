@@ -3,7 +3,7 @@
  * Point d'entrée des outils visuels (multi-plateforme, sans dépendance).
  *
  *   node scripts/visual.mjs capture [--only a,b] [--label nom] [--size 1600x900] [--clip x,y,l,h] [--mobile]
- *   node scripts/visual.mjs anim --scene chest|idle|combat|boss [--rarity legendary]
+ *   node scripts/visual.mjs anim --scene chest|carousel|idle|combat|boss [--rarity legendary]
  *                              [--fps 15] [--duration 5] [--act 1] [--name nom] [--size 1280x720] [--tips]
  *                              [--boss-hp 0.61]   (scène boss : vie du gardien en fraction, pour voir un changement de phase)
  *   node scripts/visual.mjs perf [--scenes hall,chest,combat,boss] [--frames 240] [--label nom] [--size 1280x720]

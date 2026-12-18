@@ -44,6 +44,7 @@ Le jeu se joue au clavier et à la souris.
 | Dans la salle des coffres | |
 |---|---|
 | Clic sur le coffre, `Espace` ou `Entrée` | ouvrir ; pendant l'ouverture : accélérer ; après : garder et continuer |
+| Bouton `×10` à droite d'« Ouvrir » | ouvrir jusqu'à dix coffres d'un coup (dès 10 coffres ouverts) ; résumé en tuiles. Options : recyclage automatique des basses raretés (jamais les uniques ni les objets verrouillés) |
 | Clic sur un coffre voisin, `←` `→` | choisir le coffre (rareté inférieure à gauche, supérieure à droite) ; survol : taux et Protection du Destin |
 | `E` / `R` / `V` | équiper / recycler / vendre l'objet révélé |
 | `I` `C` `F` `D` `K` | sac, héros, forge, donjons, codex |

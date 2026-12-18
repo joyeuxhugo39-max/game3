@@ -300,12 +300,22 @@ export class PixelChest {
           else if (!outer) {
             // dessous du couvercle : bois sombre, éclairé par la lueur du coffre
             const plank = Math.floor(s.u * 5);
-            c = shadePx(wood[hash2(plank, Math.floor(x / 13), 7) > 0.5 ? 2 : 1], lit + 0.35);
-            if (Math.floor(s.u * 5 + 0.08) !== plank) c = wood[0];
-            if (sd !== 99) c = metal[1];
-            // la lueur du coffre éclaire surtout le bas du couvercle (près de l'ouverture)
+            c = shadePx(wood[hash2(plank, Math.floor(x / 13), 7) > 0.5 ? 2 : 1], lit);
+            if (hash2(Math.floor((x + plank * 3) / 5), plank, 9) < 0.1) c = wood[1];
+            const seamRow = Math.floor(s.u * 5 + 0.08) !== plank;
+            if (sd !== 99) {
+              const hw = (G.strapW - 1) / 2;
+              c = metal[sd === -hw ? 2 : sd === hw ? 0 : 1];
+            }
+            // la lueur du coffre éclaire surtout le bas du couvercle (près de l'ouverture) ;
+            // plafonnée pour que planches et ferrures restent lisibles sous la lumière de la révélation
             const near = 1 - Math.abs(s.u - 0.5) * 1.2;
-            c = mixPx(c, glowC, Math.min(0.6, glow * 0.4 * (0.5 + 0.5 * near)));
+            c = mixPx(c, glowC, Math.min(0.22, glow * 0.18 * (0.5 + 0.5 * near)));
+            if (seamRow && sd === 99) c = wood[0];
+            // planches verticales du dessous (joints sombres) et ombre vers le bord libre du couvercle
+            if (sd === 99 && (x - 2) % 9 === 0) c = wood[0];
+            else if (sd === 99 && (x - 2) % 9 === 1) c = shadePx(c, 1.12);
+            c = shadePx(c, 0.78 + 0.22 * Math.max(0, near));
             if (x < 2 || x >= W - 2) c = wood[0];
           } else if (x < edgeW || x >= W - edgeW) c = trim[x < W / 2 ? 3 : 2];
           else if (s.band) c = trim[ry === r0 && s.light > 0.3 ? 3 : 2];

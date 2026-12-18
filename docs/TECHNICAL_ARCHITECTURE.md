@@ -74,6 +74,15 @@ README.md                 présentation publique, commandes, crédits
   appelé (il créerait un second AudioContext). Les copies appellent `Math.random` : chaque appel passe par
   `withRng`, qui leur prête le générateur propre à l'audio puis rend `Math.random` (leçon T3 ; test
   `tests/mmBridge.test.ts`).
+- Scènes en pixels (lot 1) : `src/render/pixel/` — `PixelStage` (toile d'art 320×180 posée à échelle entière),
+  `TitleScene` (écran titre vivant, sa propre boucle rAF, arrêtée à l'entrée), `CellarScene` (cave du hall : décor
+  cuit une fois en trois variantes sombre / normale / éclairée, révélées par un masque de lumière à chaque image),
+  `PixelChest` (coffre dessiné pixel par pixel dans un `Uint32Array` ; couvercle = profil tourné autour de la
+  charnière puis projeté), `PixelPedestal` (socle de pierre, version assombrie mise en cache), `ChestCarousel`
+  (trois socles, rotation en arc, coffres et socles mis en cache par pas d'échelle de 0,05). Unité commune : `vpp`
+  (unités virtuelles par pixel d'art, ≈ 5 de 1280 à 1920 px de large) ; positions calées sur la grille d'art.
+  Hasard : `mulberry32` / `hash2` uniquement (jamais `Math.random`, T3). Curseur : `src/ui/cursor.ts` (variables
+  CSS `--cur`, `--cur-hand`, repli `auto` / `pointer` ; aucun test ne dépend du curseur).
 - Sons enregistrés (D19) : `src/audio/SampleBank.ts`, fichiers servis depuis `public/audio/` ; rien n'est chargé
   au démarrage, un son pas encore prêt ou absent joue sa version synthétisée (`AudioManager.sample(fichier, opts,
   repli)`).

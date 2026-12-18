@@ -62,6 +62,8 @@ Répartition d'effort visée : 35 % art · 25 % animations/VFX · 15 % gameplay/
 | U14 | ~~Révélation en 1280×720 : carte d'objet plus haute que l'espace (500 px), « Équiper / Vendre » sous le pli d'une carte qui défile ; titre de rareté coupé par la carte ; annonces « Niveau » / « Nouveau » posées sur l'objet révélé~~ **corrigé en P3.10** (corps qui défile + pied fixe, hauteur réelle ; intertitres dans la bande du haut) | 3 (UI) | `artifacts/floor/p310-cards2.png`, `p310-banners2.png` |
 | U15 | Boutons d'action désactivés des cartes d'objet (« Équiper » quand le niveau requis manque) : seulement la classe `disabled` (grisé, clic ignoré), ni attribut `disabled` ni `aria-disabled` — un lecteur d'écran les annonce actifs. Ajouter `aria-disabled="true"` dans `ui/ItemCard.ts` | 3 (UI) | parcours de mise en ligne, `artifacts/release-preview/` |
 | U16 | Libellé anglais « Endgame » dans le panneau Donjons (palier de l'acte 4 : « Acte 4 · Endgame ») → « Ultime » ou « Fin de partie » | 3 (UI) | `artifacts/ui-audit/release/panel-dungeon.json` |
+| U17 | HUD et panneaux encore au style sombre doré, en décalage avec la cave en pixels (prévu : bois et parchemin, lot 5) | 3 (UI) | `artifacts/captures/lot1-1600/hall.png` |
+| U18 | Coffres verrouillés absents du carrousel (socle nu) : un aperçu grisé « à débloquer » motiverait davantage | 3 (UI) | `artifacts/anim/carousel/sheet.png` |
 | N2 | L'arrêt sur image (`hitStop`, P3.8) et le ralenti de la parade parfaite (`slowMotion`) ralentissent la **simulation** : juste en solo, impossible en duel (un client ne ralentit pas une simulation partagée) → arrêt purement visuel à prévoir | 5 | TECHNICAL_ARCHITECTURE (VFX) |
 | G1 | 4 actes aux noms différents des 5 zones demandées | 4 | voir D2 |
 | G2 | 16 types d'ennemis + 4 boss, mais silhouettes insuffisamment distinctes (cf. A3) ; cible ≥ 15 types **visuellement** distincts | 4 | spec |
@@ -731,7 +733,7 @@ réelle (preuve citée) ; **intervention manuelle** = impossible depuis la sessi
 |---|---|---|
 | Mise en route | fetch, run Actions vert (50037381722), D14-D19 au journal | fait 18/12 |
 | 0 Fondations | 0.1 inventaire ✓ · 0.2 moteur pixel et son ✓ · 0.3 renommage ✓ (loot:report identique hormis les noms de coffres) · 0.4 crédits ✓ · revue de fin de lot ✓ (§8.1) | **fini 18/12** |
-| 1 Premières impressions et coffres | 1.0 titre vivant + curseur · 1.1 cave · 1.2 carrousel · 1.3 coffre et socle · 1.4 frictions | en cours |
+| 1 Premières impressions et coffres | 1.0 titre vivant + curseur ✓ · 1.1 cave ✓ · 1.2 carrousel ✓ · 1.3 coffre et socle ✓ · 1.4 frictions (×N, recyclage auto) ✓ · revue de fin de lot ✓ (§8.2) | **fini 18/12** |
 | 2 Objets et héros | 2.1 icônes · 2.2 héros · 2.3 ensembles · 2.4 artisanat, gemmes, scellés | à faire |
 | 3 Combat au tour par tour | conception, vue, intentions, faiblesses, clés, victoire de boss | à faire |
 | 4 Zones 1-3 | ambiances, coffre d'expédition, surprises, donjon infini | à faire |
@@ -761,3 +763,38 @@ héros, police, icône ; 0 erreur console).
 
 Verdict : **VALIDÉ** pour un lot de fondations. Le son de Marée Morte ne peut pas être écouté dans la session :
 vérifié par le code et les tests ; écoute demandée au propriétaire.
+
+### 8.2 Revue de fin du lot 1 — 18/12/2026 (cycle complet, skills `perfect-ui`, `perfect-animation`, `game-review`)
+
+Livré : écran titre vivant (galion dans la tempête, pluie, éclairs ≤ 3/s bleutés, logo pixel, musique `sea`, ressac et
+vent) ; curseur sabre 32×32 (variante « main » sur les cliquables, repli système) ; hall = cave de La Sirène Borgne
+(lanternes, bougies, poussière dans le rai de lumière, gigue `day`, gouttes et craquements) ; carrousel à trois socles
+(voisins cliquables, ← →, rotation en arc 320 ms, compteur « xN », grisé à 0, bulle de parchemin avec taux et
+Protection du Destin) ; coffre et socle en pixels (6 styles, couvercle en 3D projetée, runes) ; « Ouvrir ×N » avec
+résumé en tuiles et recyclage automatique (jamais uniques ni verrouillés, testé).
+
+Preuves : `npm run check` 64/64 ; `test:smoke` 10/10 (nouveaux parcours : carrousel, Ouvrir ×N) ; `test:visual`
+12/12 après régénération (relues : `hall`, `reveal-legendary`, `reveal-mythic`, `panel-inventory`, `dungeon-combat`,
+`dungeon-map`), puis 12/12 à la relance (stable). Les scènes de donjon ont changé d'équipement : les torches du hall
+ne puisent plus dans `Math.random` (réservées à l'arène), la suite du préréglage est décalée, de façon déterministe.
+`perf` (`artifacts/perf/lot1`, `lot1-b`) : médianes hall 121,1 / coffre 125,0 / combat 125,1 / boss 120,2 ms contre
+119,7 / 123,9 / 120,8 / 119,1 (refonte-base) : ≤ +3,6 % ; p95 coffre +4 %, combat +8,7 % (premier passage +21 % :
+bruit, non reproduit). `ui:audit --strict` hall, sac, forge, taux : 0 erreur (avertissements anciens de 11 px).
+Captures : `artifacts/captures/lot1-1600/hall.png`, `lot1-1280/hall-fresh.png`, `lot1-r6/` (6 raretés) ; planches
+`artifacts/anim/carousel/sheet.png` (nouvelle scène `--scene carousel`) et `artifacts/anim/px-legend/`.
+Build : JS 907 kB (gzip 343 kB), `dist/` 3,7 Mo, audio enregistré 0 Mo (tout synthétisé) ; `__test` absent du build.
+
+| Axe | Note | Constats |
+|---|---|---|
+| Lisibilité | 8 | coffre central dominant, voisins plus petits et sombres ; nom du coffre voilé de sombre (il passait sur la pierre du socle en 1280×720 : corrigé) ; compteur « xN » au lieu d'un nombre nu |
+| Direction artistique | 8 | cave chaude et cohérente avec les sprites de MM ; dessous du couvercle ouvert trop plat (aplat ocre sous la lumière) : planches et joints ajoutés ; reste : HUD et panneaux encore au style sombre doré (lot 5 : bois et parchemin) |
+| Animation | 8 | rotation du carrousel en arc, sans saut entre images voisines ; ouverture en 10 étapes conservée (planche px-legend) |
+| Game feel | 8 | ×10 en un clic, résumé lisible, recyclage auto ; son vérifié par le code seulement |
+| UI/UX | 8 | 0 erreur d'audit ; résumé ×N d'abord en grandes cartes débordantes : refait en tuiles + fiche |
+| Cohérence documentaire | 8 | §8 à jour ; README (commandes) ; architecture des modules pixel à compléter au lot 2 |
+| Robustesse technique | 9 | tests verts, références stables, perf inchangée, 0 erreur console |
+| Règles du projet | 9 | D6 (×N = N tirages indépendants aux taux affichés, pitié identique, testé) ; aucun asset externe |
+
+Verdict : **VALIDÉ**. Défauts reportés : U17 HUD et panneaux au style du lot 5 ; U18 coffres verrouillés invisibles
+dans le carrousel (socle nu) — un aperçu grisé « à débloquer » serait plus motivant (lot 5). Le son (tempête, cave,
+gigue) est à écouter en ligne par le propriétaire.

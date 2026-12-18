@@ -143,7 +143,7 @@ export class ChestCarousel {
         ctx.drawImage(cv, x, y, pc.PW * vpp, pc.PH * vpp);
         if (!center && !anim && en.slot.count !== null) {
           const n = en.slot.count;
-          const tc = textCanvas(String(Math.min(999, n)), n > 0 ? '#f2c14a' : '#8a8494', '#140c08', 1);
+          const tc = textCanvas('x' + Math.min(999, n), n > 0 ? '#f2c14a' : '#8a8494', '#140c08', 1);
           const tx = Math.round(p.x / vpp - tc.width / 2) * vpp;
           const ty = Math.round(p.y / vpp + ped.footY + 2) * vpp;
           ctx.drawImage(tc, tx, ty, tc.width * vpp, tc.height * vpp);

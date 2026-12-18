@@ -71,6 +71,27 @@ test('carrousel : ← → et clic sur un coffre voisin changent de coffre', asyn
   expect(errors).toEqual([]);
 });
 
+test('Ouvrir ×N : dix coffres d\u2019un coup, résumé, recyclage automatique', async ({ page }) => {
+  const { errors } = await bootGame(page, { preset: 'midgame' });
+  await page.evaluate(() => {
+    const t = (window as any).__test;
+    t.game.updateSettings({ autoSalvage: 0 });
+    t.ui.selectChest('ordinary');
+  });
+  await advance(page, 1.5);
+  const before = await game(page);
+  const btn = page.locator('.open-many');
+  await expect(btn).toBeVisible();
+  await expect(btn).toHaveText('×10');
+  await btn.click();
+  await expect(page.locator('.many-grid .many-cell')).toHaveCount(10);
+  const after = await game(page);
+  expect(after.opened).toBe(before.opened + 10);
+  const salvaged = await page.locator('.many-cell.salvaged').count();
+  expect(after.inv).toBe(before.inv + 10 - salvaged);
+  expect(errors).toEqual([]);
+});
+
 test('chaque rareté se révèle sans erreur', async ({ page }) => {
   const { errors } = await bootGame(page);
   for (const r of [R.common, R.uncommon, R.rare, R.epic, R.legendary, R.mythic]) {

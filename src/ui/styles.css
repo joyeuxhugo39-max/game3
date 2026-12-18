@@ -699,7 +699,10 @@ button:focus-visible,
 
 .chest-name {
   min-width: 230px;
+  padding: 4px 28px 6px;
   text-align: center;
+  /* voile sombre : le nom reste lisible quand il passe sur la pierre du socle (1280×720) */
+  background: radial-gradient(ellipse 60% 70% at 50% 55%, rgba(8, 6, 4, 0.78), rgba(8, 6, 4, 0.45) 55%, transparent 100%);
 }
 
 .chest-name .n {
@@ -713,7 +716,7 @@ button:focus-visible,
 
 .chest-name .c {
   font-size: 12px;
-  color: var(--ink-dim);
+  color: #c9bba0;
   text-shadow: 0 1px 4px #000;
 }
 
