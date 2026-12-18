@@ -435,7 +435,7 @@ export function renderCodex(body: HTMLElement, ui: UI): void {
           h(
             'div',
             { class: `codex-card r${u.rarity}` },
-            h('img', { src: iconDataUrl({ icon: base.icon, rarity: u.rarity, uniqueId: u.id, metal: u.palette.metal, glow: u.palette.glow }, 96), alt: '' }),
+            h('img', { src: iconDataUrl({ icon: base.icon, baseId: base.id, rarity: u.rarity, uniqueId: u.id, metal: u.palette.metal, glow: u.palette.glow }, 96), alt: '' }),
             h('div', { class: 'cc-body' }, h('div', { class: 'cc-name' }, u.name, u.coveted ? h('span', { class: 'tag coveted' }, 'Très recherché') : null), h('div', { class: 'cc-sub' }, `${RARITIES[u.rarity].name} · ${base.name} · ×${n}`), h('div', { class: 'cc-power' }, h('b', null, u.power.name), ' — ', u.power.text), h('div', { class: 'cc-src faint' }, src)),
           ),
         );
@@ -463,7 +463,7 @@ export function renderCodex(body: HTMLElement, ui: UI): void {
           h(
             'div',
             { class: `arm-item${mask ? '' : ' locked'}`, title: mask ? `${b.name} — niv. ${b.minIlvl}+` : `Inconnu — apparaît dès le niveau d’objet ${b.minIlvl}` },
-            mask ? h('img', { src: iconDataUrl({ icon: b.icon, rarity: Math.max(0, best) as Rarity }, 64), alt: '' }) : glyph(b.icon, 'rgba(255,255,255,0.07)', 'arm-sil'),
+            mask ? h('img', { src: iconDataUrl({ icon: b.icon, baseId: b.id, rarity: Math.max(0, best) as Rarity }, 64), alt: '' }) : glyph(b.icon, 'rgba(255,255,255,0.07)', 'arm-sil'),
             h('span', null, mask ? b.name : '???'),
             pips,
           ),

@@ -8,6 +8,7 @@ import { RARITIES, Rarity } from '../config/gameConfig';
 import { hexToRgb } from '../core/math';
 import { BASES_BY_ID } from '../loot/itemData';
 import { UNIQUES_BY_ID } from '../loot/uniques';
+import { pixelItemIcon } from './pixel/ItemPixelIcons';
 import { createCanvas } from './sprites';
 
 const MATERIALS: Record<Rarity, [string, string, string]> = {
@@ -32,6 +33,13 @@ export function iconPath(name: string): Path2D {
 
 export interface IconSpec {
   icon: string;
+  /** Base de l'objet : icône pixel de Marée Morte si elle existe (lot 2.1). */
+  baseId?: string;
+  /** Graine de variante (identifiant de l'objet). */
+  seed?: string;
+  element?: string;
+  /** Lueur de rareté derrière l'icône pixel (vrai par défaut ; la scène du coffre a la sienne). */
+  halo?: boolean;
   rarity: Rarity;
   uniqueId?: string;
   /** Palette forcée [ombre, moyen, reflet]. */
@@ -41,11 +49,14 @@ export interface IconSpec {
 
 const iconCache = new Map<string, HTMLCanvasElement>();
 
-export function specForItem(item: { baseId: string; rarity: Rarity; uniqueId?: string }): IconSpec {
+export function specForItem(item: { id?: string; baseId: string; rarity: Rarity; uniqueId?: string; element?: string }): IconSpec {
   const base = BASES_BY_ID[item.baseId];
   const u = item.uniqueId ? UNIQUES_BY_ID[item.uniqueId] : undefined;
   return {
     icon: base?.icon ?? 'crossed-swords',
+    baseId: item.baseId,
+    seed: item.id,
+    element: item.element && item.element !== 'physical' ? item.element : base?.element,
     rarity: item.rarity,
     uniqueId: item.uniqueId,
     metal: u?.palette.metal,
@@ -54,10 +65,41 @@ export function specForItem(item: { baseId: string; rarity: Rarity; uniqueId?: s
 }
 
 /** Rend (avec cache) l'illustration d'un objet sur un canvas carré. */
+const keyOf = (spec: IconSpec, size: number) => `${spec.baseId ?? spec.icon}|${spec.rarity}|${spec.uniqueId ?? ''}|${spec.seed ?? ''}|${spec.element ?? ''}|${spec.halo === false ? 0 : 1}|${size}`;
+
+/**
+ * Icône pixel (lot 2.1) posée au centre d'un carré `size` à l'échelle entière la plus grande ; une lueur douce
+ * de la couleur de rareté derrière les objets Épiques et au-delà.
+ */
+function renderPixel(spec: IconSpec, size: number): HTMLCanvasElement | null {
+  if (!spec.baseId) return null;
+  const scale = Math.max(1, Math.floor(size / 16));
+  const px = pixelItemIcon({ baseId: spec.baseId, rarity: spec.rarity, seed: spec.seed, uniqueId: spec.uniqueId, element: spec.element }, scale);
+  if (!px) return null;
+  const c = createCanvas(size, size);
+  const g = c.getContext('2d')!;
+  if (spec.rarity >= Rarity.Epic && spec.halo !== false) {
+    const { r, g: gg, b } = hexToRgb(spec.glow ?? RARITIES[spec.rarity].color);
+    const rg = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    rg.addColorStop(0, `rgba(${r},${gg},${b},${spec.rarity >= Rarity.Legendary ? 0.32 : 0.22})`);
+    rg.addColorStop(1, `rgba(${r},${gg},${b},0)`);
+    g.fillStyle = rg;
+    g.fillRect(0, 0, size, size);
+  }
+  g.imageSmoothingEnabled = false;
+  g.drawImage(px, Math.round((size - px.width) / 2), Math.round((size - px.height) / 2));
+  return c;
+}
+
 export function renderIcon(spec: IconSpec, size = 256): HTMLCanvasElement {
-  const key = `${spec.icon}|${spec.rarity}|${spec.uniqueId ?? ''}|${size}`;
+  const key = keyOf(spec, size);
   const hit = iconCache.get(key);
   if (hit) return hit;
+  const pixel = renderPixel(spec, size);
+  if (pixel) {
+    iconCache.set(key, pixel);
+    return pixel;
+  }
   const c = createCanvas(size, size);
   const g = c.getContext('2d')!;
   const path = iconPath(spec.icon);
@@ -156,7 +198,7 @@ export function renderGlyph(name: string, color: string, size = 64): HTMLCanvasE
 /** Données d'URL pour l'usage en CSS / <img>. */
 const urlCache = new Map<string, string>();
 export function iconDataUrl(spec: IconSpec, size = 128): string {
-  const key = `${spec.icon}|${spec.rarity}|${spec.uniqueId ?? ''}|${size}`;
+  const key = keyOf(spec, size);
   let u = urlCache.get(key);
   if (!u) {
     u = renderIcon(spec, size).toDataURL('image/png');

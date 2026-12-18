@@ -94,7 +94,7 @@ function doOpen(force?: Rarity): void {
   const seen = profile().seenRarity[item.rarity];
   const quick = profile().settings.quickOpen && seen && item.rarity <= Rarity.Uncommon;
   lastResult = res.value;
-  chest.open(item, renderIcon(specForItem(item)), { quick, skippable: seen });
+  chest.open(item, renderIcon({ ...specForItem(item), halo: false }), { quick, skippable: seen });
   ui.setBusy(true, seen);
 }
 

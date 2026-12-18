@@ -1330,3 +1330,14 @@ h3.sec {
 .credits-list a {
   color: var(--gold-hi);
 }
+
+/* Icônes d'objets en pixels (lot 2.1) : agrandies sans lissage */
+.tile img,
+.card-icon,
+.forge-row img,
+.forge-icon,
+.codex-card img,
+.arm-item img,
+.many-grid img {
+  image-rendering: pixelated;
+}

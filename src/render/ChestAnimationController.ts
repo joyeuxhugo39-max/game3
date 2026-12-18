@@ -1052,7 +1052,8 @@ export class ChestAnimationController {
     if (!this.itemIcon || this.disp.alpha <= 0.01 || this.disp.scale <= 0.01) return;
     const R = this.rarity;
     const { x, y, scale } = this.itemPos;
-    const size = 215 * scale;
+    // icône pixel 16×16 : 2 pixels d'art par pixel d'icône (même grille que la scène)
+    const size = (this.pixel ? 32 * this.vpp : 215) * scale;
     const c = hexToRgb(RARITIES[R].color);
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
@@ -1065,6 +1066,16 @@ export class ChestAnimationController {
     ctx.fillStyle = hg;
     ctx.fillRect(x - halo / 2, y - halo / 2, halo, halo);
     ctx.restore();
+    // voile sombre derrière l'objet : une icône claire (or, argent) reste lisible dans la lumière de sa rareté
+    ctx.save();
+    ctx.globalAlpha = this.disp.alpha * 0.7;
+    const vg = ctx.createRadialGradient(x, y, 0, x, y, size * 0.62);
+    vg.addColorStop(0, 'rgba(10,6,4,0.85)');
+    vg.addColorStop(0.6, 'rgba(10,6,4,0.55)');
+    vg.addColorStop(1, 'rgba(10,6,4,0)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(x - size * 0.62, y - size * 0.62, size * 1.24, size * 1.24);
+    ctx.restore();
     // l'objet tourne sur lui-même (rotation Y simulée)
     ctx.save();
     ctx.globalAlpha = this.disp.alpha;
@@ -1073,6 +1084,7 @@ export class ChestAnimationController {
     const flat = Math.abs(spinX) < 0.08 ? 0.08 * Math.sign(spinX || 1) : spinX;
     ctx.scale(flat, 1);
     ctx.rotate(Math.sin(time * 1.3) * 0.04);
+    ctx.imageSmoothingEnabled = false; // icône en pixels (lot 2.1)
     ctx.drawImage(this.itemIcon, -size / 2, -size / 2, size, size);
     // reflet balayant
     if (R >= Rarity.Rare) {
@@ -1150,12 +1162,13 @@ function getSweepLayer(icon: HTMLCanvasElement, sweep: number, rarity: Rarity): 
   const g = sweepCanvas.getContext('2d')!;
   g.globalCompositeOperation = 'source-over';
   g.clearRect(0, 0, 256, 256);
+  g.imageSmoothingEnabled = false;
   g.drawImage(icon, 0, 0, 256, 256);
   g.globalCompositeOperation = 'source-in';
   const x = sweep * 256;
   const grd = g.createLinearGradient(x - 60, 0, x + 60, 256);
   grd.addColorStop(0, 'rgba(255,255,255,0)');
-  grd.addColorStop(0.5, `rgba(255,255,255,${0.35 + rarity * 0.06})`);
+  grd.addColorStop(0.5, `rgba(255,255,255,${0.16 + rarity * 0.03})`);
   grd.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = grd;
   g.fillRect(0, 0, 256, 256);
