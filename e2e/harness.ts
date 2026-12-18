@@ -140,6 +140,8 @@ export async function applyPreset(page: Page, preset: Preset): Promise<void> {
     g.grant({ gold: 25000, iron: 400, essence: 120, ember: 30, voidshard: 6 }, 60000, []);
     const best: Record<string, any> = {};
     for (const it of g.profile.inventory) if (!best[it.category] || it.rarity > best[it.category].rarity) best[it.category] = it;
+    // objets scellés (Épique+, lot 2.4) : identifiés d'office pour la mise en place
+    for (const it of g.profile.inventory) it.sealed = false;
     for (const it of Object.values(best)) if (it.reqLevel <= g.profile.level) g.equip(it.id);
     g.markAllSeen();
     for (const id of ['move', 'parry', 'dodge', 'all', 'punish', 'channel', 'skill', 'potion']) g.markTip(id);

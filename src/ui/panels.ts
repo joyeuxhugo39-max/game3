@@ -4,15 +4,16 @@ import { audio } from '../audio/AudioManager';
 import { ACTS, CHEST_ORDER, CHESTS, CurrencyId, CURRENCIES, PITY, RARITIES, Rarity, UPGRADE } from '../config/gameConfig';
 import { formatNumber } from '../core/math';
 import { chestUnlocked, chestWeights } from '../game/ChestSystem';
-import type { OpenManyResult } from '../game/Game';
 import { compare, statsOf } from '../game/EquipmentSystem';
 import { duplicateIds, expansionCost, filterItems, salvageYield, sellValue, SortMode, sortItems } from '../game/InventorySystem';
 import { ACHIEVEMENTS } from '../game/ProgressionSystem';
 import { defenseReduction, STAT_CAPS } from '../game/stats';
 import { canUpgrade, failurePenalty, purifyCost, upgradeChance, upgradeCost } from '../game/UpgradeSystem';
+import { canTransmuteItem, identifyCost, transmuteCost } from '../game/CraftSystem';
+import { GEM_CUT_COST, GEM_ORDER, GEM_UNSOCKET_GOLD, GEMS, socketCount } from '../loot/gems';
 import { buildRarityTable, chanceAtLeastOne, formatPercent } from '../loot/RaritySystem';
 import { Item, uniqueOf } from '../loot/LootEngine';
-import { BASES_BY_ID, CATEGORIES, CATEGORY_ORDER, ITEM_BASES, Slot, SLOT_NAMES } from '../loot/itemData';
+import { BASES_BY_ID, CATEGORIES, CATEGORY_ORDER, Category, ITEM_BASES, Slot, SLOT_NAMES } from '../loot/itemData';
 import { UNIQUES } from '../loot/uniques';
 import { iconDataUrl, specForItem } from '../render/ItemIcons';
 import { heroCanvas } from '../render/pixel/HeroFigure';
@@ -43,7 +44,26 @@ function tile(item: Item, opts: { selected?: boolean; better?: boolean; dup?: bo
 // INVENTAIRE
 // ---------------------------------------------------------------------------
 
-const invState: { filter: 'all' | 'weapons' | 'armor' | 'jewels'; sort: SortMode; sel: string | null } = { filter: 'all', sort: 'rarity', sel: null };
+const invState: { filter: 'all' | 'weapons' | 'armor' | 'jewels'; sort: SortMode; sel: string | null; sellArmed: number } = { filter: 'all', sort: 'rarity', sel: null, sellArmed: 0 };
+
+/** Bouton « Identifier » d'un objet scellé (carte du sac, révélation, forge). */
+export function identifyAction(ui: UI, item: Item, after?: () => void): CardAction {
+  const cost = identifyCost(item);
+  const can = ui.game.profile.currencies.gold >= cost;
+  return {
+    label: `Identifier ${cost}`,
+    kind: 'primary',
+    icon: 'magnifying-glass',
+    disabled: !can,
+    title: can ? 'Briser le sceau et révéler les propriétés' : `Il faut ${cost} doublons`,
+    onClick: () => {
+      if (!ui.game.identify(item.id).ok) return;
+      audio.identify(item.rarity);
+      ui.toast('Sceau brisé', 'good', item.name);
+      after?.();
+    },
+  };
+}
 
 export function itemActions(ui: UI, item: Item, where: 'inventory' | 'equipped', slot?: Slot): CardAction[] {
   const g = ui.game;
@@ -51,7 +71,8 @@ export function itemActions(ui: UI, item: Item, where: 'inventory' | 'equipped',
   const acts: CardAction[] = [];
   if (where === 'inventory') {
     const cmp = compare(p, item);
-    acts.push({ label: cmp.powerDelta > 0 ? 'Équiper ▲' : 'Équiper', kind: cmp.powerDelta > 0 ? 'primary' : undefined, icon: 'mailed-fist', disabled: p.level < item.reqLevel, title: p.level < item.reqLevel ? `Niveau ${item.reqLevel} requis` : '', onClick: () => g.equip(item.id).ok && audio.anvil(0.6) });
+    if (item.sealed) acts.push(identifyAction(ui, item));
+    else acts.push({ label: cmp.powerDelta > 0 ? 'Équiper ▲' : 'Équiper', kind: cmp.powerDelta > 0 ? 'primary' : undefined, icon: 'mailed-fist', disabled: p.level < item.reqLevel, title: p.level < item.reqLevel ? `Niveau ${item.reqLevel} requis` : '', onClick: () => g.equip(item.id).ok && audio.anvil(0.6) });
     acts.push({ label: item.locked ? 'Déverrouiller' : 'Verrouiller', kind: 'ghost', icon: 'padlock', onClick: () => (g.toggleLock(item.id), audio.uiClick()) });
     if (p.unlocks.salvage) {
       const y = salvageYield(item);
@@ -98,7 +119,7 @@ export function renderInventory(body: HTMLElement, ui: UI): void {
   if (!invState.sel && items.length) invState.sel = items[0].id;
   const grid = h('div', { class: 'inv-grid panel-scroll' });
   for (const it of items) {
-    const better = p.level >= it.reqLevel && compare(p, it).powerDelta > 0;
+    const better = !it.sealed && p.level >= it.reqLevel && compare(p, it).powerDelta > 0;
     grid.append(
       tile(it, {
         selected: it.id === invState.sel,
@@ -157,6 +178,34 @@ export function renderInventory(body: HTMLElement, ui: UI): void {
         ),
       );
     }
+  }
+  // Tout vendre (sauf verrouillés ; l'équipement n'est pas dans le sac) — deux clics pour confirmer.
+  const sellable = p.inventory.filter((i) => !i.locked);
+  if (sellable.length) {
+    const total = sellable.reduce((t, i) => t + sellValue(i), 0);
+    const armed = Date.now() - invState.sellArmed < 4000;
+    bulk.append(
+      h(
+        'button',
+        {
+          class: `btn small ${armed ? 'danger sell-armed' : 'ghost'}`,
+          title: 'Vend tous les objets du sac sauf les objets verrouillés. L’équipement porté n’est pas touché.',
+          onclick: () => {
+            if (!armed) {
+              invState.sellArmed = Date.now();
+              audio.uiClick();
+              ui.refresh();
+              return;
+            }
+            invState.sellArmed = 0;
+            const r = g.bulkSell();
+            if (r.count) (audio.coins(8), ui.toast(`${r.count} objet(s) vendu(s)`, 'good', `+${formatNumber(r.gold)} doublons`));
+          },
+        },
+        glyph('coins', armed ? '#fff3d0' : '#f6dc98'),
+        armed ? `Confirmer : vendre ${sellable.length} objets pour ${formatNumber(total)} ?` : `Tout vendre (${sellable.length}) · ${formatNumber(total)}`,
+      ),
+    );
   }
   const ec = expansionCost(p);
   if (ec !== null) {
@@ -275,7 +324,166 @@ export function renderCharacter(body: HTMLElement, ui: UI): void {
 // FORGE
 // ---------------------------------------------------------------------------
 
-export const forgeState: { sel: string | null; anim: boolean } = { sel: null, anim: false };
+export const forgeState: { sel: string | null; anim: boolean; mode: 'upgrade' | 'gems' | 'transmute'; picks: string[]; cat: Category } = {
+  sel: null,
+  anim: false,
+  mode: 'upgrade',
+  picks: [],
+  cat: 'sword',
+};
+
+function forgeTabs(ui: UI): HTMLElement {
+  const tabs = h('div', { class: 'tabs forge-tabs' });
+  for (const [id, label] of [
+    ['upgrade', 'Améliorer'],
+    ['gems', 'Sertir'],
+    ['transmute', 'Transmuter 3 → 1'],
+  ] as const) {
+    tabs.append(h('button', { class: `tab${forgeState.mode === id ? ' on' : ''}`, onclick: () => ((forgeState.mode = id), audio.uiClick(), ui.refresh()) }, label));
+  }
+  return tabs;
+}
+
+/** Bloc d'identification d'un objet scellé (forge). */
+function sealPanel(ui: UI, item: Item): HTMLElement {
+  const box = h('div', { class: 'seal-panel' });
+  box.append(
+    h('div', null, h('b', null, 'Objet scellé'), ` — ${item.affixes.length} propriété${item.affixes.length > 1 ? 's' : ''} cachée${item.affixes.length > 1 ? 's' : ''}.`),
+    h('div', { class: 'small muted' }, 'Brisez le sceau pour révéler ses propriétés. Il pourra alors être équipé, amélioré et serti.'),
+  );
+  const act = identifyAction(ui, item, () => {
+    const st = ui.root.querySelector('.forge-stage') as HTMLElement | null;
+    if (st) {
+      sparks(st, RARITIES[item.rarity].color, 34);
+      animate(st, [{ filter: 'brightness(2.6)' }, { filter: 'brightness(1)' }], { duration: 800 });
+    }
+  });
+  box.append(
+    h('div', { class: 'forge-cost' }, costRow({ gold: identifyCost(item) }, ui.game.profile.currencies)),
+    h('button', { class: `btn primary forge-btn${act.disabled ? ' disabled' : ''}`, onclick: () => !act.disabled && act.onClick() }, glyph('magnifying-glass', '#fff3d0'), 'Briser le sceau'),
+  );
+  return box;
+}
+
+/** Châsses de l'objet et réserve de gemmes (forge, onglet Sertir). */
+function gemPanel(ui: UI, item: Item): HTMLElement {
+  const g = ui.game;
+  const p = g.profile;
+  const box = h('div', { class: 'gem-panel' });
+  const n = socketCount(item);
+  box.append(h('div', { class: 'fp-title' }, n ? `Châsses : ${item.gems.length} / ${n}` : 'Aucune châsse'));
+  if (!n) box.append(h('div', { class: 'small muted' }, 'Seuls les objets Rares et Épiques (1 châsse), Légendaires et Mythiques (2 châsses) se sertissent.'));
+  else if (item.sealed) box.append(h('div', { class: 'small muted' }, 'Identifiez d’abord l’objet (onglet Améliorer).'));
+  else {
+    for (let i = 0; i < n; i++) {
+      const gem = item.gems[i];
+      if (gem) {
+        box.append(
+          h(
+            'div',
+            { class: 'socket-row' },
+            h('span', { class: 'gem-dot', style: `background:${GEMS[gem].color}` }),
+            h('span', { class: 'sr-name' }, GEMS[gem].name, h('span', { class: 'small muted' }, ` ${GEMS[gem].text}`)),
+            h('button', { class: `btn small ghost${p.currencies.gold < GEM_UNSOCKET_GOLD ? ' disabled' : ''}`, title: 'La gemme revient dans la réserve', onclick: () => g.unsocketGem(item.id, i).ok && audio.uiClick() }, `Retirer ${GEM_UNSOCKET_GOLD}`),
+          ),
+        );
+      } else {
+        const row = h('div', { class: 'socket-row empty' }, h('span', { class: 'gem-dot empty' }), h('span', { class: 'sr-name muted' }, 'Châsse vide'));
+        const owned = GEM_ORDER.filter((id) => (p.gems[id] ?? 0) > 0);
+        if (!owned.length) row.append(h('span', { class: 'small muted' }, 'Taillez une gemme ci-dessous.'));
+        for (const id of owned)
+          row.append(
+            h('button', { class: 'btn small gem-btn', title: `${GEMS[id].name} : ${GEMS[id].text}`, onclick: () => g.socketGem(item.id, id).ok && audio.gemSocket() }, h('span', { class: 'gem-dot', style: `background:${GEMS[id].color}` }), `×${p.gems[id]}`),
+          );
+        box.append(row);
+      }
+    }
+  }
+  const stock = h('div', { class: 'gem-stock' }, h('div', { class: 'fp-title' }, 'Tailler une gemme'));
+  const canCut = p.currencies.gold >= GEM_CUT_COST.gold && (Object.entries(GEM_CUT_COST.mats) as [CurrencyId, number][]).every(([k, v]) => p.currencies[k] >= v);
+  for (const id of GEM_ORDER) {
+    stock.append(
+      h(
+        'div',
+        { class: 'gem-row' },
+        h('span', { class: 'gem-dot', style: `background:${GEMS[id].color}` }),
+        h('span', { class: 'gr-name' }, GEMS[id].name, h('span', { class: 'small muted' }, ` ${GEMS[id].text}`)),
+        h('span', { class: 'gr-n' }, `×${p.gems[id] ?? 0}`),
+        h('button', { class: `btn small${canCut ? '' : ' disabled'}`, onclick: () => canCut && g.cutGem(id).ok && (audio.anvil(0.5), audio.gemSocket()) }, 'Tailler'),
+      ),
+    );
+  }
+  stock.append(h('div', { class: 'forge-cost' }, costRow({ gold: GEM_CUT_COST.gold, ...GEM_CUT_COST.mats }, p.currencies)));
+  box.append(stock);
+  return box;
+}
+
+/** Onglet Transmuter : trois objets de même rareté → un objet de la catégorie choisie. */
+function renderTransmute(body: HTMLElement, ui: UI): void {
+  const g = ui.game;
+  const p = g.profile;
+  const pool = sortItems(p.inventory.filter(canTransmuteItem), 'rarity');
+  forgeState.picks = forgeState.picks.filter((id) => pool.some((i) => i.id === id));
+  const picked = forgeState.picks.map((id) => pool.find((i) => i.id === id)!);
+  const rar = picked[0]?.rarity;
+  const layout = h('div', { class: 'forge-layout transmute' });
+  const grid = h('div', { class: 'inv-grid tm-grid panel-scroll' });
+  for (const it of pool) {
+    const sel = forgeState.picks.includes(it.id);
+    const t = tile(it, {
+      selected: sel,
+      onClick: () => {
+        if (sel) forgeState.picks = forgeState.picks.filter((x) => x !== it.id);
+        else if (forgeState.picks.length < 3 && (rar === undefined || it.rarity === rar)) forgeState.picks.push(it.id);
+        audio.uiClick();
+        ui.refresh();
+      },
+    });
+    if (rar !== undefined && it.rarity !== rar && !sel) t.classList.add('dim');
+    grid.append(t);
+  }
+  if (!pool.length) grid.append(h('div', { class: 'placeholder faint' }, 'Aucun objet transmutable (Commun à Épique, ni unique, ni verrouillé, ni serti).'));
+  const side = h('div', { class: 'forge-right tm-side' });
+  const slots = h('div', { class: 'tm-slots' });
+  for (let i = 0; i < 3; i++) {
+    const it = picked[i];
+    slots.append(h('div', { class: `tm-slot${it ? ` r${it.rarity}` : ''}` }, it ? h('img', { src: iconDataUrl(specForItem(it), 96), alt: it.name, title: it.name }) : h('span', { class: 'faint' }, String(i + 1))));
+  }
+  const catSel = h('select', { class: 'sel', 'aria-label': 'Catégorie du résultat', onchange: (e: Event) => ((forgeState.cat = (e.target as HTMLSelectElement).value as Category), ui.refresh()) }) as HTMLSelectElement;
+  for (const c of CATEGORY_ORDER) catSel.append(h('option', { value: c, selected: c === forgeState.cat }, CATEGORIES[c].name));
+  side.append(
+    h('div', { class: 'fp-title' }, 'Transmutation'),
+    h('div', { class: 'small muted' }, 'Trois objets de même rareté donnent un objet de cette rareté dans la catégorie choisie, au niveau d’objet moyen. La rareté ne change pas.'),
+    slots,
+    h('label', { class: 'tm-cat' }, 'Résultat : ', catSel, rar !== undefined ? h('span', { class: `r${rar} tm-r` }, ` ${RARITIES[rar].name}`) : null),
+  );
+  if (picked.length === 3) {
+    const cost = transmuteCost(picked);
+    const can = p.currencies.gold >= cost.gold && (Object.entries(cost.mats) as [CurrencyId, number][]).every(([k, v]) => p.currencies[k] >= v);
+    side.append(
+      h('div', { class: 'forge-cost' }, costRow({ gold: cost.gold, ...cost.mats }, p.currencies)),
+      h(
+        'button',
+        {
+          class: `btn primary forge-btn${can ? '' : ' disabled'}`,
+          onclick: () => {
+            if (!can) return;
+            const r = g.transmute(forgeState.picks, forgeState.cat);
+            if (!r.ok) return;
+            audio.transmute();
+            forgeState.picks = [];
+            forgeState.sel = r.value.id;
+            ui.toast('Transmutation réussie', 'good', r.value.name);
+          },
+        },
+        glyph('magic-swirl', '#fff3d0'),
+        'Transmuter',
+      ),
+    );
+  } else side.append(h('div', { class: 'small muted' }, `Choisissez ${3 - picked.length} objet${3 - picked.length > 1 ? 's' : ''} dans le sac.`));
+  layout.append(grid, side);
+  body.append(layout);
+}
 
 function sparks(host: HTMLElement, color: string, n: number): void {
   const r = host.getBoundingClientRect();
@@ -299,6 +507,8 @@ function sparks(host: HTMLElement, color: string, n: number): void {
 export function renderForge(body: HTMLElement, ui: UI): void {
   const g = ui.game;
   const p = g.profile;
+  body.append(forgeTabs(ui));
+  if (forgeState.mode === 'transmute') return renderTransmute(body, ui);
   const equipped = (Object.entries(p.equipped) as [Slot, Item][]).filter(([, i]) => i);
   const all: { item: Item; eq: boolean }[] = [...sortItems(equipped.map(([, i]) => i), 'rarity').map((i) => ({ item: i, eq: true })), ...sortItems(p.inventory, 'rarity').map((i) => ({ item: i, eq: false }))];
   if (!forgeState.sel || !all.some((x) => x.item.id === forgeState.sel)) forgeState.sel = all[0]?.item.id ?? null;
@@ -325,7 +535,9 @@ export function renderForge(body: HTMLElement, ui: UI): void {
     const max = item.upgrade >= UPGRADE.maxLevel;
     const info = h('div', { class: 'forge-info' });
     info.append(h('div', { class: `forge-name r${item.rarity}` }, item.name));
-    if (max) info.append(h('div', { class: 'muted' }, 'Amélioration maximale atteinte.'));
+    if (forgeState.mode === 'gems') info.append(gemPanel(ui, item));
+    else if (item.sealed) info.append(sealPanel(ui, item));
+    else if (max) info.append(h('div', { class: 'muted' }, 'Amélioration maximale atteinte.'));
     else {
       const next: Item = { ...item, upgrade: item.upgrade + 1 };
       const b0 = baseStatValue(item);
@@ -385,7 +597,7 @@ export function renderForge(body: HTMLElement, ui: UI): void {
       info.append(h('div', { class: 'forge-cost' }, costRow({ gold: cost.gold, ...cost.mats }, p.currencies)), btn);
       if (!can.ok) info.append(h('div', { class: 'small req-bad' }, can.reason));
     }
-    if (item.curse && !item.purified) {
+    if (forgeState.mode === 'upgrade' && item.curse && !item.purified) {
       const pc = purifyCost(item);
       info.append(
         h(
@@ -405,6 +617,9 @@ export function renderForge(body: HTMLElement, ui: UI): void {
     h('summary', null, 'Règles de la forge'),
     h('p', null, `Chaque niveau augmente les statistiques de base de ${UPGRADE.baseGainPerLevel * 100} % et les affixes de ${UPGRADE.affixGainPerLevel * 100} %.`),
     h('p', null, `+1 à +5 : réussite garantie. +6 : 90 %, +7 : 80 %, +8 : 65 % — un échec ne coûte que les matériaux. +9 : 50 %, +10 : 35 % — un échec fait aussi perdre un niveau.`),
+    h('p', null, `Objets scellés : tout objet Épique ou plus trouvé dans un coffre ou un donjon arrive scellé. Briser le sceau coûte des doublons ; il peut alors être équipé.`),
+    h('p', null, `Gemmes : taille à prix fixe (${GEM_CUT_COST.gold} doublons et ${GEM_CUT_COST.mats.essence} Sel de lune), sertissage gratuit, retrait ${GEM_UNSOCKET_GOLD} doublons (la gemme revient). Châsses : 1 (Rare, Épique), 2 (Légendaire, Mythique). Vendre ou recycler un objet serti rend ses gemmes.`),
+    h('p', null, 'Transmutation : trois objets de même rareté (Commun à Épique, ni uniques, ni verrouillés, ni sertis) donnent un objet de cette rareté dans la catégorie choisie. Aucun hasard sur la rareté.'),
     h('p', null, 'Matériaux selon la rareté : Ferraille (Commun, Inhabituel), Ferraille + Sel de lune (Rare, Épique), Sel de lune + Braise de rhum (Légendaire), Braise de rhum + Perle noire (Mythique). Recyclez les objets inutiles pour les obtenir.'),
   );
   layout.append(list, h('div', { class: 'forge-right' }, main, rules));
@@ -567,45 +782,6 @@ export function renderRates(body: HTMLElement, ui: UI): void {
 // « OUVRIR ×N » : résumé (lot 1.4)
 // ---------------------------------------------------------------------------
 
-export function renderOpenMany(body: HTMLElement, res: OpenManyResult): void {
-  const items = res.results.map((r) => r.item).sort((a, b) => b.rarity - a.rarity || b.ilvl - a.ilvl);
-  const best = items[0];
-  const nSal = res.salvaged.size;
-  body.append(
-    h(
-      'p',
-      { class: 'muted' },
-      `${res.results.length} coffre(s) ouvert(s), chacun un tirage indépendant aux taux affichés. Meilleur objet : `,
-      h('b', { style: `color:${RARITIES[best.rarity].color}` }, RARITIES[best.rarity].name),
-      nSal ? ` · ${nSal} recyclé(s) automatiquement` : '',
-      '.',
-    ),
-  );
-  if (nSal) body.append(h('div', { class: 'many-yield' }, 'Recyclage : ', costRow(res.yield)));
-  // Tuiles compactes à gauche, fiche de l'objet choisi à droite (le meilleur d'abord).
-  const detail = h('div', { class: 'many-detail' });
-  const grid = h('div', { class: 'many-grid' });
-  const show = (it: Item, t: HTMLElement): void => {
-    grid.querySelectorAll('.tile.sel').forEach((e) => e.classList.remove('sel'));
-    t.classList.add('sel');
-    detail.replaceChildren(itemCard(it));
-    if (res.salvaged.has(it.id)) detail.append(h('p', { class: 'muted many-note' }, 'Recyclé automatiquement : il n\u2019est plus dans le sac.'));
-  };
-  items.forEach((it, i) => {
-    const sal = res.salvaged.has(it.id);
-    const t: HTMLElement = tile(it, { onClick: () => show(it, t) });
-    const cell = h(
-      'div',
-      { class: 'many-cell' + (sal ? ' salvaged' : ''), style: `animation-delay:${i * 60}ms` },
-      t,
-      h('span', { class: 'many-name', style: `color:${RARITIES[it.rarity].color}` }, it.name),
-      sal ? h('span', { class: 'tag' }, 'Recyclé') : null,
-    );
-    grid.append(cell);
-    if (i === 0) show(it, t);
-  });
-  body.append(h('div', { class: 'many-layout' }, grid, detail));
-}
 
 // ---------------------------------------------------------------------------
 // OPTIONS

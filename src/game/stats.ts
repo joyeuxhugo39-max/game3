@@ -10,6 +10,7 @@ import type { Element, Slot, StatKey } from '../loot/itemData';
 import type { PowerId } from '../loot/uniques';
 import { evolutionMult } from '../loot/evolution';
 import { setBonuses, setCounts } from '../loot/sets';
+import { gemBonuses } from '../loot/gems';
 
 export type Equipment = Partial<Record<Slot, Item>>;
 
@@ -83,7 +84,8 @@ export function computeStats(level: number, equipment: Equipment): CharacterStat
     const u = uniqueOf(item);
     if (u) powers.push(u.power.id);
   }
-  // Bonus d'ensemble (lot 2.3)
+  // Bonus d'ensemble (lot 2.3) et gemmes serties (lot 2.4)
+  for (const [k, v] of Object.entries(gemBonuses(Object.values(equipment))) as [StatKey, number][]) raw[k] += v;
   for (const [k, v] of Object.entries(setBonuses(setCounts(Object.values(equipment)))) as [StatKey, number][]) raw[k] += v;
   // Pouvoirs passifs des uniques qui modifient directement la fiche.
   const has = (id: PowerId) => powers.includes(id);

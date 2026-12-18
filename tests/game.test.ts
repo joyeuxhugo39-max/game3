@@ -281,7 +281,7 @@ describe('Sauvegarde', () => {
   });
 });
 
-describe('Ouvrir ×10 et recyclage automatique (lot 1.4)', () => {
+describe('Vente groupée et recyclage automatique', () => {
   const mkGame = async () => {
     const { Game } = await import('../src/game/Game');
     const g = new Game(new SaveSystem(new MemoryStore()));
@@ -289,29 +289,23 @@ describe('Ouvrir ×10 et recyclage automatique (lot 1.4)', () => {
     return g;
   };
 
-  it('ouvre N coffres, chacun un tirage indépendant, et s’arrête si le sac est plein', async () => {
+  it('« Tout vendre » vend le sac sauf les objets verrouillés, jamais l’équipement', async () => {
     const g = await mkGame();
-    const r = g.openMany('ordinary', 10, -1);
-    expect(r.ok).toBe(true);
-    if (!r.ok) return;
-    expect(r.value.results).toHaveLength(10);
-    expect(g.profile.inventory).toHaveLength(10);
-    expect(g.profile.stats.opened).toBe(10);
-    expect(r.value.salvaged.size).toBe(0);
+    for (let i = 0; i < 8; i++) g.open('ordinary', 0);
+    const keep = g.profile.inventory[0];
+    g.toggleLock(keep.id);
+    const eq = Object.keys(g.profile.equipped).length;
+    const gold0 = g.profile.currencies.gold;
+    const n = g.profile.inventory.length;
+    const r = g.bulkSell();
+    expect(r.count).toBe(n - 1);
+    expect(g.profile.inventory.map((x) => x.id)).toEqual([keep.id]);
+    expect(Object.keys(g.profile.equipped).length).toBe(eq);
+    expect(g.profile.currencies.gold).toBe(gold0 + r.gold);
   });
 
-  it('recycle automatiquement jusqu’au seuil, jamais un unique ni un objet verrouillé', async () => {
+  it('recyclage automatique : jamais un unique ni un objet verrouillé', async () => {
     const { autoSalvageable } = await import('../src/game/Game');
-    const g = await mkGame();
-    const r = g.openMany('ordinary', 10, Rarity.Uncommon);
-    expect(r.ok).toBe(true);
-    if (!r.ok) return;
-    for (const res of r.value.results) {
-      const it = res.item;
-      const expected = it.rarity <= Rarity.Uncommon && !it.uniqueId;
-      expect(r.value.salvaged.has(it.id)).toBe(expected);
-      expect(g.profile.inventory.some((x) => x.id === it.id)).toBe(!expected);
-    }
     const base = createItem({ baseId: 'sword_rusty', rarity: Rarity.Common, ilvl: 1, seed: 1, source: 'chest' } as never);
     expect(autoSalvageable({ ...base, locked: true }, Rarity.Mythic)).toBe(false);
     expect(autoSalvageable({ ...base, uniqueId: 'x' }, Rarity.Mythic)).toBe(false);

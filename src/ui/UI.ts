@@ -17,6 +17,7 @@ import type { FeatureId } from '../game/state';
 import type { Item } from '../loot/LootEngine';
 import { animate, clear, costRow, EASE, glyph, h, tweenNumber } from './dom';
 import { itemCard, setCardEquipped } from './ItemCard';
+import { identifyAction } from './panels';
 
 export interface PanelDef {
   id: string;
@@ -44,7 +45,6 @@ export interface UIHooks {
   /** Changement de coffre ; `dir` et `prev` quand il vient du carrousel (voisin cliqué, ←/→). */
   onChestChange: (id: ChestId, dir?: 1 | -1, prev?: ChestId) => void;
   /** « Ouvrir ×N » (lot 1.4). */
-  onOpenMany: (n: number) => void;
   /** Position écran (CSS px) d'un élément de navigation, pour l'absorption. */
 }
 
@@ -90,8 +90,6 @@ export class UI {
   private chestCostEl!: HTMLElement;
   private pityLine!: HTMLElement;
   private chestTip: HTMLElement | null = null;
-  private manyBtn!: HTMLButtonElement;
-  private manyN = 0;
   private toasts!: HTMLElement;
   private objectives!: HTMLElement;
   private revealBox!: HTMLElement;
@@ -176,13 +174,12 @@ export class UI {
     this.chestCostEl = h('div', { class: 'c' });
     this.openSub = h('span', { class: 'sub' });
     this.openBtn = h('button', { class: 'open-btn', onclick: () => this.hooks.onOpenRequest() }, 'Ouvrir', this.openSub) as HTMLButtonElement;
-    this.manyBtn = h('button', { class: 'open-many', onclick: () => this.manyN >= 2 && !this.busy && this.hooks.onOpenMany(this.manyN) }) as HTMLButtonElement;
     this.pityLine = h('div', { class: 'pity-line' });
     this.bottom = h(
       'div',
       { class: 'bottom-bar' },
       h('div', { class: 'chest-select' }, h('div', { class: 'chest-name' }, this.chestName, this.chestCostEl)),
-      h('div', { class: 'open-btn-wrap' }, this.openBtn, this.manyBtn),
+      h('div', { class: 'open-btn-wrap' }, this.openBtn),
       h('div', { class: 'bottom-links' }, this.pityLine, h('button', { class: 'link-btn', onclick: () => this.openPanel('rates') }, 'Probabilités')),
     );
 
@@ -296,14 +293,6 @@ export class UI {
     else this.chestCostEl.append('Gratuit — il en revient toujours un');
     const can = this.game.canOpen(this.selectedChest);
     this.openBtn.classList.toggle('disabled', !can.ok);
-    // « Ouvrir ×N » : après les 10 premiers coffres, jusqu'à 10 d'affilée (stock, place dans le sac)
-    const stock = chestStock(p, this.selectedChest);
-    const room = p.invSlots - p.inventory.length;
-    this.manyN = can.ok && p.stats.opened >= 10 ? Math.min(10, stock ?? 10, room) : 0;
-    this.manyBtn.hidden = this.manyN < 2;
-    this.manyBtn.textContent = `×${this.manyN}`;
-    this.manyBtn.title = `Ouvrir ${this.manyN} coffres d’affilée (mêmes chances qu’un par un)`;
-    this.manyBtn.setAttribute('aria-label', this.manyBtn.title);
     this.openSub.textContent = !can.ok ? can.reason.replace(/\.$/, '') : p.inventory.length >= p.invSlots - 3 ? `Sac : ${p.inventory.length}/${p.invSlots}` : '';
     // Protection du Destin
     const pity = p.pity[this.selectedChest];
@@ -452,7 +441,6 @@ export class UI {
   setBusy(b: boolean, skippable = false): void {
     this.busy = b;
     this.openBtn.classList.toggle('busy', b && !skippable);
-    this.manyBtn.disabled = b;
     this.hint.textContent = b && skippable ? 'Clic ou Espace : accélérer' : '';
     this.hint.classList.toggle('on', b && skippable);
   }
@@ -489,15 +477,19 @@ export class UI {
     const canEq = g.profile.level >= item.reqLevel;
     const y = salvageYield(item);
     const salvageOn = !!g.profile.unlocks.salvage;
+    const sealedAct = item.sealed
+      ? [identifyAction(this, item, () => (item.sealed ? undefined : this.showReveal(res)))]
+      : [];
     const actions = [
-      {
+      ...sealedAct,
+      ...(item.sealed ? [] : [{
         label: better ? 'Équiper ▲' : 'Équiper',
         kind: (better && canEq ? 'primary' : 'ghost') as 'primary' | 'ghost',
         icon: 'mailed-fist',
         title: 'Équiper (E)',
         disabled: !canEq,
         onClick: () => this.revealAction('equip'),
-      },
+      }]),
       ...(salvageOn
         ? [{ label: 'Recycler', kind: 'ghost' as const, icon: 'anvil', title: `Recycler (R) : ${Object.entries(y).map(([k, v]) => `${v} ${CURRENCIES[k as CurrencyId].short}`).join(', ')}`, onClick: () => this.revealAction('salvage') }]
         : []),

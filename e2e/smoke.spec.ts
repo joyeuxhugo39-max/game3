@@ -71,24 +71,29 @@ test('carrousel : ← → et clic sur un coffre voisin changent de coffre', asyn
   expect(errors).toEqual([]);
 });
 
-test('Ouvrir ×N : dix coffres d\u2019un coup, résumé, recyclage automatique', async ({ page }) => {
+test('sac : « Tout vendre » en deux clics, objets verrouillés conservés', async ({ page }) => {
   const { errors } = await bootGame(page, { preset: 'midgame' });
-  await page.evaluate(() => {
-    const t = (window as any).__test;
-    t.game.updateSettings({ autoSalvage: 0 });
-    t.ui.selectChest('ordinary');
+  const keep = await page.evaluate(() => {
+    const g = (window as any).__test.game;
+    const it = g.profile.inventory[0];
+    g.toggleLock(it.id);
+    (window as any).__test.ui.openPanel('inventory');
+    return { id: it.id, gold: g.profile.currencies.gold, eq: Object.keys(g.profile.equipped).length };
   });
-  await advance(page, 1.5);
-  const before = await game(page);
-  const btn = page.locator('.open-many');
+  await advance(page, 0.5);
+  const btn = page.locator('.inv-actions button', { hasText: 'Tout vendre' });
   await expect(btn).toBeVisible();
-  await expect(btn).toHaveText('×10');
   await btn.click();
-  await expect(page.locator('.many-grid .many-cell')).toHaveCount(10);
-  const after = await game(page);
-  expect(after.opened).toBe(before.opened + 10);
-  const salvaged = await page.locator('.many-cell.salvaged').count();
-  expect(after.inv).toBe(before.inv + 10 - salvaged);
+  const confirm = page.locator('.inv-actions button.sell-armed');
+  await expect(confirm).toContainText('Confirmer');
+  await confirm.click();
+  const after = await page.evaluate(() => {
+    const g = (window as any).__test.game;
+    return { ids: g.profile.inventory.map((x: any) => x.id), gold: g.profile.currencies.gold, eq: Object.keys(g.profile.equipped).length };
+  });
+  expect(after.ids).toEqual([keep.id]);
+  expect(after.gold).toBeGreaterThan(keep.gold);
+  expect(after.eq).toBe(keep.eq);
   expect(errors).toEqual([]);
 });
 

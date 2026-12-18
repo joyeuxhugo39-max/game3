@@ -69,6 +69,12 @@ export function toggleLock(p: Profile, id: string): Result<boolean> {
   return ok(f.item.locked);
 }
 
+/** Les gemmes serties d'un objet vendu ou recyclé reviennent au joueur. */
+export function returnGems(p: Profile, item: Item): void {
+  for (const g of item.gems) p.gems[g] = (p.gems[g] ?? 0) + 1;
+  item.gems = [];
+}
+
 export function sellValue(item: Item): number {
   return Math.round(item.value * (1 + item.upgrade * 0.15));
 }
@@ -98,6 +104,7 @@ export function sell(p: Profile, id: string): Result<number> {
   const g = guardDisposable(p, id);
   if (!g.ok) return g;
   removeFromInventory(p, id);
+  returnGems(p, g.value);
   const gold = sellValue(g.value);
   p.currencies.gold += gold;
   p.stats.sold++;
@@ -109,10 +116,26 @@ export function salvage(p: Profile, id: string): Result<Partial<Record<CurrencyI
   const g = guardDisposable(p, id);
   if (!g.ok) return g;
   removeFromInventory(p, id);
+  returnGems(p, g.value);
   const y = salvageYield(g.value);
   for (const [k, v] of Object.entries(y) as [CurrencyId, number][]) p.currencies[k] += v;
   p.stats.salvaged++;
   return ok(y);
+}
+
+/** Vend d'un coup tous les objets non verrouillés du sac (l'équipement n'est jamais touché). */
+export function bulkSell(p: Profile, maxRarity: Rarity = Rarity.Mythic): { count: number; gold: number } {
+  let count = 0;
+  let gold = 0;
+  for (const it of [...p.inventory]) {
+    if (it.locked || it.rarity > maxRarity) continue;
+    const r = sell(p, it.id);
+    if (r.ok) {
+      count++;
+      gold += r.value;
+    }
+  }
+  return { count, gold };
 }
 
 /** Recycle en masse les objets non verrouillés jusqu'à une rareté donnée. */

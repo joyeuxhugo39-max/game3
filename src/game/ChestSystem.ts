@@ -6,7 +6,7 @@
  */
 import { ACTS, CHESTS, ChestId, chestXp, CurrencyId, MAX_ILVL, Rarity } from '../config/gameConfig';
 import { secureSeed, secureU32, uniformBelow } from '../core/rng';
-import { createItem, Item } from '../loot/LootEngine';
+import { createItem, Item, sealFound } from '../loot/LootEngine';
 import { applyPity, rollRarity, weightsWithFind } from '../loot/RaritySystem';
 import { statsOf } from './EquipmentSystem';
 import { addItem, canAdd, fail, ok, Result } from './InventorySystem';
@@ -115,7 +115,7 @@ export function openChest(p: Profile, id: ChestId, rand: RandomSource = SECURE_R
 
   const zone = id === 'boss' ? ACTS[act - 1].ilvl[1] : zoneIlvl(p, act);
   const ilvl = Math.min(MAX_ILVL, zone + def.ilvlBonus + uniformBelow(2, rand.u32));
-  const item = createItem({ seed: rand.seed(), rarity, ilvl, source: id, act });
+  const item = sealFound(createItem({ seed: rand.seed(), rarity, ilvl, source: id, act }));
 
   const firstOfRarity = p.stats.byRarity[rarity] === 0;
   const newBase = !p.codexBases[item.baseId];

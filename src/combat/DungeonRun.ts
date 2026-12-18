@@ -10,7 +10,7 @@
 import { ACTS, CHESTS, CurrencyId, MAX_ILVL, Rarity } from '../config/gameConfig';
 import { Rng } from '../core/rng';
 import { ACT_GOLD_MULT } from '../game/ChestSystem';
-import { createItem, Item } from '../loot/LootEngine';
+import { createItem, Item, sealFound } from '../loot/LootEngine';
 import { rollRarity } from '../loot/RaritySystem';
 import { buildEncounter, Encounter, ENEMIES } from './content';
 import { NO_MODS, RunMods } from './CombatSim';
@@ -270,7 +270,7 @@ export function computeReward(c: RewardContext): NodeReward {
 
 /** Régénère les objets d'une récompense (vérifiable : même graine → même objet). */
 export function rewardItems(r: NodeReward, act: number, source: 'dungeon' | 'coop' = 'dungeon'): Item[] {
-  return r.items.map((s) => createItem({ seed: s.seed, rarity: s.rarity, ilvl: s.ilvl, source, act }));
+  return r.items.map((s) => sealFound(createItem({ seed: s.seed, rarity: s.rarity, ilvl: s.ilvl, source, act })));
 }
 
 /** Nom du boss d'un acte (affichage). */

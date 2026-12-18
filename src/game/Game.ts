@@ -10,11 +10,14 @@ import type { Item } from '../loot/LootEngine';
 import type { Slot } from '../loot/itemData';
 import { canOpen, openChest, OpenResult, RandomSource, SECURE_RANDOM } from './ChestSystem';
 import { equip, statsOf, unequip } from './EquipmentSystem';
-import { addItem, bulkSalvage, canAdd, expand, Result, salvage, salvageYield, sell, toggleLock } from './InventorySystem';
+import { addItem, bulkSalvage, bulkSell, canAdd, expand, Result, salvage, salvageYield, sell, toggleLock } from './InventorySystem';
 import { AchievementDef, addXp, checkAchievements, checkUnlocks, claimObjective, FeatureDef } from './ProgressionSystem';
 import { SaveSystem } from './SaveSystem';
 import { newProfile, Profile, Settings } from './state';
 import { purify, upgrade, UpgradeOutcome } from './UpgradeSystem';
+import { cutGem, identify, socketGem, transmute, unsocketGem } from './CraftSystem';
+import type { GemId } from '../loot/gems';
+import type { Category } from '../loot/itemData';
 
 export interface GameEvents {
   change: void;
@@ -29,12 +32,6 @@ export interface GameEvents {
   settings: Settings;
 }
 
-export interface OpenManyResult {
-  results: OpenResult[];
-  /** Objets recyclés automatiquement (identifiants). */
-  salvaged: Set<string>;
-  yield: Partial<Record<CurrencyId, number>>;
-}
 
 /** Recyclage automatique (option) : rareté ≤ seuil, jamais un unique ni un objet verrouillé. */
 export function autoSalvageable(it: Item, autoMax: number): boolean {
@@ -110,36 +107,6 @@ export class Game {
 
   private pendingOpen: { result: OpenResult; before: Record<CurrencyId, number> } | null = null;
 
-  /**
-   * « Ouvrir ×N » (lot 1.4) : N ouvertures d'affilée, chacune un tirage indépendant identique à une ouverture
-   * simple (mêmes taux, même Protection du Destin, D6). S'arrête au premier refus (monnaie, sac plein).
-   * Recyclage automatique des objets de rareté ≤ `autoMax` (−1 : aucun), jamais les uniques (ni les verrouillés).
-   */
-  openMany(id: ChestId, n: number, autoMax: number): Result<OpenManyResult> {
-    const before = this.snapshot();
-    const results: OpenResult[] = [];
-    let reason = '';
-    for (let i = 0; i < n; i++) {
-      const r = openChest(this.profile, id, this.rand);
-      if (!r.ok) {
-        reason = r.reason;
-        break;
-      }
-      results.push(r.value);
-      this.profile.seenRarity[r.value.item.rarity] = true;
-    }
-    if (!results.length) {
-      this.events.emit('toast', { text: reason || 'Ouverture impossible.', kind: 'bad' });
-      this.after(true, before);
-      return { ok: false, reason: reason || 'Ouverture impossible.' };
-    }
-    const salvaged = new Set(results.map((r) => r.item).filter((it) => autoSalvageable(it, autoMax)).map((it) => it.id));
-    const sal = salvaged.size ? bulkSalvage(this.profile, Math.max(0, autoMax) as Rarity, salvaged) : { count: 0, yield: {} };
-    for (const r of results) for (const lv of r.levelUps) this.events.emit('levelUp', { level: lv });
-    this.save.schedule();
-    this.after(true, before);
-    return { ok: true, value: { results, salvaged, yield: sal.yield } };
-  }
 
   /** Appelé au moment de la révélation : déclenche les retours UI. */
   commitOpen(): void {
@@ -180,6 +147,13 @@ export class Game {
     return r;
   }
 
+  bulkSell(maxRarity?: Rarity) {
+    const before = this.snapshot();
+    const r = bulkSell(this.profile, maxRarity);
+    this.after(true, before);
+    return r;
+  }
+
   toggleLock(itemId: string) {
     return this.wrap(() => toggleLock(this.profile, itemId));
   }
@@ -199,6 +173,26 @@ export class Game {
 
   purify(itemId: string) {
     return this.wrap(() => purify(this.profile, itemId));
+  }
+
+  identify(itemId: string) {
+    return this.wrap(() => identify(this.profile, itemId));
+  }
+
+  transmute(ids: readonly string[], category: Category) {
+    return this.wrap(() => transmute(this.profile, ids, category));
+  }
+
+  cutGem(gem: GemId) {
+    return this.wrap(() => cutGem(this.profile, gem));
+  }
+
+  socketGem(itemId: string, gem: GemId) {
+    return this.wrap(() => socketGem(this.profile, itemId, gem));
+  }
+
+  unsocketGem(itemId: string, index: number) {
+    return this.wrap(() => unsocketGem(this.profile, itemId, index));
   }
 
   claim(objectiveId: string) {

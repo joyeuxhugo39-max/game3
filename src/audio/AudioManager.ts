@@ -632,6 +632,30 @@ export class AudioManager {
     this.pad([NOTE(base - 12), NOTE(base - 5), NOTE(base)], 0, 2, 0.1, 0.1, 2200);
   }
 
+  /** Sceau brisé : craquement de cire puis carillon montant (identification, lot 2.4). */
+  identify(rarity: Rarity): void {
+    if (!this.ok('identify', 0.1)) return;
+    this.noiseHit({ dur: 0.08, gain: 0.35, freq: 2600, q: 1.2 });
+    this.noiseHit({ dur: 0.25, gain: 0.12, freq: 1200, freqEnd: 400, q: 0.7, reverb: 0.3 });
+    const base = 67 + rarity;
+    [0, 7, 12, 16].forEach((n, i) => this.bell(NOTE(base + n), 0.12 + i * 0.06, 0.09, 1.8, 0.7));
+  }
+
+  /** Gemme sertie : clic métallique et tintement cristallin. */
+  gemSocket(): void {
+    if (!this.ok('gem', 0.08)) return;
+    this.noiseHit({ dur: 0.03, gain: 0.3, freq: 5200, q: 2 });
+    this.bell(NOTE(88), 0.03, 0.08, 1.4, 0.6);
+    this.bell(NOTE(95), 0.09, 0.05, 1.2, 0.6);
+  }
+
+  /** Transmutation : trois coups d'enclume rapprochés puis accord. */
+  transmute(): void {
+    if (!this.ok('transmute', 0.2)) return;
+    for (let i = 0; i < 3; i++) setTimeout(() => this.anvil(0.55 + i * 0.2), i * 140);
+    this.pad([NOTE(55), NOTE(62), NOTE(67)], 0.45, 1.6, 0.09, 0.1, 1800);
+  }
+
   upgradeFail(downgrade: boolean): void {
     if (!this.ok()) return;
     this.tone({ type: 'sawtooth', freq: 220, freqEnd: 70, dur: 0.9, gain: 0.12, filter: { type: 'lowpass', freq: 900, freqEnd: 200 } });

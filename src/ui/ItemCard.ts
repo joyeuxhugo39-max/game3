@@ -5,6 +5,8 @@ import type { Comparison } from '../game/EquipmentSystem';
 import { sellValue } from '../game/InventorySystem';
 import { EVO_DMG, EVO_NAMES, evolutionStage, nextEvolution } from '../loot/evolution';
 import { SETS, setCounts } from '../loot/sets';
+import { GEMS, socketCount } from '../loot/gems';
+import { identifyCost } from '../game/CraftSystem';
 import { effectiveAffixValue, effectiveBase, ELEMENT_NAMES, formatAffix, isTwoHanded, Item, uniqueOf } from '../loot/LootEngine';
 import { CATEGORIES, SLOT_NAMES, WEAPON_CATEGORIES } from '../loot/itemData';
 import { iconDataUrl, specForItem } from '../render/ItemIcons';
@@ -77,6 +79,21 @@ function setBlock(item: Item): HTMLElement | null {
 }
 
 /** Ligne d'évolution d'une arme : palier, compteur et prochain seuil. */
+function socketLine(item: Item): HTMLElement | null {
+  const n = socketCount(item);
+  if (!n) return null;
+  const box = h('div', { class: 'socket-line' });
+  for (let i = 0; i < n; i++) {
+    const g = item.gems[i];
+    box.append(
+      g
+        ? h('div', { class: 'socket full' }, h('span', { class: 'gem-dot', style: `background:${GEMS[g].color}` }), `${GEMS[g].name} : ${GEMS[g].text}`)
+        : h('div', { class: 'socket' }, h('span', { class: 'gem-dot empty' }), 'Châsse vide'),
+    );
+  }
+  return box;
+}
+
 function evolutionLine(item: Item): HTMLElement | null {
   if (!WEAPON_CATEGORIES.includes(item.category)) return null;
   const st = evolutionStage(item.kills);
@@ -97,6 +114,7 @@ export function itemCard(item: Item, opts: CardOptions = {}): HTMLElement {
   if (u?.coveted) tags.push(h('span', { class: 'tag coveted' }, 'Très recherché'));
   if (opts.duplicate) tags.push(h('span', { class: 'tag dup' }, 'Doublon'));
   if (item.locked) tags.push(h('span', { class: 'tag lock' }, 'Verrouillé'));
+  if (item.sealed) tags.push(h('span', { class: 'tag sealed' }, 'Scellé'));
 
   const head = h('div', { class: 'card-head' });
   if (opts.icon) {
@@ -128,7 +146,10 @@ export function itemCard(item: Item, opts: CardOptions = {}): HTMLElement {
   const lines = h('div', { class: 'lines' });
   if (item.implicit) lines.append(h('div', { class: 'stat-line implicit' }, formatAffix({ key: item.implicit.key, value: effectiveAffixValue(item, item.implicit) })));
   if (item.implicit && item.affixes.length) lines.append(h('div', { class: 'sep' }));
-  for (const a of item.affixes) {
+  if (item.sealed) {
+    for (let i = 0; i < item.affixes.length; i++) lines.append(h('div', { class: 'stat-line sealed-line' }, '◆ Propriété scellée'));
+  }
+  for (const a of item.sealed ? [] : item.affixes) {
     const v = effectiveAffixValue(item, a);
     let nextTxt: HTMLElement | null = null;
     if (opts.preview) {
@@ -150,10 +171,13 @@ export function itemCard(item: Item, opts: CardOptions = {}): HTMLElement {
   if (evo) card.append(evo);
   const set = setBlock(item);
   if (set) card.append(set);
+  const sk = socketLine(item);
+  if (sk) card.append(sk);
+  if (item.sealed) card.append(h('div', { class: 'sealed-note' }, `Objet scellé : identifiez-le pour révéler ses propriétés et pouvoir l’équiper (${identifyCost(item)} doublons).`));
   if (u) card.append(h('div', { class: 'power' }, h('b', null, u.power.name), u.power.text));
   card.append(h('div', { class: 'lore' }, `« ${item.lore} »`));
 
-  if (opts.compare) {
+  if (opts.compare && !item.sealed) {
     const c = opts.compare;
     const box = h('div', { class: 'compare' });
     const pd = c.powerDelta;

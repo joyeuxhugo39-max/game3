@@ -1336,8 +1336,7 @@ h3.sec {
 .forge-row img,
 .forge-icon,
 .codex-card img,
-.arm-item img,
-.many-grid img {
+.arm-item img {
   image-rendering: pixelated;
 }
 
@@ -1388,4 +1387,130 @@ h3.sec {
 .find-note {
   margin-top: 8px;
   color: #b8f0dc;
+}
+
+/* ---- Lot 2.4 : scellés, gemmes, transmutation ---------------------------------------------- */
+.tag.sealed {
+  color: #e6c98a;
+}
+.item-card .sealed-line {
+  color: #b9a888;
+  font-style: italic;
+  letter-spacing: 0.02em;
+}
+.item-card .sealed-note {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-left: 2px solid #c79a4a;
+  background: rgba(60, 40, 15, 0.35);
+  color: #e6d3ac;
+  font-size: 13px;
+}
+.item-card .socket-line {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 13px;
+  color: var(--ink-dim);
+}
+.item-card .socket.full {
+  color: #e9e1d0;
+}
+.gem-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 7px;
+  vertical-align: -1px;
+  transform: rotate(45deg);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.18);
+}
+.gem-dot.empty {
+  background: transparent;
+  border: 1px dashed rgba(220, 200, 160, 0.5);
+  box-shadow: none;
+}
+.forge-tabs {
+  margin-bottom: 12px;
+}
+.seal-panel,
+.gem-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.seal-panel {
+  padding: 12px 14px;
+  border: 1px solid rgba(199, 154, 74, 0.45);
+  background: rgba(50, 34, 14, 0.35);
+}
+.socket-row,
+.gem-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-height: 32px;
+}
+.socket-row .sr-name,
+.gem-row .gr-name {
+  flex: 1 1 200px;
+}
+.gem-row .gr-n {
+  min-width: 34px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-dim);
+}
+.gem-stock {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(214, 164, 76, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.gem-btn {
+  display: inline-flex;
+  align-items: center;
+}
+.forge-layout.transmute {
+  grid-template-columns: 1fr 340px;
+}
+.tm-grid {
+  --inv-cols: 9;
+  align-content: start;
+}
+.tile.dim {
+  opacity: 0.35;
+}
+.tm-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tm-slots {
+  display: grid;
+  grid-template-columns: repeat(3, 72px);
+  gap: 10px;
+  justify-content: center;
+  margin: 6px 0;
+}
+.tm-slot {
+  width: 72px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+  border: 1px dashed rgba(214, 164, 76, 0.4);
+  background: rgba(0, 0, 0, 0.25);
+}
+.tm-slot img {
+  width: 64px;
+  height: 64px;
+  image-rendering: pixelated;
+}
+.tm-cat .sel {
+  margin-left: 6px;
 }

@@ -59,6 +59,14 @@ légendaire (sceau légendaire, Rare minimum). Leurs tables sont visibles en jeu
   | Reliques du Bokor | bâton, gants, anneau, amulette | +15 % dégâts élémentaires | +25 % élémentaires, +10 % récupération |
 - **Armes évolutives** (D20) : chaque ennemi vaincu avec l'arme portée compte ; paliers 25 « Aguerrie », 100
   « Redoutée », 300 « Mythe des mers », +6 % de dégâts de base par palier (+18 % au plus). Le compteur est sauvegardé.
+- **Objets scellés** (D21) : un objet Épique ou plus trouvé (coffre, donjon) arrive scellé : propriétés cachées, ne
+  s'équipe pas. Briser le sceau (forge ou carte de l'objet) coûte 25 × (1 + ilvl/10) × (rareté − 2) doublons.
+- **Gemmes** (D21) : Rubis (+8 % dégâts physiques), Saphir (+6 % vie), Émeraude (+3 % critique), Améthyste (+8 %
+  élémentaires), Ambre (+10 % doublons). Taille à prix fixe (120 doublons + 3 Sel de lune), sertissage gratuit,
+  retrait 60 doublons. Châsses : 1 (Rare, Épique), 2 (Légendaire, Mythique). Vente ou recyclage : les gemmes reviennent.
+- **Transmutation 3 → 1** (D21) : trois objets de même rareté (Commun à Épique, ni uniques, ni verrouillés, ni sertis)
+  → un objet de la même rareté, catégorie choisie, ilvl moyen. La rareté ne monte jamais : aucun taux caché (D6).
+- **Vente groupée** (D21) : « Tout vendre » vend le sac sauf les objets verrouillés (deux clics), jamais l'équipement.
 - **Version de génération** (D20) : chaque objet garde la version de son tirage (`gv`). Les objets d'avant le lot 2.3
   (version 1) se régénèrent à l'identique : ni ensemble ni Chance de trouvaille.
 

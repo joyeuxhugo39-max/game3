@@ -9,6 +9,7 @@ import type { Item, ItemSource } from '../loot/LootEngine';
 import { createItem, generateItem } from '../loot/LootEngine';
 import type { Category, Slot } from '../loot/itemData';
 import type { PityState } from '../loot/RaritySystem';
+import { GEM_ORDER, isGemId, socketCount, type GemId } from '../loot/gems';
 
 export const SAVE_VERSION = 1;
 
@@ -93,6 +94,8 @@ export interface Profile {
   objectivesClaimed: string[];
   achievements: Record<string, number>;
   settings: Settings;
+  /** Gemmes taillées, pas encore serties (lot 2.4). */
+  gems: Record<GemId, number>;
 }
 
 /** Forme sauvegardée d'un objet. */
@@ -115,6 +118,10 @@ export interface SavedItem {
   g?: number;
   /** Ennemis vaincus (arme évolutive). */
   k?: number;
+  /** Gemmes serties. */
+  gm?: GemId[];
+  /** Scellé. */
+  sl?: 1;
 }
 
 export function packItem(it: Item): SavedItem {
@@ -124,11 +131,15 @@ export function packItem(it: Item): SavedItem {
     o.c = it.category;
     if (it.uniqueId) o.u = it.uniqueId;
   }
+  // Transmutation : seule la catégorie est imposée (la base est tirée de la graine, comme à la création).
+  if (it.source === 'forge') o.c = it.category;
   if (it.locked) o.lk = 1;
   if (it.isNew) o.n = 1;
   if (it.purified) o.p = 1;
   if (it.gv > 1) o.g = it.gv;
   if (it.kills > 0) o.k = it.kills;
+  if (it.gems.length) o.gm = [...it.gems];
+  if (it.sealed) o.sl = 1;
   return o;
 }
 
@@ -141,6 +152,8 @@ export function unpackItem(s: SavedItem): Item {
   it.isNew = !!s.n;
   it.obtainedAt = s.t;
   if (s.p) it.purified = true;
+  if (Array.isArray(s.gm)) it.gems = s.gm.filter(isGemId).slice(0, socketCount(it));
+  if (s.sl) it.sealed = true;
   return it;
 }
 
@@ -205,6 +218,7 @@ export function newProfile(now = Date.now()): Profile {
     objectivesClaimed: [],
     achievements: {},
     settings: defaultSettings(),
+    gems: { rubis: 0, saphir: 0, emeraude: 0, amethyste: 0, ambre: 0 },
   };
 }
 
@@ -288,6 +302,12 @@ export function deserializeProfile(json: string): Profile {
   if (Array.isArray(raw.objectivesClaimed)) p.objectivesClaimed = raw.objectivesClaimed.filter((x) => typeof x === 'string');
   if (raw.achievements && typeof raw.achievements === 'object') p.achievements = raw.achievements;
   if (raw.settings && typeof raw.settings === 'object') p.settings = { ...def.settings, ...raw.settings };
+  if (raw.gems && typeof raw.gems === 'object') {
+    for (const k of GEM_ORDER) {
+      const v = (raw.gems as Record<string, unknown>)[k];
+      if (isNum(v, 0, 1e6)) p.gems[k] = Math.floor(v);
+    }
+  }
   p.version = SAVE_VERSION;
   return p;
 }

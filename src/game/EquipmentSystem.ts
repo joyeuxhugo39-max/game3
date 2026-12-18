@@ -61,6 +61,7 @@ export function compare(p: Profile, item: Item, slot?: Slot): Comparison {
 }
 
 export function canEquip(p: Profile, item: Item): Result<void> {
+  if (item.sealed) return fail('Objet scellé : identifiez-le d’abord (forge ou carte de l’objet).');
   if (p.level < item.reqLevel) return fail(`Niveau ${item.reqLevel} requis.`);
   return ok(undefined);
 }

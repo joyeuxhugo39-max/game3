@@ -39,6 +39,7 @@ import {
 } from './itemData';
 import { UNIQUES, UNIQUES_BY_ID, UniqueDef } from './uniques';
 import { SET_CHANCE, setsFor, type SetId } from './sets';
+import type { GemId } from './gems';
 
 export interface Affix {
   key: StatKey;
@@ -54,7 +55,7 @@ export interface BaseStats {
   block?: number;
 }
 
-export type ItemSource = ChestId | 'starter' | 'dungeon' | 'coop';
+export type ItemSource = ChestId | 'starter' | 'dungeon' | 'coop' | 'forge';
 
 export interface Item {
   /** Identifiant d'instance (unique par joueur). */
@@ -92,6 +93,10 @@ export interface Item {
   setId?: SetId;
   /** Arme évolutive : ennemis vaincus en la portant. */
   kills: number;
+  /** Gemmes serties (lot 2.4). */
+  gems: GemId[];
+  /** Objet scellé : affixes cachés jusqu'à l'identification (Épique et au-delà, lot 2.4). */
+  sealed?: boolean;
 }
 
 export interface ItemSpec {
@@ -285,7 +290,17 @@ export function generateItem(spec: ItemSpec): Item {
     gv,
     setId,
     kills: 0,
+    gems: [],
   };
+}
+
+/** Rareté à partir de laquelle un objet de coffre ou de donjon arrive scellé (D21). */
+export const SEAL_FROM = Rarity.Epic;
+
+/** Scelle un objet trouvé (coffre, donjon) s'il est Épique ou au-delà. */
+export function sealFound(item: Item): Item {
+  if (item.rarity >= SEAL_FROM) item.sealed = true;
+  return item;
 }
 
 /** Crée une instance d'objet (identifiant unique) à partir d'une spécification. */
