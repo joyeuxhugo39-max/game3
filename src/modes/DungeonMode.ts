@@ -101,7 +101,7 @@ export class DungeonMode {
     this.ui.clearToasts();
     this.layer.replaceChildren(this.hud.el);
     this.hud.el.classList.add('idle');
-    audio.startAmbience(act === 4 ? 'abyss' : 'dungeon');
+    audio.zoneAmbience(act);
     this.phase = 'map';
     await this.fade(false);
     this.showMap();
@@ -153,6 +153,7 @@ export class DungeonMode {
   private showMap(): void {
     const run = this.run!;
     this.phase = 'map';
+    audio.bossMusic(false, run.act);
     this.hud.el.classList.add('idle');
     this.arena.view = this.idleView();
     const blessings = run.blessings.map((id) => BLESSINGS.find((b) => b.id === id)?.name ?? id);
@@ -336,6 +337,7 @@ export class DungeonMode {
   private async bossIntro(act: number): Promise<void> {
     const def = bossOf(act);
     this.ui.setCinematic(true);
+    audio.bossMusic(true, act);
     audio.duckMusic(0.5, 3);
     audio.thud(1.6);
     audio.reverseSwell(1.4);

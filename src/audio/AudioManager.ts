@@ -33,6 +33,9 @@ const NOTE = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
 const sndRng = new Rng(0x5a17d00d);
 const rnd = (): number => sndRng.next();
 
+/** Thème musical de chaque zone (Marée Morte) : nuit lente à l'accordéon, gigue au violon, nappe du marais, épopée. */
+const ZONE_THEME: Record<number, MmTheme> = { 1: 'fete_nuit', 2: 'sea', 3: 'swamp', 4: 'epic' };
+
 export class AudioManager {
   ctx: AudioContext | null = null;
   private master!: GainNode;
@@ -781,28 +784,100 @@ export class AudioManager {
     const ctx = this.ctx;
     if (!ctx) return;
     this.mm?.rain(0.9);
-    const layer = (type: BiquadFilterType, f: number, q: number, gain: number, lfoHz: number, depth: number) => {
-      const src = ctx.createBufferSource();
-      src.buffer = this.noise;
-      src.loop = true;
-      const bq = ctx.createBiquadFilter();
-      bq.type = type;
-      bq.frequency.value = f;
-      bq.Q.value = q;
-      const g = ctx.createGain();
-      g.gain.value = gain;
-      const lfo = ctx.createOscillator();
-      lfo.frequency.value = lfoHz;
-      const lg = ctx.createGain();
-      lg.gain.value = depth;
-      lfo.connect(lg).connect(g.gain);
-      src.connect(bq).connect(g).connect(this.sfxBus);
-      src.start();
-      lfo.start();
-      this.ambienceNodes.push(src, lfo, bq, g, lg);
-    };
-    layer('lowpass', 380, 0.7, 0.16, 0.11, 0.12); // houle : vagues qui roulent
-    layer('bandpass', 900, 0.6, 0.035, 0.07, 0.03); // vent dans le gréement
+    this.noiseLayer('lowpass', 380, 0.7, 0.16, 0.11, 0.12); // houle : vagues qui roulent
+    this.noiseLayer('bandpass', 900, 0.6, 0.035, 0.07, 0.03); // vent dans le gréement
+  }
+
+  /** Nappe de bruit filtré qui respire (vent, houle, eau, grondement) ; arrêtée par `stopAmbience()`. */
+  private noiseLayer(type: BiquadFilterType, f: number, q: number, gain: number, lfoHz: number, depth: number): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    src.loop = true;
+    const bq = ctx.createBiquadFilter();
+    bq.type = type;
+    bq.frequency.value = f;
+    bq.Q.value = q;
+    const g = ctx.createGain();
+    g.gain.value = gain;
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = lfoHz;
+    const lg = ctx.createGain();
+    lg.gain.value = depth;
+    lfo.connect(lg).connect(g.gain);
+    src.connect(bq).connect(g).connect(this.sfxBus);
+    src.start();
+    lfo.start();
+    this.ambienceNodes.push(src, lfo, bq, g, lg);
+  }
+
+  /**
+   * Ambiance d'une zone de donjon (lot 4.1) : thème de Marée Morte et bruits synthétisés (aucun fichier : la
+   * source CC0 prévue n'est pas joignable depuis l'atelier, la synthèse sert de son définitif en attendant).
+   * 1 cimetière : vent, cloche lointaine ; 2 mangrove : eau, insectes, grenouilles ; 3 marais : pluie, corbeaux ;
+   * 4 volcan : grondements.
+   */
+  zoneAmbience(act: number): void {
+    this.stopAmbience();
+    this.mm?.rain(act === 3 ? 0.45 : 0);
+    this.music(ZONE_THEME[act] ?? 'naval');
+    if (!this.ctx) return;
+    if (act === 1) this.noiseLayer('bandpass', 520, 0.9, 0.05, 0.05, 0.04);
+    else if (act === 2) this.noiseLayer('lowpass', 300, 0.8, 0.07, 0.17, 0.05);
+    else if (act === 3) this.noiseLayer('bandpass', 700, 0.7, 0.025, 0.06, 0.02);
+    else this.noiseLayer('lowpass', 110, 0.5, 0.14, 0.08, 0.08);
+    this.zoneTick(act, 2 + rnd() * 3);
+  }
+
+  /** Gardien : thème de combat ; sinon retour à celui de la zone. */
+  bossMusic(on: boolean, act: number): void {
+    this.music(on ? (act === 4 ? 'epic' : 'boss') : (ZONE_THEME[act] ?? 'naval'));
+  }
+
+  private zoneTick(act: number, delay: number): void {
+    this.ambienceTimer = window.setTimeout(() => {
+      if (this.ctx && !this.quiet) {
+        const pan = (rnd() - 0.5) * 1.6;
+        const k = rnd();
+        if (act === 1) {
+          if (k < 0.35) this.bell(196, 0, 0.03, 4.5, 1, pan); // cloche lointaine de l'église
+          else if (k < 0.7) this.mmPlay('creak', 0.12, 1);
+          else this.tone({ type: 'sine', freq: 300 + rnd() * 80, freqEnd: 220, dur: 1.4, attack: 0.5, gain: 0.012, reverb: 0.8, pan }); // gémissement du vent
+        } else if (act === 2) {
+          if (k < 0.5) this.insects(pan);
+          else if (k < 0.8) this.frog(pan);
+          else this.mmPlay('splash', 0.12, 1);
+        } else if (act === 3) {
+          if (k < 0.55) this.crow(pan);
+          else if (k < 0.8) this.mmPlay('creak', 0.14, 1); // la corde d'un gibet
+          else this.mm?.thunder(0.1);
+        } else if (k < 0.6) this.mmPlay('rumble', 0.25, 1);
+        else this.mmPlay('crack', 0.12, 1);
+      }
+      this.zoneTick(act, act === 2 ? 2 + rnd() * 4 : 5 + rnd() * 9);
+    }, delay * 1000);
+  }
+
+  /** Stridulations : rafale de clics aigus. */
+  private insects(pan: number): void {
+    const f = 4200 + rnd() * 1400;
+    const n = 6 + Math.floor(rnd() * 8);
+    for (let i = 0; i < n; i++) this.tone({ type: 'square', t: i * 0.055, freq: f, dur: 0.025, gain: 0.004, filter: { type: 'bandpass', freq: f, q: 4 }, pan });
+  }
+
+  /** Grenouille : deux coassements graves qui glissent. */
+  private frog(pan: number): void {
+    for (const t of [0, 0.22]) this.tone({ type: 'sawtooth', t, freq: 150 + rnd() * 30, freqEnd: 110, dur: 0.14, gain: 0.02, filter: { type: 'lowpass', freq: 700 }, reverb: 0.4, pan });
+  }
+
+  /** Corbeau : croassements rauques (scie filtrée qui retombe). */
+  private crow(pan: number): void {
+    const n = 2 + Math.floor(rnd() * 2);
+    for (let i = 0; i < n; i++) {
+      const f = 620 + rnd() * 120;
+      this.tone({ type: 'sawtooth', t: i * 0.32, freq: f, freqEnd: f * 0.7, dur: 0.22, gain: 0.018, filter: { type: 'bandpass', freq: 1100, q: 2.5 }, reverb: 0.6, pan });
+    }
   }
 
   /** Coup de tonnerre (Marée Morte), `near` 0..1. */
