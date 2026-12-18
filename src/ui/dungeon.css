@@ -503,8 +503,9 @@ body.mode-dungeon .hud-right .icon-btn {
   min-height: 18px;
   margin-top: 5px;
   font-family: var(--font-title);
-  font-size: 12px;
-  letter-spacing: 0.2em;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: #ffcf5a;
   text-shadow: 0 1px 4px #000;

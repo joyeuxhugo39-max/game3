@@ -180,7 +180,7 @@ export const CURRENCIES: Record<CurrencyId, CurrencyDef> = {
   essence: { id: 'essence', name: 'Sel de lune', short: 'Sel', color: '#5aa2ff', icon: 'crystal-growth', description: 'Recyclage d’objets Rares et Épiques. Améliorations avancées.' },
   ember: { id: 'ember', name: 'Braise de rhum', short: 'Braise', color: '#ff9a2e', icon: 'burning-embers', description: 'Recyclage d’objets Légendaires, boss. Améliorations légendaires.' },
   voidshard: { id: 'voidshard', name: 'Perle noire', short: 'Perle', color: '#ff2d55', icon: 'cursed-star', description: 'Recyclage d’objets Mythiques, boss de l’Abîme.' },
-  shadowKey: { id: 'shadowKey', name: 'Clé rouillée', short: 'Clé', color: '#8f7bff', icon: 'skeleton-key', description: 'Butin des élites de donjon. Ouvre le Coffre du quartier-maître.' },
+  shadowKey: { id: 'shadowKey', name: 'Clé rouillée', short: 'Clé', color: '#8f7bff', icon: 'skeleton-key', description: 'Forgée avec 3 fragments de clé (élites et gardiens de donjon). Ouvre le Coffre du quartier-maître.' },
   cursedSigil: { id: 'cursedSigil', name: 'Sceau maudit', short: 'Sceau maudit', color: '#9dff5c', icon: 'rune-stone', description: 'Butin des ennemis maudits. Ouvre le Coffre maudit.' },
   legendSeal: { id: 'legendSeal', name: 'Sceau royal', short: 'Sceau', color: '#ffcf5a', icon: 'crown-coin', description: 'Récompense des boss de zone. Ouvre le Coffre royal.' },
 };

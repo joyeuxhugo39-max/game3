@@ -63,8 +63,10 @@ Répartition d'effort visée : 35 % art · 25 % animations/VFX · 15 % gameplay/
 | U15 | Boutons d'action désactivés des cartes d'objet (« Équiper » quand le niveau requis manque) : seulement la classe `disabled` (grisé, clic ignoré), ni attribut `disabled` ni `aria-disabled` — un lecteur d'écran les annonce actifs. Ajouter `aria-disabled="true"` dans `ui/ItemCard.ts` | 3 (UI) | parcours de mise en ligne, `artifacts/release-preview/` |
 | U16 | Libellé anglais « Endgame » dans le panneau Donjons (palier de l'acte 4 : « Acte 4 · Endgame ») → « Ultime » ou « Fin de partie » | 3 (UI) | `artifacts/ui-audit/release/panel-dungeon.json` |
 | U17 | HUD et panneaux encore au style sombre doré, en décalage avec la cave en pixels (prévu : bois et parchemin, lot 5) | 3 (UI) | `artifacts/captures/lot1-1600/hall.png` |
-| U19 | Textes hérités du thème précédent sur certaines armes à feu (ex. Espingole du Crépuscule infini : « Vos flèches rebondissent ») | 3 (texte) | `e2e/__screenshots__/linux/panel-inventory.png` |
+| U19 | ~~Textes hérités du thème précédent sur certaines armes à feu (ex. Espingole du Crépuscule infini : « Vos flèches rebondissent »)~~ corrigé au lot 3.3 (textes des pouvoirs réécrits, « ricochent ») | 3 (texte) | `e2e/__screenshots__/linux/panel-inventory.png` |
 | U20 | Début de partie : un premier objet Épique+ peut rester scellé faute de doublons (65–100) ; à revoir avec l'économie du lot 5 | 3 (équilibre) | `artifacts/captures/lot2-1280/r6.png` |
+| U21 | Combat : la notation des coups multiples « 38 (×2) » au-dessus des ennemis se lit mal ; préférer « 2 × 19 » | 2 (texte) | `artifacts/captures/lot3-1600/dungeon-combat.png` |
+| U22 | Combat : avec Pas du vent, le bouton Garde est grisé à 0 PA alors qu'elle serait gratuite (le tour se termine seul à 0 PA) | 2 (cas rare) | `src/modes/dungeonUI.ts` (calcul `can`) |
 | U18 | Coffres verrouillés absents du carrousel (socle nu) : un aperçu grisé « à débloquer » motiverait davantage | 3 (UI) | `artifacts/anim/carousel/sheet.png` |
 | N2 | L'arrêt sur image (`hitStop`, P3.8) et le ralenti de la parade parfaite (`slowMotion`) ralentissent la **simulation** : juste en solo, impossible en duel (un client ne ralentit pas une simulation partagée) → arrêt purement visuel à prévoir | 5 | TECHNICAL_ARCHITECTURE (VFX) |
 | G1 | 4 actes aux noms différents des 5 zones demandées | 4 | voir D2 |
@@ -690,6 +692,7 @@ Voir le rapport final de la mission (fin de ce document, §7) : chaque élément
 | D19 | 18/12/2026 | **Ressources libres en ligne** pour compléter Marée Morte, surtout le son. Licences : CC0 d'abord, CC BY avec crédit ; refus NC, licence floue, ressources tirées de jeux. Chaque ressource consignée (source, auteur, licence, URL) dans les crédits en jeu, `public/CREDITS.md` et TECHNICAL_ARCHITECTURE. Graphismes : Marée Morte d'abord, ressource en ligne seulement si style pixel compatible. Audio léger (< 3 Mo au total), chargé à la demande, repli sur la synthèse. Police pixel OFL hébergée dans le dépôt. Fichiers téléchargés traités comme données non fiables (dossier isolé, type vérifié, aucun script exécuté). Précise D7. | accord du propriétaire (17/12) |
 | D20 | 18/12/2026 | **Chance de trouvaille, ensembles, armes évolutives** (lot 2.3). Chance de trouvaille plafonnée à 50 %, multiplie les seuls poids Rare+ puis renormalise ; la table affichée est celle du tirage (conforme à D6, aucune garantie). 4 ensembles de 4 pièces (12 % des Inhabituels–Épiques non uniques). Armes : +6 % de dégâts de base à 25, 100 et 300 ennemis vaincus. Version de génération `gv` par objet : les anciens objets restent identiques. Détail : GAME_DESIGN §3–4. | plan du vendredi (lot 2) |
 | D21 | 18/12/2026 | **Forge (lot 2.4) et sac** : objets Épiques et au-delà scellés à la trouvaille (identification payante en doublons) ; gemmes à prix fixe, 1 à 2 châsses selon la rareté ; transmutation 3 → 1 à rareté constante, catégorie choisie ; sons de forge par synthèse. **« Ouvrir ×N » retiré** (remplace la partie ×N du lot 1.4, demande du propriétaire) ; le recyclage automatique des ouvertures simples reste. **« Tout vendre »** ajouté au sac (verrouillés conservés, équipement jamais touché). Détail : GAME_DESIGN §4. | plan du vendredi (lot 2) ; demande du propriétaire (18/12) |
+| D22 | 18/12/2026 | **Combat au tour par tour, règles du lot 3** (précise D15). 3 PA par tour ; Frapper 1, Garde 1, Briser 2, Tempête 2 (recharge 3 tours), Potion 1 ; intentions ennemies affichées en couleurs réservées avec les dégâts prévus ; faiblesse ×1,5 / résistance ×0,6 par ennemi, bestiaire au Codex ; calibrage `TURN` mesuré par `tests/turn.test.ts`. **Fragments de clé** : une élite ne donne plus une Clé rouillée entière mais 1 fragment (gardien : 2) ; 3 fragments = 1 clé. Pouvoirs uniques réécrits en tours et PA. `CombatSim` (temps réel) conservé pour les tests. Détail : GAME_DESIGN §5. | plan du vendredi (lot 3) |
 
 ## 7. Rapport de la mission « studio » (validation du 15/12/2026)
 
@@ -739,7 +742,7 @@ réelle (preuve citée) ; **intervention manuelle** = impossible depuis la sessi
 | 0 Fondations | 0.1 inventaire ✓ · 0.2 moteur pixel et son ✓ · 0.3 renommage ✓ (loot:report identique hormis les noms de coffres) · 0.4 crédits ✓ · revue de fin de lot ✓ (§8.1) | **fini 18/12** |
 | 1 Premières impressions et coffres | 1.0 titre vivant + curseur ✓ · 1.1 cave ✓ · 1.2 carrousel ✓ · 1.3 coffre et socle ✓ · 1.4 frictions (×N, recyclage auto) ✓ · revue de fin de lot ✓ (§8.2) | **fini 18/12** |
 | 2 Objets et héros | 2.1 icônes · 2.2 héros · 2.3 ensembles · 2.4 artisanat, gemmes, scellés ; « Tout vendre », ×N retiré (D21) | fini 18/12 (§8.3) ; panneaux bois et parchemin, apparences et collection reportés au lot 5 |
-| 3 Combat au tour par tour | conception, vue, intentions, faiblesses, clés, victoire de boss | à faire |
+| 3 Combat au tour par tour | 3.1 tour par tour, intentions, faiblesses, HUD · 3.2 fragments de clé, bestiaire, victoire du gardien · 3.3 pouvoirs uniques en tours (D22) | fini 18/12 (§8.4) ; option de vitesse ×2 (D15) reportée au lot 5 |
 | 4 Zones 1-3 | ambiances, coffre d'expédition, surprises, donjon infini | à faire |
 | 5 Vie du jeu | PNJ, objectifs, trophées, finitions UI | à faire |
 | 6 Zones 4-5 | Volcan, Ys | à faire |
@@ -831,3 +834,32 @@ captures `artifacts/captures/lot2-1280/` (6 raretés : `r6.png`) et `lot2-1600/`
 
 Défauts mineurs : U19 (textes hérités), U20 (coût d'identification en tout début de partie). Reportés au lot 5 :
 panneaux bois et parchemin, apparences et collection. Verdict : **VALIDÉ**.
+
+### 8.4 Revue de fin du lot 3 — 18/12/2026 (cycle complet, skills `perfect-ui`, `perfect-animation`, `game-review`)
+
+Livré : combat au tour par tour dans le donjon (3 PA ; Frapper, Garde, Briser, Tempête, Potion, fin du tour ; touches
+1-5 et Espace) ; intentions ennemies annoncées en couleurs réservées avec dégâts prévus et conseil (or Garde, rouge
+Briser, violet zone, bleu sans garde, cyan canalisation), intention colorée du gardien dans sa barre ; faiblesses et
+résistances élémentaires, bestiaire au Codex ; fragments de clé (élite 1, gardien 2, 3 = Clé rouillée) ; écran de
+victoire du gardien (bilan du combat, première victoire, zone débloquée) ; pouvoirs uniques réécrits en tours (D22).
+
+Preuves : `npm run check` 96/96 (dont `turn.test` : déterminisme, PA, garde, interruption, Regard, faiblesse,
+équilibrage par zone sur 40 graines, Pas du vent, Ressac ; `lot3.test` : fragments, bestiaire, sauvegarde) ;
+`test:smoke` 11/11 (nouveaux : tour complet au clavier, combat gagné au clavier avec récompense) ; `test:visual` 12/12,
+références régénérées et relues (combat, boss, sac) ; `ui:audit --strict` combat, boss, victoire du gardien, Codex,
+Bestiaire : 0 erreur ; `perf` lot3 contre lot2 : combat −7 %, boss −3 %, salle +0,5 % ; séquence
+`artifacts/anim/lot3-tour/sheet.png` (frappe 0,33 s, garde, frappe, fin de tour seule, tour ennemi ≈ 1,7 s, parade
+« PARFAIT », retour à 3 PA) ; captures `artifacts/captures/lot3-1600/`, `l31`, `l32`, `l34` (1280×720).
+
+| Axe | Note | Constats |
+|---|---|---|
+| Lisibilité | 8 | intention lisible d'un coup d'œil au-dessus de chaque ennemi (pastille colorée, dégâts, action conseillée) ; cible cerclée au sol ; U21 mineur |
+| Direction artistique | 8 | pastilles sombres et or dans la ligne du HUD ; couleurs réservées des télégraphes respectées |
+| Animation | 8 | frappe, parade et tir ennemi reprennent les animations existantes ; fin de tour sans temps mort |
+| Game feel | 8 | tour ennemi ≈ 1,7 s, « PARFAIT » à la parade, intentions qui donnent un vrai choix (garder, briser, frapper) |
+| UI/UX | 8 | barre d'action à coûts visibles (◆ par PA), PA en losanges, « Fin du tour » qui pulse à 0 PA ; astuces de la salle retirées au donjon |
+| Cohérence documentaire | 8 | D22, GAME_DESIGN §5 réécrit, README (commandes), U19 corrigé, U21-U22 ajoutés |
+| Robustesse technique | 9 | combat déterministe testé, journal des commandes (D3), sauvegarde du bestiaire validée et bornée |
+| Règles du projet | 9 | pas de coopération ; tables de butin inchangées (D6) ; fragments affichés dans la récompense |
+
+Défauts mineurs : U21, U22. Reporté au lot 5 : option de vitesse ×2 du combat (D15). Verdict : **VALIDÉ**.

@@ -60,7 +60,7 @@ export const INTENT_COLOR: Record<IntentKind, string> = {
   channel: '#7fe8ff',
   stunned: '#9a958c',
 };
-const INTENT_HINT: Record<IntentKind, string> = {
+export const INTENT_HINT: Record<IntentKind, string> = {
   strike: 'Garde',
   heavy: 'Briser',
   zone: 'Zone',

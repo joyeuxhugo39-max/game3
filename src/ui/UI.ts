@@ -608,6 +608,11 @@ export class UI {
     }, kind === 'bad' ? 2600 : 3800);
   }
 
+  /** Retire les notifications en cours (entrée au donjon : les astuces de la salle n'y ont plus de sens). */
+  clearToasts(): void {
+    this.toasts.replaceChildren();
+  }
+
   private bannerQueue: [string, string, string][] = [];
   private bannerBusy = false;
 

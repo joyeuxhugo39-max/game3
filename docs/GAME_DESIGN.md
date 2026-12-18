@@ -70,13 +70,28 @@ légendaire (sceau légendaire, Rare minimum). Leurs tables sont visibles en jeu
 - **Version de génération** (D20) : chaque objet garde la version de son tirage (`gv`). Les objets d'avant le lot 2.3
   (version 1) se régénèrent à l'identique : ni ensemble ni Chance de trouvaille.
 
-## 5. Combat (solo, base du PvP)
+## 5. Combat (solo, base du PvP) — tour par tour (D15, D22)
 
-- 3 couloirs ; le héros attaque automatiquement le couloir ciblé ; compétence, potion, changement de couloir.
-- Télégraphes : **or** = parable, **rouge** = esquiver / changer de couloir, **violet** = tous les couloirs
-  (parade seulement si indiqué), **bleu** = fenêtre de punition. Canalisations (soin, bouclier, invocation) à interrompre.
-- Élites : Blindé, Vampirique, Frénétique, Maudit. Boss à phases avec mécaniques propres.
-- Simulation déterministe (graine + entrées) : condition nécessaire à la validation serveur des duels (D3).
+- **3 points d'action (PA) par tour.** Frapper (1 PA, `1`), Garde (1 PA, `2`, 3 charges au plus), Briser (2 PA, `3`),
+  Tempête (2 PA, `4`, tous les ennemis, recharge 3 tours), Potion (1 PA, `5`, +40 % des PV), fin du tour (`Espace`).
+  À 0 PA le tour se termine seul. Cible : clic, `Tab` ou `←` `→`. Une action dure ≈ 0,4 s, un tour ennemi ≈ 1 s.
+- **Intentions annoncées** au-dessus de chaque ennemi pour son prochain tour, avec les dégâts prévus (après défense) :
+  **or** = coup parable (une charge de Garde le pare entièrement) ; **rouge** = coup lourd (la Garde n'en retient que
+  la moitié, Briser l'interrompt) ; **violet** = zone ; **bleu** = Regard (garder contre lui augmente ses dégâts de
+  50 %) ; **cyan** = canalisation (invocation, soin, bouclier : Briser l'interrompt) ; gris = étourdi.
+- **Briser** : interrompt un coup lourd ou une canalisation, brise l'armure d'une élite Blindée, ×3 contre un bouclier.
+- **Faiblesses** : chaque ennemi a une faiblesse élémentaire (×1,5) et souvent une résistance (×0,6). Elles se
+  découvrent en touchant l'ennemi avec le bon élément ou en le vainquant, et restent au **bestiaire** (Codex).
+- Effets sur la durée (poison, feu, ombre) et régénération comptés **par tour**. Enracinement : −1 PA au tour suivant.
+- Élites : Blindé, Vampirique, Frénétique, Maudit. Gardiens à phases (invocation, hâte : deux actions par tour dont
+  une rapide à 60 %, obscurité, sort forcé).
+- **Calibrage** (`TURN` dans `src/combat/TurnCombat.ts`, mesuré par `tests/turn.test.ts`, héros de référence par zone,
+  40 graines) : combat ordinaire gagné ≥ 90 % en 2,5 à 7 tours ; gardien gagné ≥ 50 % par un joueur attentif, ≤ 14
+  tours, nettement moins par un joueur qui ne fait que frapper.
+- **Récompenses** : les élites donnent 1 fragment de clé, les gardiens 2 ; 3 fragments forment une Clé rouillée.
+- Pouvoirs uniques : leurs effets et leurs textes sont exprimés en tours et en PA (D22).
+- Simulation déterministe (graine + commandes journalisées) : condition nécessaire à la validation serveur des duels
+  (D3). L'ancien moteur en temps réel (`CombatSim`) reste pour les tests de référence.
 
 ## 6. Zones (cible D2) et bestiaire
 

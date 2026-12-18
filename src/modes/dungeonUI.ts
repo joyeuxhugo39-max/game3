@@ -12,6 +12,7 @@ import { TURN, type TurnAction, type TurnCommand, type TurnView } from '../comba
 import { NODE_INFO, reachable, RunNode, RunState } from '../combat/DungeonRun';
 import type { Item } from '../loot/LootEngine';
 import { iconDataUrl, specForItem } from '../render/ItemIcons';
+import { INTENT_COLOR, INTENT_HINT } from '../render/ArenaRenderer';
 import { animate, currencyChip, EASE, glyph, h } from '../ui/dom';
 
 /** Libellés de touches (adaptés à la disposition du clavier quand c'est possible). */
@@ -164,7 +165,11 @@ export class CombatHud {
       this.bossLag.style.width = `${this.lagBoss * 100}%`;
       this.bossShield.style.width = boss.shield > 0 ? `${(boss.shield / Math.max(1, boss.shieldMax)) * 100}%` : '0';
       const tvb = (view as TurnView).enemies?.find((e) => e.uid === boss.uid) as TurnView['enemies'][number] | undefined;
-      this.bossCast.textContent = boss.cast ? boss.cast.name : tvb?.intent ? `Intention : ${tvb.intent.name}${tvb.intent.dmg ? ` (${tvb.intent.dmg})` : ''}` : '';
+      const it = !boss.cast && tvb?.intent && (view as TurnView).phase !== 'over' ? tvb.intent : null;
+      const weak = tvb?.weak ? ` · Faible : ${tvb.weak}` : '';
+      const dmg = it && it.kind !== 'channel' && it.kind !== 'stunned' ? ` · ${it.dmg}${it.hits > 1 ? ` (×${it.hits})` : ''}` : '';
+      this.bossCast.textContent = boss.cast ? boss.cast.name : it ? `◆ ${it.name}${dmg} · ${INTENT_HINT[it.kind]}${weak}` : '';
+      this.bossCast.style.color = it ? INTENT_COLOR[it.kind] : '';
       this.boss.classList.toggle('dead', !boss.alive);
     }
     this.renderParty(view.heroes.filter((x) => x.id !== localId));

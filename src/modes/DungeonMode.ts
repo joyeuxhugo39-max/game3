@@ -97,6 +97,7 @@ export class DungeonMode {
     // vue d'attente : le héros seul dans la salle
     this.arena.view = this.idleView();
     this.ui.root.append(this.layer);
+    this.ui.clearToasts();
     this.layer.replaceChildren(this.hud.el);
     this.hud.el.classList.add('idle');
     audio.startAmbience(act === 4 ? 'abyss' : 'dungeon');
