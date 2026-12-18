@@ -118,6 +118,11 @@ export function weaponForm(input: PixelIconInput): WeaponForm | null {
   return f;
 }
 
+/** Teinte d'étoffe d'une tenue (la même que son icône) : le héros porte la couleur qu'on voit dans le sac. */
+export function clothTint(input: PixelIconInput): string {
+  return pick(CLOTH[input.rarity], fnv(input.uniqueId ?? input.seed ?? input.baseId), 0);
+}
+
 // --- tenues : icônes de MM teintées ---
 const CLOTH: Record<Rarity, readonly string[]> = {
   [Rarity.Common]: ['brown', 'grey', 'white'],

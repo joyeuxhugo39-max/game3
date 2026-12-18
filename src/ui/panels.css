@@ -660,29 +660,29 @@ h3.sec {
 /* ---------- Personnage ---------- */
 .char-layout {
   display: grid;
-  grid-template-columns: 300px 1fr 340px;
+  grid-template-columns: 320px 1fr 340px;
   gap: 18px;
 }
 .doll {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(3, 80px);
+  grid-template-columns: 80px 140px 80px;
   grid-template-rows: repeat(4, 96px);
-  gap: 8px 16px;
+  gap: 8px 10px;
   justify-content: center;
+  /* lot 2.2 : le héros au centre, les pièces portées de la tête aux pieds à gauche, armes et bijoux à droite */
   grid-template-areas:
-    'amulet helmet ring1'
-    'weapon armor offhand'
-    'gloves armor ring2'
-    '. boots .';
+    'helmet hero weapon'
+    'armor hero offhand'
+    'gloves hero ring1'
+    'boots amulet ring2';
 }
 .doll-figure {
-  position: absolute;
-  inset: 0;
+  grid-area: hero;
   display: grid;
   place-items: center;
   pointer-events: none;
-  z-index: -1;
+  background: radial-gradient(ellipse 55% 45% at 50% 62%, rgba(214, 164, 76, 0.1), transparent 70%);
 }
 .doll-figure .ico {
   width: 240px;
@@ -717,7 +717,6 @@ h3.sec {
 }
 .s-armor {
   grid-area: armor;
-  justify-content: center;
 }
 .s-gloves {
   grid-area: gloves;
@@ -1340,4 +1339,10 @@ h3.sec {
 .arm-item img,
 .many-grid img {
   image-rendering: pixelated;
+}
+
+/* Héros pirate au centre de la poupée (lot 2.2) */
+.doll-figure .doll-hero {
+  image-rendering: pixelated;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.6));
 }

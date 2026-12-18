@@ -15,6 +15,7 @@ import { Item, uniqueOf } from '../loot/LootEngine';
 import { BASES_BY_ID, CATEGORIES, CATEGORY_ORDER, ITEM_BASES, Slot, SLOT_NAMES } from '../loot/itemData';
 import { UNIQUES } from '../loot/uniques';
 import { iconDataUrl, specForItem } from '../render/ItemIcons';
+import { heroCanvas } from '../render/pixel/HeroFigure';
 import { animate, costRow, EASE, glyph, h } from './dom';
 import { baseStatValue, CardAction, itemCard } from './ItemCard';
 import type { UI } from './UI';
@@ -203,7 +204,10 @@ export function renderCharacter(body: HTMLElement, ui: UI): void {
     else cell.append(h('button', { class: `tile empty-slot${charState.sel === slot ? ' sel' : ''}`, onclick: () => ((charState.sel = slot), ui.refresh()) }, glyph(SLOT_ICON[slot], 'rgba(214,164,76,.25)')));
     doll.append(cell);
   }
-  doll.append(h('div', { class: 'doll-figure' }, glyph('visored-helm', 'rgba(214,164,76,.08)')));
+  // héros pirate habillé par son équipement (lot 2.2)
+  const hero = heroCanvas(p.equipped, 5);
+  hero.className = 'doll-hero';
+  doll.append(h('div', { class: 'doll-figure' }, hero));
 
   const pct = (v: number, d = 0) => `${v.toFixed(d).replace('.', ',')} %`;
   const act = ACTS[p.currentAct - 1];
