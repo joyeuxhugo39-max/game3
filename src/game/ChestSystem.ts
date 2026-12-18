@@ -146,3 +146,22 @@ export function openChest(p: Profile, id: ChestId, rand: RandomSource = SECURE_R
 
   return ok({ chest: id, item, rolled, promoted, xp, gained, levelUps, firstOfRarity, newBase, newUnique, pityCounter: pity.counter });
 }
+
+/** Comment obtenir un coffre encore verrouillé (aperçu du carrousel, U18). */
+export function chestUnlockHint(p: Profile, id: ChestId): string {
+  const first = p.unlocks.chests ? '' : 'Niveau 5 requis. ';
+  switch (id) {
+    case 'ordinary':
+      return '';
+    case 'reinforced':
+      return 'Se débloque au niveau 5.';
+    case 'rare':
+      return `${first}Il faut une Clé rouillée : élites des donjons (3 fragments), objectifs, défis de la semaine.`;
+    case 'cursed':
+      return `${first}Il faut un Sceau maudit : élites maudites des donjons, défis de la semaine.`;
+    case 'boss':
+      return 'Vainquez le gardien d’une zone en donjon : il laisse un coffre de capitaine.';
+    case 'legendary':
+      return 'Il faut un Sceau royal : quêtes des gardiens de Bartholomé, défis de la semaine.';
+  }
+}

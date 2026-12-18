@@ -263,6 +263,17 @@ export const SCENES: Record<string, (page: Page) => Promise<void>> = {
   'hall-fresh': async (page) => {
     await advance(page, 1.5);
   },
+  // outil (hors régression) : aperçu cadenassé du prochain coffre (U18), survolé
+  'hall-locked': async (page) => {
+    await advance(page, 1.5);
+    const pt = await page.evaluate(() => {
+      const t = (window as any).__test;
+      const a = t.scene.carousel.anchor(1);
+      return t.renderer.toScreen(a.x, a.y + 60);
+    });
+    await page.mouse.move(pt.x, pt.y);
+    await advance(page, 0.4);
+  },
   // outil (hors régression) : onglet « Semaine » des objectifs, un défi accompli
   'hall-weekly': async (page) => {
     await applyPreset(page, 'veteran');

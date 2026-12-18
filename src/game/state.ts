@@ -62,6 +62,8 @@ export interface LifetimeStats {
   deaths: number;
   goldEarned: number;
   coopRuns: number;
+  /** Objets scellés identifiés (les premiers sont offerts par Isa, U20). */
+  identified: number;
 }
 
 export interface Profile {
@@ -196,6 +198,7 @@ function emptyStats(): LifetimeStats {
     openedBy: Object.fromEntries(CHEST_ORDER.map((c) => [c, 0])) as Record<ChestId, number>,
     byRarity: [0, 0, 0, 0, 0, 0],
     best: -1,
+    identified: 0,
     sold: 0,
     salvaged: 0,
     upgrades: 0,

@@ -17,7 +17,7 @@ import { npcPortraitUrl } from './npcTalk';
 import type { FeatureId } from '../game/state';
 import type { Item } from '../loot/LootEngine';
 import { animate, clear, costRow, EASE, glyph, h, tweenNumber } from './dom';
-import { itemCard, setCardEquipped } from './ItemCard';
+import { itemCard, setCardEquipped, setCardIdentified } from './ItemCard';
 import { identifyAction } from './panels';
 import { NPCS, type NpcId } from '../game/npcs';
 
@@ -110,6 +110,7 @@ export class UI {
     readonly hooks: UIHooks,
   ) {
     setCardEquipped(() => Object.values(this.game.profile.equipped));
+    setCardIdentified(() => this.game.profile.stats.identified);
     this.root = host;
     this.build();
     game.events.on('change', () => this.refresh());

@@ -13,7 +13,7 @@ import { duplicateIds, expansionCost, filterItems, salvageYield, sellValue, Sort
 import { ACHIEVEMENTS } from '../game/ProgressionSystem';
 import { defenseReduction, STAT_CAPS } from '../game/stats';
 import { canUpgrade, failurePenalty, purifyCost, upgradeChance, upgradeCost } from '../game/UpgradeSystem';
-import { canTransmuteItem, identifyCost, transmuteCost } from '../game/CraftSystem';
+import { canTransmuteItem, FREE_IDENTIFY, identifyCost, transmuteCost } from '../game/CraftSystem';
 import { GEM_CUT_COST, GEM_ORDER, GEM_UNSOCKET_GOLD, GEMS, socketCount } from '../loot/gems';
 import { buildRarityTable, chanceAtLeastOne, formatPercent } from '../loot/RaritySystem';
 import { Item, uniqueOf } from '../loot/LootEngine';
@@ -54,10 +54,10 @@ const invState: { filter: 'all' | 'weapons' | 'armor' | 'jewels'; sort: SortMode
 
 /** Bouton « Identifier » d'un objet scellé (carte du sac, révélation, forge). */
 export function identifyAction(ui: UI, item: Item, after?: () => void): CardAction {
-  const cost = identifyCost(item);
+  const cost = identifyCost(item, ui.game.profile.stats.identified);
   const can = ui.game.profile.currencies.gold >= cost;
   return {
-    label: `Identifier ${cost}`,
+    label: cost ? `Identifier ${cost}` : 'Identifier (offert)',
     kind: can ? 'primary' : 'ghost',
     icon: 'magnifying-glass',
     // jamais grisé : un clic sans assez de doublons affiche ce qui manque
@@ -426,7 +426,7 @@ function sealPanel(ui: UI, item: Item): HTMLElement {
     }
   });
   box.append(
-    h('div', { class: 'forge-cost' }, costRow({ gold: identifyCost(item) }, ui.game.profile.currencies)),
+    h('div', { class: 'forge-cost' }, identifyCost(item, ui.game.profile.stats.identified) ? costRow({ gold: identifyCost(item, ui.game.profile.stats.identified) }, ui.game.profile.currencies) : h('span', { class: 'free-ident' }, `Offert par Isa (encore ${FREE_IDENTIFY - ui.game.profile.stats.identified})`)),
     h('button', { class: `btn primary forge-btn${act.disabled ? ' disabled' : ''}`, onclick: () => !act.disabled && act.onClick() }, glyph('magnifying-glass', '#fff3d0'), 'Briser le sceau'),
   );
   return box;

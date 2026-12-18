@@ -32,7 +32,12 @@ function pay(p: Profile, c: CraftCost): void {
 
 // --- identification --------------------------------------------------------
 
-export function identifyCost(item: Item): number {
+/** Identifications offertes par Isa en début de partie (U20) : un premier Épique ne reste pas scellé faute de doublons. */
+export const FREE_IDENTIFY = 3;
+
+/** Prix d'identification ; `identified` : objets déjà identifiés (les FREE_IDENTIFY premiers sont gratuits). */
+export function identifyCost(item: Item, identified = FREE_IDENTIFY): number {
+  if (identified < FREE_IDENTIFY) return 0;
   return Math.round(25 * (1 + item.ilvl / 10) * (item.rarity - 2));
 }
 
@@ -41,9 +46,10 @@ export function identify(p: Profile, itemId: string): Result<Item> {
   if (!f) return fail('Objet introuvable.');
   const it = f.item;
   if (!it.sealed) return fail('Cet objet n’est pas scellé.');
-  const gold = identifyCost(it);
+  const gold = identifyCost(it, p.stats.identified);
   if (p.currencies.gold < gold) return fail(`Il manque ${gold - p.currencies.gold} doublons.`);
   p.currencies.gold -= gold;
+  p.stats.identified++;
   it.sealed = false;
   return ok(it);
 }

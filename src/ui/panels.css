@@ -1825,3 +1825,7 @@ h3.sec {
 .sc-card .set-bonus.on {
   color: #bfe8ee;
 }
+.free-ident {
+  color: #b8f0dc;
+  font-weight: 600;
+}

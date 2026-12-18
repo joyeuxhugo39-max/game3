@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { Rarity } from '../src/config/gameConfig';
-import { cutGem, identify, identifyCost, socketGem, transmute, unsocketGem } from '../src/game/CraftSystem';
+import { cutGem, FREE_IDENTIFY, identify, identifyCost, socketGem, transmute, unsocketGem } from '../src/game/CraftSystem';
 import { canEquip } from '../src/game/EquipmentSystem';
 import { salvage } from '../src/game/InventorySystem';
 import { deserializeProfile, newProfile, packItem, unpackItem } from '../src/game/state';
@@ -24,6 +24,8 @@ describe('objets scellés', () => {
     p.level = 60;
     const it = sealFound(mk(Rarity.Epic));
     p.inventory.push(it);
+    p.stats.identified = FREE_IDENTIFY; // au-delà des identifications offertes (U20)
+    p.currencies.gold = 0;
     expect(canEquip(p, it).ok).toBe(false);
     expect(identify(p, it.id).ok).toBe(false);
     p.currencies.gold = identifyCost(it);
@@ -31,6 +33,21 @@ describe('objets scellés', () => {
     expect(p.currencies.gold).toBe(0);
     expect(it.sealed).toBe(false);
     expect(canEquip(p, it).ok).toBe(true);
+  });
+  it('les premières identifications sont offertes par Isa (U20), puis payantes', () => {
+    const p = newProfile();
+    p.currencies.gold = 0;
+    for (let i = 0; i < FREE_IDENTIFY; i++) {
+      const it = sealFound(mk(Rarity.Legendary));
+      p.inventory.push(it);
+      expect(identifyCost(it, p.stats.identified)).toBe(0);
+      expect(identify(p, it.id).ok).toBe(true);
+    }
+    const last = sealFound(mk(Rarity.Epic));
+    p.inventory.push(last);
+    expect(identifyCost(last, p.stats.identified)).toBeGreaterThan(0);
+    expect(identify(p, last.id).ok).toBe(false);
+    expect(p.stats.identified).toBe(FREE_IDENTIFY);
   });
   it('l’état scellé survit à la sauvegarde', () => {
     const it = sealFound(mk(Rarity.Legendary));

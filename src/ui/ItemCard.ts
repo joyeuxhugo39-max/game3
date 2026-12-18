@@ -63,6 +63,11 @@ let equippedProvider: () => readonly (Item | null | undefined)[] = () => [];
 export function setCardEquipped(fn: () => readonly (Item | null | undefined)[]): void {
   equippedProvider = fn;
 }
+/** Nombre d'objets déjà identifiés (prix d'identification affiché) : fourni par l'interface. */
+let identifiedProvider: () => number = () => Infinity;
+export function setCardIdentified(fn: () => number): void {
+  identifiedProvider = fn;
+}
 
 /** Bloc d'ensemble : nom, pièces portées, bonus à 2 et 4 pièces (actifs en surbrillance). */
 function setBlock(item: Item): HTMLElement | null {
@@ -173,7 +178,7 @@ export function itemCard(item: Item, opts: CardOptions = {}): HTMLElement {
   if (set) card.append(set);
   const sk = socketLine(item);
   if (sk) card.append(sk);
-  if (item.sealed) card.append(h('div', { class: 'sealed-note' }, `Objet scellé : identifiez-le pour révéler ses propriétés et pouvoir l’équiper (${identifyCost(item)} doublons).`));
+  if (item.sealed) card.append(h('div', { class: 'sealed-note' }, `Objet scellé : identifiez-le pour révéler ses propriétés et pouvoir l’équiper (${identifyCost(item, identifiedProvider()) ? `${identifyCost(item, identifiedProvider())} doublons` : 'offert par Isa'}).`));
   if (u) card.append(h('div', { class: 'power' }, h('b', null, u.power.name), u.power.text));
   card.append(h('div', { class: 'lore' }, `« ${item.lore} »`));
 

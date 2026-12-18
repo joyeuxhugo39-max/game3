@@ -9,7 +9,7 @@ import './ui/wood.css';
 import { applyTheme } from './render/mm/client/render/ui-art.js';
 import { audio } from './audio/AudioManager';
 import { ACTS, CHEST_ORDER, CHESTS, ChestId, Rarity } from './config/gameConfig';
-import { chestStock, chestUnlocked } from './game/ChestSystem';
+import { chestStock, chestUnlockHint, chestUnlocked } from './game/ChestSystem';
 import type { CarouselTrio } from './render/pixel/ChestCarousel';
 import { autoSalvageable, Game } from './game/Game';
 import type { OpenResult } from './game/ChestSystem';
@@ -217,7 +217,9 @@ function trioFor(id: ChestId): CarouselTrio {
   const avail = CHEST_ORDER.filter((c) => chestUnlocked(p, c));
   const i = Math.max(0, avail.indexOf(id));
   const slot = (c: ChestId | undefined) => (c ? { id: c, count: chestStock(p, c) } : null);
-  return { l: slot(avail[i - 1]), c: { id, count: chestStock(p, id) }, r: slot(avail[i + 1]) };
+  // au bout de la rangée : aperçu du prochain coffre encore verrouillé (U18)
+  const next = avail[i + 1] ? null : CHEST_ORDER.slice(CHEST_ORDER.indexOf(id) + 1).find((c) => !chestUnlocked(p, c));
+  return { l: slot(avail[i - 1]), c: { id, count: chestStock(p, id) }, r: next ? { id: next, count: 0, locked: true } : slot(avail[i + 1]) };
 }
 scene.trio = () => trioFor(ui.selectedChest);
 
@@ -280,6 +282,10 @@ stage.addEventListener('pointerdown', (e) => {
   if (spot) return onHallSpot(spot);
   ui.hideNpcBubble();
   const side = chest.phase === 'idle' ? scene.carousel.hit(v.x, v.y) : 0;
+  if (side && trioFor(ui.selectedChest)[side < 0 ? 'l' : 'r']?.locked) {
+    audio.uiError();
+    return;
+  }
   if (side) {
     ui.stepChest(side);
     return;
@@ -313,7 +319,10 @@ stage.addEventListener('pointermove', (e) => {
     const a = scene.carousel.anchor(side);
     const t = trioFor(ui.selectedChest)[side < 0 ? 'l' : 'r'];
     const sp = renderer.toScreen(a.x, a.y);
-    if (t) ui.showChestTip(t.id, sp, 'above');
+    if (t?.locked) {
+      ui.hideChestTip();
+      ui.showSceneTip(`${CHESTS[t.id].name} — verrouillé`, [chestUnlockHint(game.profile, t.id)], sp);
+    } else if (t) ui.showChestTip(t.id, sp, 'above');
   } else if (over) {
     const sp = renderer.toScreen(chest.baseX + 200, chest.chestCenterY);
     ui.showChestTip(ui.selectedChest, sp, 'right');

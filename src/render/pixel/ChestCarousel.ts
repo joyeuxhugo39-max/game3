@@ -16,6 +16,8 @@ export interface CarouselSlot {
   id: ChestId;
   /** Coffres disponibles (null = gratuit, sans limite). */
   count: number | null;
+  /** Aperçu d'un coffre pas encore débloqué (U18) : sombre, cadenassé, ne tourne pas au clic. */
+  locked?: boolean;
 }
 
 export interface CarouselTrio {
@@ -135,13 +137,16 @@ export class ChestCarousel {
         const dir = en.s < 0 ? -1 : 1;
         const hov = !anim && !center && this.hover === dir;
         const owned = en.slot.count === null || en.slot.count > 0;
-        this.pose.dark = center ? 0 : p.dark * (hov ? 0.4 : 1);
+        const locked = !!en.slot.locked;
+        this.pose.dark = center ? 0 : locked ? Math.min(0.85, 0.55 + p.dark * 0.6) : p.dark * (hov ? 0.4 : 1);
         this.pose.gem = center ? 0.55 : 0.3;
         const cv = pc.render(CHEST_STYLES[en.slot.id], this.pose, time, hov, !owned);
         ctx.imageSmoothingEnabled = false;
         const x = Math.round(p.x / vpp - pc.ax) * vpp, y = Math.round(p.y / vpp - pc.ay) * vpp;
         ctx.drawImage(cv, x, y, pc.PW * vpp, pc.PH * vpp);
-        if (!center && !anim && en.slot.count !== null) {
+        if (locked && !center) {
+          if (!anim) this.drawPadlock(ctx, p.x, p.y - (pc.ay * 0.45) * vpp, vpp, hov);
+        } else if (!center && !anim && en.slot.count !== null) {
           const n = en.slot.count;
           const tc = textCanvas('x' + Math.min(999, n), n > 0 ? '#f2c14a' : '#8a8494', '#140c08', 1);
           const tx = Math.round(p.x / vpp - tc.width / 2) * vpp;
@@ -152,6 +157,28 @@ export class ChestCarousel {
       ctx.restore();
     }
     return { centerDrawn: !anim };
+  }
+
+  /** Cadenas en pixels (7 × 9) devant un coffre verrouillé ; plus clair au survol. */
+  private drawPadlock(ctx: CanvasRenderingContext2D, cx: number, cy: number, vpp: number, hov: boolean): void {
+    const ox = Math.round(cx / vpp) - 3, oy = Math.round(cy / vpp) - 4;
+    const px = (x: number, y: number, w: number, h: number, c: string) => {
+      ctx.fillStyle = c;
+      ctx.fillRect((ox + x) * vpp, (oy + y) * vpp, w * vpp, h * vpp);
+    };
+    const metal = hov ? '#e8c060' : '#b08a3c', dark = '#3a2a14', hi = hov ? '#fff0b0' : '#d8b860';
+    // anse
+    px(1, 0, 5, 1, dark);
+    px(1, 0, 1, 4, dark);
+    px(5, 0, 1, 4, dark);
+    px(2, 1, 3, 1, metal);
+    px(2, 1, 1, 3, metal);
+    px(4, 1, 1, 3, metal);
+    // corps
+    px(0, 4, 7, 5, dark);
+    px(1, 4, 5, 4, metal);
+    px(1, 4, 5, 1, hi);
+    px(3, 5, 1, 2, dark);
   }
 
   /** Voisin sous le point virtuel (vx, vy) : -1, 1, ou 0. */
