@@ -3,7 +3,7 @@
  * forme compacte (spécification + état mutable) et régénérés au chargement :
  * la sauvegarde ne contient jamais de statistiques modifiables à la main.
  */
-import { CHEST_ORDER, ChestId, CurrencyId, Rarity } from '../config/gameConfig';
+import { ACTS, CHEST_ORDER, ChestId, CurrencyId, Rarity } from '../config/gameConfig';
 import { randomId, secureSeed } from '../core/rng';
 import type { Item, ItemSource } from '../loot/LootEngine';
 import { createItem, generateItem } from '../loot/LootEngine';
@@ -332,14 +332,14 @@ export function deserializeProfile(json: string): Profile {
   if (raw.codexUniques && typeof raw.codexUniques === 'object') p.codexUniques = raw.codexUniques;
   if (Array.isArray(raw.seenRarity)) p.seenRarity = def.seenRarity.map((_, i) => !!raw.seenRarity![i]);
   if (raw.unlocks && typeof raw.unlocks === 'object') p.unlocks = { ...def.unlocks, ...raw.unlocks };
-  if (isNum(raw.act, 1, 4)) p.act = Math.floor(raw.act);
-  if (isNum(raw.currentAct, 1, 4)) p.currentAct = Math.min(p.act, Math.floor(raw.currentAct));
+  if (isNum(raw.act, 1, ACTS.length)) p.act = Math.floor(raw.act);
+  if (isNum(raw.currentAct, 1, ACTS.length)) p.currentAct = Math.min(p.act, Math.floor(raw.currentAct));
   if (Array.isArray(raw.bossesDefeated)) p.bossesDefeated = raw.bossesDefeated.filter((x) => typeof x === 'string');
-  if (Array.isArray(raw.bossChests)) p.bossChests = raw.bossChests.filter((x) => isNum(x, 1, 4)).slice(0, 50);
+  if (Array.isArray(raw.bossChests)) p.bossChests = raw.bossChests.filter((x) => isNum(x, 1, ACTS.length)).slice(0, 50);
   if (Array.isArray(raw.tips)) p.tips = raw.tips.filter((x) => typeof x === 'string' && x.length < 40).slice(0, 64);
   if (raw.dungeonBest && typeof raw.dungeonBest === 'object') p.dungeonBest = raw.dungeonBest;
   if (raw.endlessBest && typeof raw.endlessBest === 'object')
-    for (const [k, v] of Object.entries(raw.endlessBest as Record<string, unknown>)) if (isNum(Number(k), 1, 4) && isNum(v, 0, 1e5)) p.endlessBest[Number(k)] = Math.floor(v as number);
+    for (const [k, v] of Object.entries(raw.endlessBest as Record<string, unknown>)) if (isNum(Number(k), 1, ACTS.length) && isNum(v, 0, 1e5)) p.endlessBest[Number(k)] = Math.floor(v as number);
   if (Array.isArray(raw.objectivesClaimed)) p.objectivesClaimed = raw.objectivesClaimed.filter((x) => typeof x === 'string');
   if (raw.achievements && typeof raw.achievements === 'object') p.achievements = raw.achievements;
   if (raw.settings && typeof raw.settings === 'object') p.settings = { ...def.settings, ...raw.settings };

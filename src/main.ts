@@ -227,7 +227,7 @@ scene.trio = () => trioFor(ui.selectedChest);
 // La cave qui raconte la partie (lot 5) : Bartholomé, trophées, pavillons, vitrine
 // ---------------------------------------------------------------------------
 const PENNANT_COLORS = ['#4f6fb0', '#2fa88a', '#8a9a3a', '#c8502a', '#3a8ac8'];
-const TROPHY_IDS = ['warden', 'briarmother', 'drownedking', 'velzhar', 'captain'];
+const TROPHY_IDS = ['warden', 'briarmother', 'drownedking', 'velzhar', 'ysking', 'captain'];
 function hallProgress(): HallProgress {
   const p = game.profile;
   const won = (id: string) => p.bossesDefeated.includes(id) || (p.bestiary[id] ?? 0) > 0;
@@ -248,7 +248,7 @@ function hallSpotTip(spot: HallSpot): { title: string; lines: string[] } | null 
   if (spot.kind === 'trophy') {
     const t = prog.trophies[spot.i];
     const n = p.bestiary[TROPHY_IDS[spot.i]] ?? 0;
-    return t.won ? { title: t.name, lines: [t.zone, n > 1 ? `Vaincu ${n} fois.` : 'Vaincu.'] } : { title: 'Trophée à gagner', lines: [t.zone, spot.i === 4 ? 'Il apparaît rarement (1 %) dans une salle de combat.' : 'Vainquez son gardien pour accrocher sa tête ici.'] };
+    return t.won ? { title: t.name, lines: [t.zone, n > 1 ? `Vaincu ${n} fois.` : 'Vaincu.'] } : { title: 'Trophée à gagner', lines: [t.zone, TROPHY_IDS[spot.i] === 'captain' ? 'Il apparaît rarement (1 %) dans une salle de combat.' : 'Vainquez son gardien pour accrocher sa tête ici.'] };
   }
   if (spot.kind === 'pennants') {
     const on = prog.pennants.filter((q) => q.on);

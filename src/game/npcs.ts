@@ -45,6 +45,9 @@ export function bartholomeLines(p: Profile): string[] {
   if (p.bossChests.length) out.push('Un coffre de capitaine t’attend sur le socle. Ne le laisse pas prendre la poussière.');
   if (!p.unlocks.dungeon) out.push('Les morts du cimetière gardent des coffres. Prends un peu de bouteille avant d’aller les leur voler.');
   else if (!p.bossesDefeated.length) out.push('Le Roi squelette garde le cimetière. Garde contre ses tailles dorées, et brise son Couperet rouge avant qu’il tombe.');
+  if (p.act === 4 && !p.bossesDefeated.includes('velzhar')) out.push('Le Volcan, c’est le feu partout : cendres, coulées, et le Golem de lave au bout. Monte ta résistance au feu, et frappe-le au givre.');
+  if (p.act >= 5 && !p.bossesDefeated.includes('ysking')) out.push('Ys la Noyée… Sous la mer, les cloches sonnent encore. Monte ta résistance aux malédictions, garde contre le Grand glas, et ne soutiens pas le regard du Roi.');
+  if (p.bossesDefeated.includes('ysking')) out.push('Tu as fait taire les cloches d’Ys. Personne ici n’y croyait, moi le premier. Les profondeurs sans fin t’attendent, si l’or te manque encore.');
   if (p.keyShards > 0) out.push(`Tu as ${p.keyShards} fragment${p.keyShards > 1 ? 's' : ''} de clé. Trois, et tu as une Clé rouillée. Les élites en portent souvent.`);
   if (p.unlocks.dungeon) out.push('Les défis de la semaine sont cloués près du tonneau. S’ils filent, tant pis : d’autres arrivent chaque lundi.');
   if (p.unlocks.dungeon) out.push('Ton coffre d’expédition grossit à chaque salle. Mais si tu tombes, la mer le garde. Sache rentrer.');

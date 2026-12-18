@@ -41,7 +41,8 @@ export type PowerId =
   | 'voidVeil'
   | 'deadGod'
   | 'deadStars'
-  | 'chainShot';
+  | 'chainShot'
+  | 'ysBell';
 
 export interface UniqueDef {
   id: string;
@@ -206,7 +207,15 @@ export const UNIQUES: readonly UniqueDef[] = [
     affixes: [{ key: 'critChance', mult: 1.2 }, { key: 'critDmg', mult: 1.2 }, { key: 'voidRes', mult: 1.2 }, { key: 'atkSpd', mult: 1 }],
     power: { id: 'abyssCrit', name: 'Fissure', text: 'Vos critiques rongent la cible : 30 % de leurs dégâts en ombre à chaque tour, pendant 2 tours.' },
     lore: 'Un éclat de l’œil du Golem de lave. Il rougeoie parfois.',
-    palette: { metal: ['#0a0410', '#3a1a5a', '#e0a0ff'], glow: '#c03aff', accent: '#ffb0ff' },
+    palette: { metal: ['#140604', '#6a1a0a', '#ffb070'], glow: '#ff5a1a', accent: '#ffd08a' },
+    coveted: true,
+  },
+  {
+    id: 'ysCrown', name: 'Targe-cloche d’Ys', baseId: 'shield_pavise', rarity: Rarity.Legendary, minIlvl: 58, bossAct: 5,
+    affixes: [{ key: 'voidRes', mult: 1.3 }, { key: 'hpPct', mult: 1.1 }, { key: 'defPct', mult: 1.1 }, { key: 'bossDmg', mult: 1 }],
+    power: { id: 'ysBell', name: 'Glas d’Ys', text: 'Chaque coup paré par la Garde fait sonner la cloche : 40 % de vos dégâts à tous les ennemis.' },
+    lore: 'La cloche de la cathédrale d’Ys, fondue en bouclier. Sous l’eau, on l’entend encore.',
+    palette: { metal: ['#061418', '#1f5a66', '#b8f4ff'], glow: '#6fe8ff', accent: '#e0fbff' },
     coveted: true,
   },
   // --- MYTHIQUES ---

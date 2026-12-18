@@ -40,10 +40,15 @@ export const MM_LOOK: Record<string, string> = {
   a4_eye: 'flibustier',
   a4_devourer: 'brasier',
   a4_voice: 'damne',
+  a5_drowned: 'drowned',
+  a5_guard: 'garde_maudit',
+  a5_crab: 'crabe_corail',
+  a5_bell: 'capitaine_noye',
   warden: 'roi_squelette',
   briarmother: 'reine_mangrove',
   drownedking: 'docteur_corbeau',
   velzhar: 'golem_lave',
+  ysking: 'roi_ys',
   captain: 'boss',
 };
 
@@ -232,7 +237,7 @@ export class PixelArena {
     this.bd = buildBackdrop(this.act, w, h);
     // météo : particules réparties une fois (déterministes)
     const rand = mulberry32(0x3e7 + this.act);
-    this.weather = Array.from({ length: this.bd.weather === 'rain' ? 120 : this.bd.weather === 'fog' ? 26 : 40 }, () => ({ x: rand() * w, y: rand() * h, p: rand() * 6.28, v: 0.5 + rand() }));
+    this.weather = Array.from({ length: this.bd.weather === 'rain' ? 120 : this.bd.weather === 'fog' ? 26 : this.bd.weather === 'embers' ? 60 : 40 }, () => ({ x: rand() * w, y: rand() * h, p: rand() * 6.28, v: 0.5 + rand() }));
     this.crows = this.bd.weather === 'rain' ? Array.from({ length: 3 }, (_, i) => ({ x: rand() * w, y: 14 + i * 9 + rand() * 6, v: 9 + rand() * 6, p: rand() * 6 })) : [];
   }
 
@@ -581,8 +586,17 @@ export class PixelArena {
           w.y += 150 * dt * w.v;
         } else if (bd.weather === 'fog') w.x += 4 * dt * w.v;
         else if (bd.weather === 'embers') {
-          w.y -= 14 * dt * w.v;
-          w.x += Math.sin(this.time + w.p) * 6 * dt;
+          // une particule sur trois est de la cendre grise qui retombe
+          if (w.p > 4.2) {
+            w.y += 7 * dt * w.v;
+            w.x += Math.sin(this.time * 0.8 + w.p) * 5 * dt - 3 * dt;
+          } else {
+            w.y -= 14 * dt * w.v;
+            w.x += Math.sin(this.time + w.p) * 6 * dt;
+          }
+        } else if (bd.weather === 'bubbles') {
+          w.y -= (8 + w.v * 10) * dt;
+          w.x += Math.sin(this.time * 2 + w.p * 3) * 4 * dt;
         } else {
           w.x += Math.sin(this.time * 0.7 + w.p) * 8 * dt;
           w.y += Math.cos(this.time * 0.9 + w.p * 1.3) * 5 * dt;
@@ -798,9 +812,42 @@ export class PixelArena {
       }
     } else if (bd.weather === 'embers' && front) {
       for (const w of this.weather) {
+        if (w.p > 4.2) {
+          g.fillStyle = w.v > 1 ? '#6a5a56' : '#4a3e3a';
+          g.fillRect(Math.round(w.x), Math.round(w.y), w.v > 1.2 ? 2 : 1, 1);
+          continue;
+        }
         g.fillStyle = Math.sin(t * 5 + w.p) > 0 ? '#ffb040' : '#ff6a20';
         g.fillRect(Math.round(w.x), Math.round(w.y), 1, 1);
       }
+    } else if (bd.weather === 'bubbles' && front) {
+      for (const w of this.weather) {
+        const x = Math.round(w.x), y = Math.round(w.y);
+        if (w.v > 1.25) {
+          // grosse bulle : anneau clair de 3 px, reflet
+          g.fillStyle = 'rgba(190,240,250,0.55)';
+          g.fillRect(x, y - 1, 1, 1);
+          g.fillRect(x - 1, y, 1, 1);
+          g.fillRect(x + 1, y, 1, 1);
+          g.fillRect(x, y + 1, 1, 1);
+          g.fillStyle = 'rgba(255,255,255,0.8)';
+          g.fillRect(x, y - 1, 1, 1);
+        } else {
+          g.fillStyle = 'rgba(190,240,250,0.6)';
+          g.fillRect(x, y, 1, 1);
+        }
+      }
+    } else if (bd.rays && !front) {
+      // rayons de la surface : bandes obliques qui respirent, en addition douce
+      g.globalCompositeOperation = 'lighter';
+      const base = (this.H >> 1) + HORIZON + 30;
+      for (let i = 0; i < bd.rays.length; i++) {
+        const a = 0.05 + 0.03 * Math.sin(t * 0.6 + i * 1.7);
+        g.fillStyle = `rgba(120,220,240,${a.toFixed(3)})`;
+        const x0 = bd.rays[i] + Math.sin(t * 0.3 + i) * 6;
+        for (let y = 0; y < base; y += 2) g.fillRect(Math.round(x0 + y * 0.45), y, 8 + Math.round(y * 0.08), 2);
+      }
+      g.globalCompositeOperation = 'source-over';
     }
     if (!front && this.crows.length) {
       g.fillStyle = '#0e100e';
@@ -874,6 +921,14 @@ export class PixelArena {
     g.fillStyle = '#000';
     g.fillRect(0, 0, this.W, this.H);
     g.drawImage(bd.cv, 0, 0);
+    if (bd.shimmer) {
+      // chaleur : les lignes au-dessus de la lave glissent d'un pixel, en vague (≈ 60 appels, aucun tampon lu)
+      const { y0, y1, amp } = bd.shimmer;
+      for (let y = Math.max(0, y0); y < y1; y++) {
+        const off = Math.round(Math.sin(this.time * 7 + y * 0.8) * amp * Math.min(1, (y - y0) / 12));
+        if (off) g.drawImage(bd.cv, 0, y, this.W, 1, off, y, this.W, 1);
+      }
+    }
     this.drawWater();
     this.drawWeather(false);
     if (v) {

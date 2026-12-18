@@ -34,7 +34,7 @@ const sndRng = new Rng(0x5a17d00d);
 const rnd = (): number => sndRng.next();
 
 /** Thème musical de chaque zone (Marée Morte) : nuit lente à l'accordéon, gigue au violon, nappe du marais, épopée. */
-const ZONE_THEME: Record<number, MmTheme> = { 1: 'fete_nuit', 2: 'sea', 3: 'swamp', 4: 'epic' };
+const ZONE_THEME: Record<number, MmTheme> = { 1: 'fete_nuit', 2: 'sea', 3: 'swamp', 4: 'epic', 5: 'trahison' };
 
 export class AudioManager {
   ctx: AudioContext | null = null;
@@ -835,7 +835,7 @@ export class AudioManager {
    * Ambiance d'une zone de donjon (lot 4.1) : thème de Marée Morte et bruits synthétisés (aucun fichier : la
    * source CC0 prévue n'est pas joignable depuis l'atelier, la synthèse sert de son définitif en attendant).
    * 1 cimetière : vent, cloche lointaine ; 2 mangrove : eau, insectes, grenouilles ; 3 marais : pluie, corbeaux ;
-   * 4 volcan : grondements.
+   * 4 volcan : grondements, lave qui bouillonne, craquements ; 5 Ys : grondement sous-marin, bulles, cloches noyées.
    */
   zoneAmbience(act: number): void {
     this.stopAmbience();
@@ -845,13 +845,19 @@ export class AudioManager {
     if (act === 1) this.noiseLayer('bandpass', 520, 0.9, 0.05, 0.05, 0.04);
     else if (act === 2) this.noiseLayer('lowpass', 300, 0.8, 0.07, 0.17, 0.05);
     else if (act === 3) this.noiseLayer('bandpass', 700, 0.7, 0.025, 0.06, 0.02);
-    else this.noiseLayer('lowpass', 110, 0.5, 0.14, 0.08, 0.08);
+    else if (act === 4) {
+      this.noiseLayer('lowpass', 110, 0.5, 0.14, 0.08, 0.08);
+      this.noiseLayer('bandpass', 260, 1.4, 0.03, 0.31, 0.025); // la lave qui roule
+    } else {
+      this.noiseLayer('lowpass', 180, 0.6, 0.09, 0.05, 0.05); // la masse d'eau
+      this.noiseLayer('bandpass', 900, 2.2, 0.012, 0.11, 0.01); // remous lointains
+    }
     this.zoneTick(act, 2 + rnd() * 3);
   }
 
   /** Gardien : thème de combat ; sinon retour à celui de la zone. */
   bossMusic(on: boolean, act: number): void {
-    this.music(on ? (act === 4 ? 'epic' : 'boss') : (ZONE_THEME[act] ?? 'naval'));
+    this.music(on ? (act === 4 ? 'epic' : act === 5 ? 'silas_boss' : 'boss') : (ZONE_THEME[act] ?? 'naval'));
   }
 
   private zoneTick(act: number, delay: number): void {
@@ -871,11 +877,36 @@ export class AudioManager {
           if (k < 0.55) this.crow(pan);
           else if (k < 0.8) this.mmPlay('creak', 0.14, 1); // la corde d'un gibet
           else this.mm?.thunder(0.1);
-        } else if (k < 0.6) this.mmPlay('rumble', 0.25, 1);
-        else this.mmPlay('crack', 0.12, 1);
+        } else if (act === 4) {
+          if (k < 0.4) this.mmPlay('rumble', 0.25, 1);
+          else if (k < 0.8) this.lavaBloop(pan);
+          else this.mmPlay('crack', 0.12, 1);
+        } else if (k < 0.5) this.bubbles(pan);
+        else if (k < 0.8) this.bell(98 + Math.floor(rnd() * 3) * 12, 0, 0.035, 6, 1, pan); // cloche noyée
+        else this.tone({ type: 'sine', freq: 70, freqEnd: 52, dur: 3, attack: 1, gain: 0.03, reverb: 1, pan }); // la ville craque
       }
-      this.zoneTick(act, act === 2 ? 2 + rnd() * 4 : 5 + rnd() * 9);
+      this.zoneTick(act, act === 2 || act >= 4 ? 2 + rnd() * 4 : 5 + rnd() * 9);
     }, delay * 1000);
+  }
+
+  /** Lave : grosses bulles graves qui crèvent (sinus qui monte, puis souffle bref). */
+  private lavaBloop(pan: number): void {
+    const n = 1 + Math.floor(rnd() * 3);
+    for (let i = 0; i < n; i++) {
+      const t = i * (0.18 + rnd() * 0.2);
+      const f = 70 + rnd() * 50;
+      this.tone({ type: 'sine', t, freq: f, freqEnd: f * 2.1, dur: 0.16, attack: 0.02, gain: 0.05, filter: { type: 'lowpass', freq: 500 }, reverb: 0.3, pan });
+      this.tone({ type: 'triangle', t: t + 0.14, freq: 180, freqEnd: 90, dur: 0.08, gain: 0.015, reverb: 0.3, pan });
+    }
+  }
+
+  /** Bulles qui remontent : petits sinus montants, de plus en plus aigus. */
+  private bubbles(pan: number): void {
+    const n = 4 + Math.floor(rnd() * 6);
+    for (let i = 0; i < n; i++) {
+      const f = 420 + rnd() * 500 + i * 40;
+      this.tone({ type: 'sine', t: i * (0.07 + rnd() * 0.08), freq: f, freqEnd: f * 1.8, dur: 0.06, gain: 0.012, filter: { type: 'lowpass', freq: 2200 }, reverb: 0.7, pan });
+    }
   }
 
   /** Stridulations : rafale de clics aigus. */

@@ -638,6 +638,7 @@ export class ArenaRenderer {
             stunStrike: 'Poigne écrasante',
             frostHeart: 'Cœur gelé',
             tideAmbush: 'Ressac',
+            ysBell: 'Glas d’Ys',
           };
           const name = NAMES[ev.power];
           if (name) this.text(c.x, c.y - 120, name, '#ffcf6a', ev.power === 'cataclysm' ? 30 : 18, 1.2);

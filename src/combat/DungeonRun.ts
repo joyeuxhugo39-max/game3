@@ -12,7 +12,7 @@ import { Rng } from '../core/rng';
 import { ACT_GOLD_MULT } from '../game/ChestSystem';
 import { createItem, Item, sealFound } from '../loot/LootEngine';
 import { rollRarity } from '../loot/RaritySystem';
-import { buildEncounter, Encounter, ENEMIES } from './content';
+import { BOSS_IDS, buildEncounter, Encounter, ENEMIES } from './content';
 import { NO_MODS, RunMods } from './CombatSim';
 
 export type NodeKind = 'fight' | 'elite' | 'shrine' | 'treasure' | 'rest' | 'boss';
@@ -453,5 +453,5 @@ export function rewardItems(r: NodeReward, act: number, source: 'dungeon' | 'coo
 
 /** Nom du boss d'un acte (affichage). */
 export function bossOf(act: number) {
-  return ENEMIES[['warden', 'briarmother', 'drownedking', 'velzhar'][act - 1]];
+  return ENEMIES[BOSS_IDS[act - 1]];
 }

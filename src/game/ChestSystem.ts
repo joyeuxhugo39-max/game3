@@ -15,7 +15,7 @@ import type { Profile } from './state';
 import { recordSetPiece } from './collection';
 
 /** Multiplicateur des coûts / gains en or selon l'acte. */
-export const ACT_GOLD_MULT = [1, 2.5, 6, 14];
+export const ACT_GOLD_MULT = [1, 2.5, 6, 14, 26];
 
 export function chestUnlocked(p: Profile, id: ChestId): boolean {
   switch (id) {

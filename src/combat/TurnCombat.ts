@@ -33,8 +33,8 @@ export const TURN = {
    * Calibrage par zone sur le héros de référence (tests/turn.test.ts) : un ennemi de base tombe en ≈ 3 coups,
    * un coup ennemi ôte ≈ 10 % des PV. Le boss a moins de PV relatifs (ses phases ajoutent invocations et hâte).
    */
-  hpScale: [0.45, 0.27, 0.28, 0.25],
-  dmgScale: [1.4, 1.15, 0.95, 0.88],
+  hpScale: [0.45, 0.27, 0.28, 0.25, 0.25],
+  dmgScale: [1.4, 1.15, 0.95, 0.88, 0.85],
   bossHp: 0.5,
   /** Durées (s) : action du joueur, armé et pas d'une action ennemie. */
   heroStep: 0.42,
@@ -740,6 +740,10 @@ export class TurnCombat {
           if (h.powers.has('mirrorParry')) this.hitEnemy(h, e, 0.9, 'proc', false);
           if (h.powers.has('wardenParry')) this.heal(h, h.hpMax * 0.08);
           if (h.powers.has('tideAmbush')) h.ambush = true;
+          if (h.powers.has('ysBell')) {
+            this.emit({ k: 'proc', hero: h.id, power: 'ysBell' });
+            for (const o of this.enemies) if (o.alive) this.hitEnemy(h, o, 0.4, 'proc', false);
+          }
           continue;
         }
         blocked = true;

@@ -229,12 +229,14 @@ export function actRoster(act: number): { id: string; lane: number; row: number 
     2: ['a2_druid', 'a2_sylvan', 'a2_ghoul', 'a2_thorn'],
     3: ['a3_priest', 'a3_colossus', 'a3_drowned', 'a3_xbow'],
     4: ['a4_voice', 'a4_devourer', 'a4_spawn', 'a4_eye'],
+    5: ['a5_bell', 'a5_crab', 'a5_drowned', 'a5_guard'],
   };
   return ids[act].map((id, i) => ({ id, lane: [0, 1, 2, 2][i], row: [0, 0, 0, 1][i] }));
 }
 
 async function actScene(page: Page, act: number, boss: boolean): Promise<void> {
   await applyPreset(page, 'veteran');
+  if (act > 4) await page.evaluate((a) => ((window as any).__test.game.profile.act = a), act);
   await enterDungeon(page, act);
   if (boss) {
     await jumpToBoss(page);
@@ -374,6 +376,8 @@ export const SCENES: Record<string, (page: Page) => Promise<void>> = {
   'dungeon-boss2': (page) => actScene(page, 2, true),
   'dungeon-boss3': (page) => actScene(page, 3, true),
   'dungeon-boss4': (page) => actScene(page, 4, true),
+  'dungeon-act5': (page) => actScene(page, 5, false),
+  'dungeon-boss5': (page) => actScene(page, 5, true),
   // outils (hors régression) : lot 4.2 — choix après une salle, marchand, mimique, capitaine
   'dungeon-room': async (page) => {
     await applyPreset(page, 'midgame');

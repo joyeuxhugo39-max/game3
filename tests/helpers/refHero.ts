@@ -10,6 +10,7 @@ export const ENTRY = [
   { lvl: 17, ilvl: 18 },
   { lvl: 31, ilvl: 34 },
   { lvl: 46, ilvl: 50 },
+  { lvl: 58, ilvl: 64 },
 ];
 
 /** Équipement Inhabituel/Rare au niveau de l'acte. */

@@ -686,6 +686,7 @@ export class DungeonMode {
         );
       }
       if (firstKill && run.act < ACTS.length) body.push(h('p', { class: 'bw-unlock' }, `Nouvelle zone débloquée : ${ACTS[run.act].name} (${ACTS[run.act].tier}).`));
+      else if (firstKill && run.act === ACTS.length) body.push(h('p', { class: 'bw-unlock' }, 'Les cloches d’Ys se taisent. Toutes les zones sont vaincues : les profondeurs sans fin restent ouvertes.'));
       body.push(lootView(cur as never, xp, items, recycled, (it) => this.inspect(it)));
       body.push(shard);
       body.push(h('p', { class: 'gold small' }, `Le coffre d’expédition (${RARITIES[chestRarity(run.chestPts)].name}) est inclus dans ce butin. Un Coffre de capitaine vous attend dans la salle des coffres.`));

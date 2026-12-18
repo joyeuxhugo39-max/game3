@@ -1,5 +1,5 @@
 /**
- * CONTENU DU COMBAT — ennemis, élites, boss et rencontres des 4 actes.
+ * CONTENU DU COMBAT — ennemis, élites, boss et rencontres des 5 actes.
  *
  * Principe de difficulté : on n'augmente pas seulement les PV. Chaque palier
  * (Début → Ultime) ajoute des mécaniques qui demandent des décisions :
@@ -117,6 +117,7 @@ export const ACT_COMBAT: readonly ActCombat[] = [
   { hp: 2100, phys: 85, ele: 48, windup: 1.0, power: 1050 },
   { hp: 4800, phys: 165, ele: 88, windup: 0.9, power: 2300 },
   { hp: 9200, phys: 240, ele: 124, windup: 0.82, power: 3900 },
+  { hp: 13500, phys: 330, ele: 170, windup: 0.78, power: 5600 },
 ];
 
 /** Multiplicateur de PV des ennemis selon le nombre de joueurs. */
@@ -162,13 +163,21 @@ const E: EnemyDef[] = [
     id: 'a3_priest', name: 'Médecin de peste', look: 'caster', hp: 0.95, dmg: 1, tempo: 2.4, accent: '#5fe8ff', tint: '#1d2a33', size: 1.05,
     patterns: [strike({ id: 'coldfire', name: 'Flamme froide', type: 'fire', ranged: true, windup: 0.95, mult: 1.15 }), { id: 'ward', name: 'Égide glacée', windup: 3, mult: 0, type: 'fire', lanes: 'target', parry: false, cd: 13, weight: 1.5, channel: 'shield' }, { id: 'pyre', name: 'Bûcher froid', windup: 1.3, mult: 0.7, type: 'fire', lanes: 'adjacent', parry: false, cd: 8, weight: 1.5, ranged: true, hazard: { dur: 5, dps: 0.4, type: 'fire' } }],
   },
-  // ===== ACTE 4 — Abîme du Néant (ombre, tout combiné) =====
-  { id: 'a4_spawn', name: 'Calciné', look: 'shade', hp: 1, dmg: 1, tempo: 1.8, accent: '#ff2d55', tint: '#1a1020', size: 1, patterns: [strike({ weight: 4, windup: 0.7, type: 'void' }), strike({ id: 'flurry', name: 'Frénésie', hits: 3, gap: 0.3, mult: 0.55, cd: 5, weight: 1.5 })] },
-  { id: 'a4_eye', name: 'Flibustier calciné', look: 'archer', hp: 0.8, dmg: 1.05, tempo: 2.3, accent: '#ff4d7a', tint: '#2b1730', size: 0.95, patterns: [shot({ type: 'void' }), { id: 'gaze', name: 'Regard', windup: 1.1, mult: 1.3, type: 'void', lanes: 'target', parry: false, punishParry: true, cd: 6, weight: 2, ranged: true }] },
-  { id: 'a4_devourer', name: 'Brasier', look: 'brute', hp: 2.7, dmg: 1.2, tempo: 2.5, accent: '#ff2d55', tint: '#24141f', size: 1.5, patterns: [heavy({ weight: 2, type: 'void' }), heavy({ id: 'maw', name: 'Gueule béante', lanes: 'allButOne', mult: 1.7, windup: 1.35, cd: 6, weight: 2, type: 'void', hazard: { dur: 6, dps: 0.4, type: 'void' } })] },
+  // ===== ACTE 4 — Volcan (feu, tout combiné) =====
+  { id: 'a4_spawn', name: 'Calciné', look: 'shade', hp: 1, dmg: 1, tempo: 1.8, accent: '#ff2d55', tint: '#1a1020', size: 1, patterns: [strike({ weight: 4, windup: 0.7, type: 'fire' }), strike({ id: 'flurry', name: 'Frénésie', hits: 3, gap: 0.3, mult: 0.55, cd: 5, weight: 1.5 })] },
+  { id: 'a4_eye', name: 'Flibustier calciné', look: 'archer', hp: 0.8, dmg: 1.05, tempo: 2.3, accent: '#ff4d7a', tint: '#2b1730', size: 0.95, patterns: [shot({ type: 'fire' }), { id: 'gaze', name: 'Regard de braise', windup: 1.1, mult: 1.3, type: 'fire', lanes: 'target', parry: false, punishParry: true, cd: 6, weight: 2, ranged: true }] },
+  { id: 'a4_devourer', name: 'Brasier', look: 'brute', hp: 2.7, dmg: 1.2, tempo: 2.5, accent: '#ff2d55', tint: '#24141f', size: 1.5, patterns: [heavy({ weight: 2, type: 'fire' }), heavy({ id: 'maw', name: 'Gueule béante', lanes: 'allButOne', mult: 1.7, windup: 1.35, cd: 6, weight: 2, type: 'fire', hazard: { dur: 6, dps: 0.4, type: 'fire' } })] },
   {
     id: 'a4_voice', name: 'Damné', look: 'caster', hp: 1, dmg: 1.05, tempo: 2.3, accent: '#ff3d6e', tint: '#150b18', size: 1.1,
-    patterns: [strike({ id: 'whisper', name: 'Murmure', type: 'void', ranged: true, windup: 0.9, mult: 1.15 }), { id: 'chorus', name: 'Chœur', windup: 1.2, mult: 1, type: 'void', lanes: 'all', parry: true, cd: 7, weight: 1.5, ranged: true }, { id: 'call', name: 'Appel du vide', windup: 3, mult: 0, type: 'void', lanes: 'target', parry: false, cd: 13, weight: 1.5, channel: 'summon' }],
+    patterns: [strike({ id: 'whisper', name: 'Cendre ardente', type: 'fire', ranged: true, windup: 0.9, mult: 1.15 }), { id: 'chorus', name: 'Pluie de cendres', windup: 1.2, mult: 1, type: 'fire', lanes: 'all', parry: true, cd: 7, weight: 1.5, ranged: true }, { id: 'call', name: 'Appel du brasier', windup: 3, mult: 0, type: 'fire', lanes: 'target', parry: false, cd: 13, weight: 1.5, channel: 'summon' }],
+  },
+  // ===== ACTE 5 — Ys la Noyée (malédiction et froid des abysses, lot 6) =====
+  { id: 'a5_drowned', name: 'Noyé d’Ys', look: 'skeleton', hp: 1.05, dmg: 1, tempo: 1.8, accent: '#6fe8ff', tint: '#2f5050', size: 1, patterns: [strike({ weight: 4, windup: 0.7, type: 'void' }), strike({ id: 'grasp', name: 'Étreinte des noyés', lanes: 'adjacent', parry: false, mult: 1.25, windup: 1.1, cd: 5, weight: 1.5 })] },
+  { id: 'a5_guard', name: 'Garde maudit d’Ys', look: 'archer', hp: 0.85, dmg: 1.05, tempo: 2.3, accent: '#8af0ff', tint: '#3a2a30', size: 0.95, patterns: [shot({ type: 'void' }), { id: 'gaze', name: 'Regard des abysses', windup: 1.1, mult: 1.3, type: 'void', lanes: 'target', parry: false, punishParry: true, cd: 6, weight: 2, ranged: true }, volley({ type: 'physical', weight: 1.2 })] },
+  { id: 'a5_crab', name: 'Crabe de corail', look: 'brute', hp: 2.9, dmg: 1.2, tempo: 2.5, accent: '#ff7a84', tint: '#5a1830', size: 1.4, patterns: [heavy({ weight: 2 }), heavy({ id: 'pincer', name: 'Pinces de corail', hits: 2, gap: 0.4, mult: 0.9, windup: 1.2, cd: 5, weight: 2 }), heavy({ id: 'tide', name: 'Lame de fond', lanes: 'allButOne', mult: 1.6, windup: 1.4, cd: 7, weight: 1.5 })] },
+  {
+    id: 'a5_bell', name: 'Capitaine noyé', look: 'caster', hp: 1.05, dmg: 1.05, tempo: 2.3, accent: '#c8fff4', tint: '#123038', size: 1.1,
+    patterns: [strike({ id: 'brine', name: 'Saumure', type: 'physical', ranged: true, windup: 0.9, mult: 1.15 }), { id: 'knell', name: 'Glas', windup: 1.2, mult: 1, type: 'void', lanes: 'all', parry: true, cd: 7, weight: 1.5, ranged: true }, { id: 'call', name: 'Appel des noyés', windup: 3, mult: 0, type: 'void', lanes: 'target', parry: false, cd: 13, weight: 1.5, channel: 'summon' }],
   },
 ];
 
@@ -237,22 +246,42 @@ const BOSSES: EnemyDef[] = [
     },
   },
   {
-    id: 'velzhar', name: 'Le Golem de lave', look: 'velzhar', hp: 13.5, dmg: 1.1, tempo: 1.35, accent: '#ff2d55', tint: '#150b18', size: 2.4,
+    id: 'velzhar', name: 'Le Golem de lave', look: 'velzhar', hp: 13.5, dmg: 1.1, tempo: 1.35, accent: '#ff6a2a', tint: '#1a0c08', size: 2.4,
     patterns: [
-      { id: 'blade', name: 'Poing de lave', windup: 1.0, mult: 1.5, type: 'void', lanes: 'all', parry: true, cd: 4, weight: 2.5 },
-      { id: 'gaze', name: 'Regard du Golem', windup: 1.1, mult: 2, type: 'void', lanes: 'target', parry: false, punishParry: true, cd: 4, weight: 2.5, ranged: true },
-      strike({ name: 'Griffe', type: 'void', mult: 1.2, windup: 0.75, weight: 2 }),
-      { id: 'rift', name: 'Faille', windup: 1.4, mult: 0.8, type: 'void', lanes: 'target', parry: false, cd: 9, weight: 2, hazard: { dur: 8, dps: 0.5, type: 'void' } },
-      heavy({ id: 'collapse', name: 'Effondrement', lanes: 'allButOne', type: 'void', mult: 2.4, windup: 1.3, cd: 6, weight: 3, minPhase: 2 }),
+      { id: 'blade', name: 'Poing de lave', windup: 1.0, mult: 1.5, type: 'fire', lanes: 'all', parry: true, cd: 4, weight: 2.5 },
+      { id: 'gaze', name: 'Regard du Golem', windup: 1.1, mult: 2, type: 'fire', lanes: 'target', parry: false, punishParry: true, cd: 4, weight: 2.5, ranged: true },
+      strike({ name: 'Griffe', type: 'fire', mult: 1.2, windup: 0.75, weight: 2 }),
+      { id: 'rift', name: 'Coulée', windup: 1.4, mult: 0.8, type: 'fire', lanes: 'target', parry: false, cd: 9, weight: 2, hazard: { dur: 8, dps: 0.5, type: 'fire' } },
+      heavy({ id: 'collapse', name: 'Effondrement', lanes: 'allButOne', type: 'fire', mult: 2.4, windup: 1.3, cd: 6, weight: 3, minPhase: 2 }),
     ],
     boss: {
       title: 'Cœur du Volcan',
       intro: 'La montagne s’est levée. Il ne reste que lui.',
-      hint: 'Résistance aux malédictions recommandée. Gardez contre le Poing (violet), mais jamais contre le Regard (bleu nuit) : frappez.',
-      element: 'void',
+      hint: 'Résistance au feu recommandée ; il craint le givre. Gardez contre le Poing (violet), mais jamais contre le Regard (bleu) : frappez.',
+      element: 'fire',
       phases: [
         { at: 0.5, text: 'La fumée du Volcan engloutit la lumière.', darken: true, summon: { id: 'a4_spawn', count: 2 } },
         { at: 0.2, text: 'Le Golem de lave s’effondre sur vous !', haste: 0.8, cast: 'collapse' },
+      ],
+    },
+  },
+  {
+    id: 'ysking', name: 'Le Roi d’Ys', look: 'drownedking', hp: 19, dmg: 1.4, tempo: 1.35, accent: '#6fe8ff', tint: '#0e2830', size: 2.4,
+    patterns: [
+      { id: 'knell', name: 'Grand glas', windup: 1.0, mult: 1.5, type: 'void', lanes: 'all', parry: true, cd: 4, weight: 2.5, ranged: true },
+      { id: 'gaze', name: 'Regard du Roi noyé', windup: 1.1, mult: 2, type: 'void', lanes: 'target', parry: false, punishParry: true, cd: 4, weight: 2.5, ranged: true },
+      strike({ name: 'Trident', type: 'physical', mult: 1.25, windup: 0.75, weight: 2 }),
+      { id: 'undertow', name: 'Ressac', windup: 1.4, mult: 0.8, type: 'physical', lanes: 'target', parry: false, cd: 9, weight: 2, hazard: { dur: 8, dps: 0.5, type: 'physical' } },
+      heavy({ id: 'flood', name: 'Marée engloutissante', lanes: 'allButOne', type: 'void', mult: 2.4, windup: 1.3, cd: 6, weight: 3, minPhase: 2 }),
+    ],
+    boss: {
+      title: 'Seigneur de la cité engloutie',
+      intro: 'Les cloches d’Ys sonnent pour vous. Le Roi se lève de son trône de corail.',
+      hint: 'Résistance aux malédictions recommandée ; il craint le feu. Gardez contre le Grand glas (violet), jamais contre le Regard (bleu) : frappez.',
+      element: 'void',
+      phases: [
+        { at: 0.5, text: 'Les cloches d’Ys appellent les noyés.', darken: true, summon: { id: 'a5_drowned', count: 2 } },
+        { at: 0.2, text: 'La mer entière se referme sur vous !', haste: 0.8, cast: 'flood' },
       ],
     },
   },
@@ -286,11 +315,15 @@ const SPECIAL: EnemyDef[] = [
 
 export const ENEMIES: Record<string, EnemyDef> = Object.fromEntries([...E, ...BOSSES, ...SPECIAL].map((e) => [e.id, e]));
 
+/** Gardien de chaque acte (même ordre que `ACTS`). */
+export const BOSS_IDS = ['warden', 'briarmother', 'drownedking', 'velzhar', 'ysking'] as const;
+
 export const ACT_ROSTER: readonly string[][] = [
   ['a1_skel', 'a1_archer', 'a1_brute', 'a1_necro'],
   ['a2_ghoul', 'a2_thorn', 'a2_sylvan', 'a2_druid'],
   ['a3_drowned', 'a3_xbow', 'a3_colossus', 'a3_priest'],
   ['a4_spawn', 'a4_eye', 'a4_devourer', 'a4_voice'],
+  ['a5_drowned', 'a5_guard', 'a5_crab', 'a5_bell'],
 ];
 
 // ---------------------------------------------------------------------------
@@ -334,17 +367,18 @@ const FIGHTS: number[][][] = [
   [[0, 1, 0], [2, 0], [0, 3, 0], [1, 1, 0]],
   [[2, 1, 0], [0, 3, 1], [0, 0, 0, 1]],
   [[2, 3, 1], [0, 2, 0, 1], [1, 3, 1]],
+  [[2, 3, 0], [0, 2, 1, 0], [1, 3, 0, 1]],
 ];
 
 export function buildEncounter(act: number, kind: Encounter['kind'], depth: number, rand: () => number): Encounter {
   const roster = ACT_ROSTER[act - 1];
   const pick = <T>(a: readonly T[]) => a[Math.floor(rand() * a.length)];
   if (kind === 'boss') {
-    const bossId = ['warden', 'briarmother', 'drownedking', 'velzhar'][act - 1];
+    const bossId = BOSS_IDS[act - 1];
     return { kind, spawns: [{ id: bossId, lane: 1, row: 1 }] };
   }
   // Profondeur : les premières salles de l'acte 1 restent douces (apprentissage).
-  const tier = Math.min(3, (act - 1) + (depth >= 2 ? 1 : 0));
+  const tier = Math.min(FIGHTS.length - 1, (act - 1) + (depth >= 2 && act < 5 ? 1 : 0));
   const layout = pick(FIGHTS[Math.min(FIGHTS.length - 1, act === 1 && depth === 0 ? 0 : tier)]);
   const lanesFor = (n: number) => (n === 1 ? [1] : n === 2 ? (rand() < 0.5 ? [0, 2] : [1, rand() < 0.5 ? 0 : 2]) : n === 3 ? [0, 1, 2] : [0, 1, 2, 1]);
   const lanes = lanesFor(layout.length);
@@ -394,6 +428,11 @@ export const AFFINITY: Record<string, { weak: HitElement; resist?: HitElement }>
   briarmother: { weak: 'fire', resist: 'poison' },
   drownedking: { weak: 'poison', resist: 'fire' },
   velzhar: { weak: 'frost', resist: 'fire' },
+  a5_drowned: { weak: 'fire', resist: 'frost' },
+  a5_guard: { weak: 'physical', resist: 'void' },
+  a5_crab: { weak: 'poison', resist: 'physical' },
+  a5_bell: { weak: 'fire', resist: 'frost' },
+  ysking: { weak: 'fire', resist: 'void' },
   mimic: { weak: 'fire', resist: 'physical' },
   captain: { weak: 'frost', resist: 'fire' },
 };

@@ -138,7 +138,7 @@ describe('combat au tour par tour', () => {
   test('équilibrage : difficile mais rapide (héros de référence de chaque zone)', () => {
     const lines: string[] = [];
     const res: { f: { win: number; turns: number }; fp: { win: number }; b: { win: number; turns: number }; bp: { win: number } }[] = [];
-    for (let act = 1; act <= 4; act++) {
+    for (let act = 1; act <= 5; act++) {
       const N = 40;
       const stat = (kind: 'fight' | 'elite' | 'boss', bot: Bot) => {
         let w = 0;

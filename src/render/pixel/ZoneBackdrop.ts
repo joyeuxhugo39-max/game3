@@ -31,7 +31,7 @@ export interface ZoneLight {
   flicker: number;
 }
 
-export type Weather = 'fog' | 'fireflies' | 'rain' | 'embers';
+export type Weather = 'fog' | 'fireflies' | 'rain' | 'embers' | 'bubbles';
 
 export interface Backdrop {
   cv: HTMLCanvasElement;
@@ -43,6 +43,10 @@ export interface Backdrop {
   waterY: number;
   waterX0: number;
   waterX1: number;
+  /** Lignes du décor qui ondulent (chaleur au-dessus de la lave) ; absent sinon. */
+  shimmer?: { y0: number; y1: number; amp: number };
+  /** Rayons de lumière venus de la surface (Ys) : abscisses de départ. */
+  rays?: number[];
 }
 
 /** Jonction ciel / sol, en pixels d'art sous le centre. */
@@ -290,7 +294,7 @@ function swamp(W: number, H: number): Backdrop {
   return { cv, lights, ambient: [128, 144, 120], weather: 'rain', waterY: -1, waterX0: 0, waterX1: 0 };
 }
 
-/** Volcan (acte 4, ambiance complète au lot 6) : ciel de braise, cône et coulées, roches, crevasses de lave. */
+/** Volcan (acte 4) : ciel de braise, panache de cendre, cône et coulées, lac et rivière de lave, chaleur qui ondule. */
 function volcano(W: number, H: number): Backdrop {
   const cx = W >> 1, cy = H >> 1, hy = cy + HORIZON;
   const pb = new PB(W, H);
@@ -314,19 +318,146 @@ function volcano(W: number, H: number): Backdrop {
       y += 1;
     }
   }
+  // panache de cendre au-dessus du cratère
+  for (let y = 0; y < hy - 60; y++) {
+    const spread = 6 + (hy - 60 - y) * 0.55;
+    for (let x = Math.round(cx + 30 - spread); x <= cx + 30 + spread; x++) {
+      const n = hash2(x >> 2, y >> 2, 61) + Math.sin(x * 0.11 + y * 0.17) * 0.3;
+      if (n > 0.55) pb.set(x, y, mix(pb.get(x, y), 0x2a1a1a, 0.55 + (n - 0.55)));
+    }
+  }
+  // lac de lave au pied du cône, croûte sombre qui le fend
+  const lakeY = hy + 3;
+  for (let y = -3; y <= 4; y++)
+    for (let x = -64; x <= 64; x++) {
+      const edge = (x * x) / (64 * 64) + (y * y) / 16 + (hash2(x >> 2, y, 77) - 0.5) * 0.25;
+      if (edge > 1) continue;
+      const n = hash2(x >> 1, y, 71);
+      // croûte sombre au bord, lave vive au cœur, plaques noires qui flottent
+      const c = edge > 0.78 ? 0x3a1a10 : n > 0.9 ? 0x4a1e10 : edge < 0.25 ? 0xffd060 : n > 0.45 ? 0xff7a2a : 0xe0501a;
+      pb.set(cx + 30 + x, lakeY + y, c);
+    }
+  // rivière de lave qui traverse l'avant-plan en biais
+  for (let y = hy + 40; y < H; y++) {
+    const x0 = Math.round(cx - 150 + (y - hy - 40) * 1.6 + Math.sin(y * 0.25) * 3);
+    for (let k = 0; k < 7; k++) pb.set(x0 + k, y, k === 0 || k === 6 ? 0x5a1c0c : hash2(x0 + k, y, 73) > 0.6 ? 0xffc050 : 0xff6a20);
+  }
   const { cv, g } = canvasOf(pb);
-  for (const [k, x, y] of [['rock', -120, 40], ['rock', 120, 36], ['rock', -60, 58], ['pillar', 150, 30], ['skull', 70, 56]] as const) put(g, k, Math.abs(x), cx + x, hy + y);
+  for (const [k, x, y] of [['rock', -120, 40], ['rock', 120, 36], ['rock', -60, 58], ['pillar', 150, 30], ['skull', 70, 56], ['bones', 30, 62], ['cristal', 160, 52], ['rock', -170, 30]] as const) put(g, k, Math.abs(x), cx + x, hy + y, false, k === 'cristal' ? 0.6 : 1);
   const lights: ZoneLight[] = [
     { x: cx + 30, y: hy - 60, r: 110, col: LIGHT_COL.lava, flicker: 0.4 },
+    { x: cx + 30, y: lakeY, r: 90, col: LIGHT_COL.lava, flicker: 0.5 },
     { x: cx - 80, y: hy + 40, r: 50, col: LIGHT_COL.lava, flicker: 0.6 },
     { x: cx + 90, y: hy + 50, r: 50, col: LIGHT_COL.lava, flicker: 0.6 },
+    { x: cx - 160, y: hy + 70, r: 60, col: LIGHT_COL.fire, flicker: 0.7 },
   ];
-  return { cv, lights, ambient: [150, 104, 92], weather: 'embers', waterY: -1, waterX0: 0, waterX1: 0 };
+  return { cv, lights, ambient: [150, 104, 92], weather: 'embers', waterY: -1, waterX0: 0, waterX1: 0, shimmer: { y0: hy - 64, y1: lakeY, amp: 1 } };
 }
 
-const PAINTERS = [cemetery, mangrove, swamp, volcano];
+/** Ys la Noyée (acte 5) : sous la mer, cité engloutie (cathédrale et clocher), algues, coraux, cloche tombée, rayons. */
+function ys(W: number, H: number): Backdrop {
+  const cx = W >> 1, cy = H >> 1, hy = cy + HORIZON;
+  const pb = new PB(W, H);
+  // « ciel » : la masse d'eau, claire vers la surface, sans étoiles (graine hors du seuil)
+  for (let y = 0; y < hy; y++) {
+    const t = y / hy;
+    for (let x = 0; x < W; x++) {
+      const d = ((x + y * 2) & 3) / 4 - 0.375;
+      const k = Math.min(1, Math.max(0, t + d * 0.08));
+      pb.set(x, y, mix(0x2a7a86, 0x0a2a36, Math.round(k * 10) / 10));
+    }
+  }
+  // surface vue d'en dessous : ondulations claires
+  for (let x = 0; x < W; x++) {
+    const y = Math.round(2 + Math.sin(x * 0.09) * 1.5 + Math.sin(x * 0.23) * 0.8);
+    pb.set(x, y, 0x9fe8f0);
+    if (hash2(x, 3, 81) > 0.6) pb.set(x, y + 1, 0x5ab8c4);
+  }
+  // cité engloutie au lointain : remparts, maisons, cathédrale et clocher
+  const city = 0x0c2c38, cityHi = 0x1e5866;
+  ridge(pb, hy, city, (x) => 6 + (hash2(x >> 3, 2, 83) > 0.5 ? 8 : 4) + (((x >> 2) & 3) === 0 ? 2 : 0));
+  const tower = (x: number, w: number, h: number, spire: number) => {
+    for (let y = hy - h; y < hy; y++) for (let k = 0; k < w; k++) pb.set(x + k, y, k === 0 ? cityHi : city);
+    for (let s = 0; s < spire; s++) for (let k = Math.round(s * w / (2 * spire)); k < w - Math.round(s * w / (2 * spire)); k++) pb.set(x + k, hy - h - s, city);
+  };
+  tower(cx - 120, 9, 30, 10);
+  tower(cx - 70, 7, 22, 6);
+  tower(cx + 96, 8, 26, 8);
+  // cathédrale : nef, rosace, clocher avec sa cloche
+  const kx = cx - 6;
+  for (let y = hy - 26; y < hy; y++) for (let x = kx - 22; x < kx + 22; x++) pb.set(x, y, city);
+  for (let s = 0; s < 12; s++) for (let x = kx - 22 + s * 2; x < kx + 22 - s * 2; x++) pb.set(x, hy - 26 - s, city);
+  tower(kx + 22, 11, 46, 14);
+  for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) if (x * x + y * y <= 9) pb.set(kx + x, hy - 18 + y, x * x + y * y >= 6 ? 0x2a6a74 : 0x5ad0dc);
+  for (const wx of [kx - 16, kx - 10, kx + 10, kx + 16]) for (let y = 0; y < 6; y++) pb.set(wx, hy - 12 + y, 0x3a9aa6);
+  // baie du clocher et cloche
+  for (let y = hy - 40; y < hy - 32; y++) for (let x = kx + 25; x < kx + 30; x++) pb.set(x, y, 0x06161c);
+  for (let y = 0; y < 5; y++) for (let x = -1 - (y >> 1); x <= 1 + (y >> 1); x++) pb.set(kx + 27 + x, hy - 38 + y, y === 4 ? 0xb89a4a : 0x8a6a2a);
+  ground(pb, hy, 0x3a5650, 0x16262a, 91);
+  // sable plus clair et rides
+  for (let y = hy + 2; y < H; y += 6)
+    for (let x = 0; x < W; x++) if (hash2(x >> 2, y, 93) > 0.55 && Math.sin(x * 0.2 + y) > 0.3) pb.set(x, y, 0x4a6a60);
+  const { cv, g } = canvasOf(pb);
+  // ruines, épave, ancre, coraux et algues
+  const rnd = mulberry32(0x7e5);
+  for (const [k, v, x, y, d] of [['ruinwall', 0, -150, 14, 0.55], ['ruinwall', 1, 140, 10, 0.55], ['pillar', 0, -96, 26, 0.75], ['pillar', 1, 118, 30, 0.75], ['wreck', 0, 196, 20, 0.5], ['anchor', 0, -186, 56, 0.9], ['skull', 0, 66, 58, 1], ['bones', 0, -40, 62, 1], ['shell', 1, 30, 64, 1], ['starfish', 2, -120, 66, 1], ['shell', 3, 150, 60, 1], ['rock', 2, 170, 44, 0.8], ['rock', 4, -170, 40, 0.8]] as const)
+    put(g, k, v, cx + x, hy + y, x > 0, d);
+  // algues : rubans verts qui montent (dessinés ici, ondulent via la passe météo)
+  const kelp = (x: number, base: number, h: number, col: string) => {
+    g.fillStyle = col;
+    for (let y = 0; y < h; y++) g.fillRect(Math.round(x + Math.sin(y * 0.35 + x) * 1.6), base - y, 1 + (y < h * 0.6 ? 1 : 0), 1);
+  };
+  for (let x = 6 + rnd() * 20; x < W; x += 18 + rnd() * 40) if (Math.abs(x - cx) > 60) kelp(x, hy + 30 + rnd() * 30, 18 + rnd() * 26, rnd() < 0.5 ? '#2a6a3a' : '#1f5430');
+  // coraux : petits buissons rouges et roses
+  // corail branchu : un tronc qui se divise, bouts clairs
+  const coral = (x: number, y: number, col: string, hi: string) => {
+    g.fillStyle = col;
+    g.fillRect(x - 1, y - 3, 3, 4);
+    const branch = (bx: number, by: number, dx: number, len: number) => {
+      let px = bx, py = by;
+      for (let k = 0; k < len; k++) {
+        g.fillStyle = col;
+        g.fillRect(px, py, 2, 1);
+        py--;
+        if (k % 2 === 1) px += dx;
+      }
+      g.fillStyle = hi;
+      g.fillRect(px, py, 2, 1);
+    };
+    branch(x - 1, y - 4, -1, 7);
+    branch(x, y - 4, 0, 9);
+    branch(x + 1, y - 4, 1, 6);
+    branch(x - 3, y - 8, -1, 3);
+    branch(x + 3, y - 7, 1, 3);
+  };
+  for (const [x, y, c, h] of [[-134, 50, '#a8384a', '#ff7a8a'], [-58, 64, '#c45a3a', '#ffa070'], [96, 58, '#a8384a', '#ff7a8a'], [176, 66, '#8a3a8a', '#e08ae0'], [-196, 70, '#c45a3a', '#ffa070']] as const)
+    coral(cx + x, hy + y, c, h);
+  // la cloche tombée, à demi enfouie (vert-de-gris)
+  const bx = cx - 92, by = hy + 50;
+  for (let y = 0; y < 12; y++) {
+    const half = 3 + Math.round(y * 0.55);
+    for (let x = -half; x <= half; x++) {
+      g.fillStyle = x === -half ? '#2a6a5a' : x > half - 2 ? '#1a3a34' : hash2(x, y, 97) > 0.8 ? '#5aa08a' : '#3a7a6a';
+      g.fillRect(bx + x, by - 12 + y, 1, 1);
+    }
+  }
+  g.fillStyle = '#2a5a4c';
+  g.fillRect(bx - 1, by - 14, 3, 2);
+  g.fillStyle = '#16262a';
+  g.fillRect(bx - 10, by, 21, 2);
+  const lights: ZoneLight[] = [
+    { x: kx, y: hy - 18, r: 46, col: [90, 230, 255], flicker: 0.2 },
+    { x: cx - 92, y: hy + 40, r: 40, col: [120, 220, 200], flicker: 0 },
+    { x: cx + 60, y: 0, r: 160, col: [110, 200, 230], flicker: 0 },
+    { x: cx - 140, y: 0, r: 120, col: [110, 200, 230], flicker: 0 },
+  ];
+  const rays = [cx - 170, cx - 60, cx + 30, cx + 130];
+  return { cv, lights, ambient: [96, 146, 164], weather: 'bubbles', waterY: -1, waterX0: 0, waterX1: 0, rays };
+}
 
-/** Décor de l'acte `act` (1–4) pour un canevas d'art de `W` × `H`. */
+const PAINTERS = [cemetery, mangrove, swamp, volcano, ys];
+
+/** Décor de l'acte `act` (1–5) pour un canevas d'art de `W` × `H`. */
 export function buildBackdrop(act: number, W: number, H: number): Backdrop {
   const p = PAINTERS[Math.max(0, Math.min(PAINTERS.length - 1, act - 1))];
   return p(W, H);

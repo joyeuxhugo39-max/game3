@@ -22,7 +22,7 @@ export function withRng<T>(rng: () => number, fn: () => T): T {
 }
 
 /** Thèmes de la musique de Marée Morte utilisés par le jeu ('' = silence). */
-export type MmTheme = '' | 'sea' | 'naval' | 'epic' | 'boss' | 'day' | 'fete' | 'cite' | 'night' | 'swamp' | 'fete_nuit';
+export type MmTheme = '' | 'sea' | 'naval' | 'epic' | 'boss' | 'day' | 'fete' | 'cite' | 'night' | 'swamp' | 'fete_nuit' | 'trahison' | 'silas_boss';
 
 export class MmAudio {
   private sfx: Sfx;

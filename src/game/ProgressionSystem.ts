@@ -101,7 +101,8 @@ export const OBJECTIVES: ObjectiveDef[] = [
   { id: 'boss2', title: `Vaincre le gardien : ${ACTS[1].name}`, progress: (p) => [p.act >= 3 ? 1 : 0, 1], reward: { legendSeal: 1, ember: 2 }, visible: (p) => p.act >= 2, giver: 'bartholome' },
   { id: 'open300', title: 'Ouvrir 300 coffres', progress: (p) => [p.stats.opened, 300], reward: { legendSeal: 1 } },
   { id: 'boss3', title: `Vaincre le gardien : ${ACTS[2].name}`, progress: (p) => [p.act >= 4 ? 1 : 0, 1], reward: { legendSeal: 1, ember: 4 }, visible: (p) => p.act >= 3, giver: 'bartholome' },
-  { id: 'boss4', title: `Vaincre le gardien : ${ACTS[3].name}`, progress: (p) => [p.bossesDefeated.includes(ACTS[3].bossId) ? 1 : 0, 1], reward: { legendSeal: 2, voidshard: 3 }, visible: (p) => p.act >= 4, giver: 'bartholome' },
+  { id: 'boss4', title: `Vaincre le gardien : ${ACTS[3].name}`, progress: (p) => [p.act >= 5 || p.bossesDefeated.includes(ACTS[3].bossId) ? 1 : 0, 1], reward: { legendSeal: 2, voidshard: 3 }, visible: (p) => p.act >= 4, giver: 'bartholome' },
+  { id: 'boss5', title: `Vaincre le gardien : ${ACTS[4].name}`, progress: (p) => [p.bossesDefeated.includes(ACTS[4].bossId) ? 1 : 0, 1], reward: { legendSeal: 3, voidshard: 5 }, visible: (p) => p.act >= 5, giver: 'bartholome' },
 ];
 
 export interface ObjectiveState {
@@ -252,6 +253,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'recycler', name: 'Rien ne se perd', desc: 'Recycler 100 objets.', check: (p) => p.stats.salvaged >= 100 },
   { id: 'slayer', name: 'Tueur de gardiens', desc: 'Vaincre un boss.', check: (p) => p.stats.bosses >= 1 },
   { id: 'abyss', name: 'Celui qui revint', desc: 'Vaincre le Golem de lave.', check: (p) => p.bossesDefeated.includes(ACTS[3].bossId), secret: true },
+  { id: 'ys', name: 'Le dernier glas', desc: 'Vaincre le Roi d’Ys.', check: (p) => p.bossesDefeated.includes(ACTS[4].bossId), secret: true },
   { id: 'collector', name: 'Conservateur', desc: 'Découvrir 10 objets uniques différents.', check: (p) => Object.keys(p.codexUniques).length >= 10 },
   { id: 'allUniques', name: 'Musée des reliques', desc: `Découvrir les ${UNIQUES.length} objets uniques.`, check: (p) => Object.keys(p.codexUniques).length >= UNIQUES.length, secret: true },
   { id: 'level30', name: 'Vétéran', desc: 'Atteindre le niveau 30.', check: (p) => p.level >= 30 },
