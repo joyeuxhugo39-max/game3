@@ -262,6 +262,28 @@ export const SCENES: Record<string, (page: Page) => Promise<void>> = {
   'hall-fresh': async (page) => {
     await advance(page, 1.5);
   },
+  // outil (hors régression) : cave d'un joueur avancé — trophées, pavillons, vitrine ; bulle de Bartholomé ouverte
+  'hall-trophies': async (page) => {
+    await applyPreset(page, 'veteran');
+    await page.evaluate(() => {
+      const p = (window as any).__test.game.profile;
+      p.bossesDefeated.push('warden', 'briarmother');
+      p.bestiary.warden = 3;
+      p.bestiary.briarmother = 1;
+      p.bestiary.captain = 1;
+      p.dungeonBest[1] = 5;
+      p.dungeonBest[2] = 5;
+      p.dungeonBest[3] = 2;
+    });
+    await advance(page, 4);
+    await page.evaluate(() => {
+      const t = (window as any).__test;
+      const a = t.scene.hallAnchor({ kind: 'npc', id: 'bartholome' });
+      const s = t.renderer.toScreen(a.x, a.y);
+      t.ui.npcBubble('bartholome', 'Les morts du cimetière gardent des coffres. Prends un peu de bouteille avant d’aller les leur voler.', s);
+    });
+    await advance(page, 0.5);
+  },
   'reveal-common': async (page) => openChestAndSettle(page, R.common),
   'reveal-uncommon': async (page) => openChestAndSettle(page, R.uncommon),
   'reveal-rare': async (page) => openChestAndSettle(page, R.rare),

@@ -748,7 +748,7 @@ réelle (preuve citée) ; **intervention manuelle** = impossible depuis la sessi
 | 2 Objets et héros | 2.1 icônes · 2.2 héros · 2.3 ensembles · 2.4 artisanat, gemmes, scellés ; « Tout vendre », ×N retiré (D21) | fini 18/12 (§8.3) ; panneaux bois et parchemin, apparences et collection reportés au lot 5 |
 | 3 Combat au tour par tour | 3.1 tour par tour, intentions, faiblesses, HUD · 3.2 fragments de clé, bestiaire, victoire du gardien · 3.3 pouvoirs uniques en tours (D22) | fini 18/12 (§8.4) ; option de vitesse ×2 (D15) reportée au lot 5 |
 | 4 Zones 1-3 | 4.1 combat en pixel art (D24, reporté du lot 3), décors, lumière, météo, musique et sons par zone · 4.2 coffre d'expédition, malédictions, surprises, profondeurs sans fin (D23) | fini 18/12 (§8.5) ; échantillons sonores CC0 non trouvés (synthèse, D24) |
-| 5 Vie du jeu | PNJ, objectifs, trophées, finitions UI | à faire |
+| 5 Vie du jeu | 5.1 Isa (forge) et Bartholomé (cave) ✓ · 5.3 trophées, pavillons, vitrine ✓ · 5.2 objectifs · 5.4 finitions UI | en cours |
 | 6 Zones 4-5 | Volcan, Ys | à faire |
 | 7 Duels fantômes | Worker + D1, rejeu | à faire |
 | Fin | release-check, crédits, README, clôture D13 | à faire |

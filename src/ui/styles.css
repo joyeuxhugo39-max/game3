@@ -1397,3 +1397,51 @@ select {
   font-style: italic;
 }
 
+
+/* ---------- Cave vivante (lot 5) : bulles des PNJ et des trophées ---------- */
+.scene-tip {
+  width: auto;
+  max-width: 280px;
+}
+.scene-tip .st-line {
+  font-size: 13px;
+}
+.npc-float {
+  position: absolute;
+  z-index: 41;
+  max-width: 280px;
+  padding: 8px 11px 9px;
+  background: linear-gradient(180deg, #efe0b8, #dcc596);
+  color: #2a1a0c;
+  border: 2px solid #5a3a1c;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px #1a0e06, 0 8px 22px rgba(0, 0, 0, 0.6);
+  font-size: 14px;
+  line-height: 1.38;
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 180ms var(--ease-out-quart, ease-out),
+    transform 220ms var(--ease-out-quart, ease-out);
+  pointer-events: none;
+}
+.npc-float.on {
+  opacity: 1;
+  transform: none;
+}
+.npc-float::after {
+  content: '';
+  position: absolute;
+  right: 20px;
+  bottom: -10px;
+  border: 8px solid transparent;
+  border-top: 10px solid #5a3a1c;
+  border-bottom: 0;
+}
+.npc-float .npc-name {
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 14px;
+  color: #3a1e08;
+  margin-bottom: 2px;
+}

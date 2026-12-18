@@ -10,6 +10,7 @@ import { CRYPT_TORCH, CryptDecor } from './CryptDecor';
 import type { Light } from './Compositor';
 import { PKind, PLayer } from './ParticleSystem';
 import { CellarScene } from './pixel/CellarScene';
+import type { HallProgress, HallSpot } from './pixel/CellarFolk';
 import { ChestCarousel, type CarouselTrio } from './pixel/ChestCarousel';
 import { PixelPedestal } from './pixel/PixelPedestal';
 import type { Renderer } from './Renderer';
@@ -69,6 +70,25 @@ export class HallScene {
   }
 
   /** Combat en pixel art : remplace la cave et l'ancienne arène ; null = retour à la cave. */
+  /** Élément de la cave sous un point virtuel (lot 5). */
+  hallSpotAt(vx: number, vy: number): HallSpot | null {
+    return this.pixel || this.arena ? null : this.cellar.spotAt(vx, vy);
+  }
+
+  /** Ancre (virtuelle) d'un élément de la cave, pour sa bulle. */
+  hallAnchor(spot: HallSpot): { x: number; y: number } | null {
+    const a = spot.kind === 'npc' ? this.cellar.folk.bartTop : this.cellar.folk.anchor(spot);
+    return a ? this.cellar.fromArt(a.x, a.y) : null;
+  }
+
+  set hallHover(s: HallSpot | null) {
+    this.cellar.folk.hover = s;
+  }
+
+  setHallProgress(fn: () => HallProgress): void {
+    this.cellar.progress = fn;
+  }
+
   setPixelArena(a: PixelArena | null): void {
     this.pixel = a;
     this.arena = null;

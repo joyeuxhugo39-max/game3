@@ -18,6 +18,7 @@ import type { Item } from '../loot/LootEngine';
 import { animate, clear, costRow, EASE, glyph, h, tweenNumber } from './dom';
 import { itemCard, setCardEquipped } from './ItemCard';
 import { identifyAction } from './panels';
+import { NPCS, type NpcId } from '../game/npcs';
 
 export interface PanelDef {
   id: string;
@@ -394,6 +395,56 @@ export class UI {
     if (!this.chestTip) return;
     this.chestTip.classList.remove('on');
     delete this.chestTip.dataset.id;
+  }
+
+  private sceneTip: HTMLElement | null = null;
+  private npcBub: HTMLElement | null = null;
+  private npcTimer = 0;
+
+  /** Bulle de parchemin d'un élément de la cave (trophée, pavillons, vitrine), centrée au-dessus de `at`. */
+  showSceneTip(title: string, lines: string[], at: { x: number; y: number }): void {
+    if (!this.sceneTip) {
+      this.sceneTip = h('div', { class: 'chest-tip scene-tip passthrough', role: 'tooltip' });
+      this.root.append(this.sceneTip);
+    }
+    const tip = this.sceneTip;
+    const key = title + lines.join('|');
+    if (tip.dataset.id !== key) {
+      tip.dataset.id = key;
+      clear(tip);
+      tip.append(h('div', { class: 'tt' }, title), ...lines.map((l) => h('div', { class: 'st-line' }, l)));
+    }
+    const w = tip.offsetWidth || 240, hgt = tip.offsetHeight || 80;
+    tip.style.left = `${Math.round(Math.max(8, Math.min(window.innerWidth - 8 - w, at.x - w / 2)))}px`;
+    tip.style.top = `${Math.round(Math.max(8, at.y - hgt - 10))}px`;
+    tip.classList.add('on');
+  }
+
+  hideSceneTip(): void {
+    this.sceneTip?.classList.remove('on');
+  }
+
+  /** Bulle de dialogue d'un PNJ de la cave, au-dessus de sa tête, ouverte vers la gauche (les trophées restent visibles) ; se referme seule. */
+  npcBubble(id: NpcId, text: string, at: { x: number; y: number }): void {
+    if (!this.npcBub) {
+      this.npcBub = h('div', { class: 'npc-float passthrough', role: 'status', 'aria-live': 'polite' });
+      this.root.append(this.npcBub);
+    }
+    const b = this.npcBub;
+    clear(b);
+    b.append(h('div', { class: 'npc-name' }, NPCS[id].name), h('div', { class: 'npc-line' }, text));
+    b.classList.remove('on');
+    void b.offsetWidth;
+    const w = b.offsetWidth || 260, hgt = b.offsetHeight || 70;
+    b.style.left = `${Math.round(Math.max(8, Math.min(window.innerWidth - 8 - w, at.x - w + 28)))}px`;
+    b.style.top = `${Math.round(Math.max(8, at.y - hgt - 12))}px`;
+    b.classList.add('on');
+    window.clearTimeout(this.npcTimer);
+    this.npcTimer = window.setTimeout(() => this.hideNpcBubble(), 2500 + text.length * 45);
+  }
+
+  hideNpcBubble(): void {
+    this.npcBub?.classList.remove('on');
   }
 
   private refreshObjectives(): void {

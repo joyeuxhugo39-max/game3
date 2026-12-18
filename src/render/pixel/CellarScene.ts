@@ -13,6 +13,7 @@ import { buildEnvSprites, IRON, STONE, WOOD, type EnvSprite } from '../mm/client
 import { hash2, mulberry32 } from '../mm/shared/rng.js';
 import type { Renderer } from '../Renderer';
 import { ART_H, ART_W } from './PixelStage';
+import { CellarFolk, type HallProgress, type HallSpot } from './CellarFolk';
 
 /** Pixels d'art de marge autour de l'écran (secousses de caméra). */
 const MARGIN = 10;
@@ -93,8 +94,31 @@ export class CellarScene {
   private motes: { x: number; y: number; v: number; p: number }[] = [];
   private rng = mulberry32(0x5e1e);
   private lastT = -1;
+  /** Bartholomé, trophées, pavillons, vitrine (lots 5.1, 5.3). */
+  readonly folk = new CellarFolk();
+  /** Progression affichée dans la cave (fournie par le jeu à chaque image). */
+  progress: (() => HallProgress) | null = null;
 
   constructor(private readonly r: Renderer) {}
+
+  /** Coordonnées virtuelles → pixels d'art de la cave. */
+  toArt(vx: number, vy: number): { x: number; y: number } {
+    const vpp = this.vpp;
+    return { x: vx / vpp + Math.floor(this.aw / 2), y: vy / vpp + Math.floor(this.ah / 2) };
+  }
+
+  /** Pixels d'art de la cave → coordonnées virtuelles. */
+  fromArt(ax: number, ay: number): { x: number; y: number } {
+    const vpp = this.vpp;
+    return { x: (ax - Math.floor(this.aw / 2)) * vpp, y: (ay - Math.floor(this.ah / 2)) * vpp };
+  }
+
+  /** Élément de la cave sous un point virtuel (PNJ, trophée, pavillons, vitrine). */
+  spotAt(vx: number, vy: number): HallSpot | null {
+    if (!this.base) return null;
+    const a = this.toArt(vx, vy);
+    return this.folk.hit(a.x, a.y);
+  }
 
   /** Pixels d'art → pixels de l'appareil au repos (entier ≥ 1). */
   get pixelScale(): number {
@@ -369,6 +393,9 @@ export class CellarScene {
       g.fillStyle = `rgba(220,210,190,${a})`;
       g.fillRect(x, y, 1, 1);
     }
+    g.globalCompositeOperation = 'source-over';
+    this.folk.draw(g, cx, cy, cy + CELLAR_FLOOR_Y, time, lit, this.progress ? this.progress() : null);
+    g.globalCompositeOperation = 'lighter';
     // flammes (pixels), avec un petit halo additif
     const fc = flameColor;
     for (let i = 0; i < this.flames.length; i++) {

@@ -1576,3 +1576,66 @@ h3.sec {
 .bst-aff .res {
   color: #e8b7a8;
 }
+
+/* ---------- PNJ qui parlent (lot 5.1) ---------- */
+.forge-col {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.npc-says {
+  display: grid;
+  grid-template-columns: 60px 1fr;
+  gap: 8px;
+  align-items: end;
+  cursor: var(--cur-hand, pointer);
+}
+.npc-face {
+  width: 60px;
+  height: 66px;
+  image-rendering: pixelated;
+  background: radial-gradient(circle at 50% 60%, rgba(255, 150, 60, 0.28), transparent 70%);
+  border-bottom: 2px solid #5a3a1c;
+}
+.npc-bub {
+  position: relative;
+  padding: 7px 9px 8px;
+  background: linear-gradient(180deg, #efe0b8, #dcc596);
+  color: #2a1a0c;
+  border: 2px solid #5a3a1c;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px #1a0e06;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.npc-bub::before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  bottom: 10px;
+  border: 6px solid transparent;
+  border-right: 8px solid #5a3a1c;
+  border-left: 0;
+}
+.npc-name {
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 13px;
+  color: #3a1e08;
+  margin-bottom: 2px;
+}
+.npc-name span {
+  display: block;
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-style: italic;
+  font-size: 12px;
+  color: #4a2e14;
+}
+.npc-says:hover .npc-bub,
+.npc-says:focus-visible .npc-bub {
+  border-color: #8a5a24;
+}
+.tm-side .npc-says {
+  margin-top: 14px;
+}

@@ -20,6 +20,12 @@ import { Quality, Renderer } from './render/Renderer';
 import { h } from './ui/dom';
 import { renderAchievements, renderCharacter, renderCodex, renderForge, renderInventory, renderRates, renderSettings } from './ui/panels';
 import { UI } from './ui/UI';
+import { bartholomeLines, lineAt } from './game/npcs';
+import { codexState } from './ui/panels';
+import { MM_LOOK } from './render/pixel/PixelArena';
+import type { HallProgress, HallSpot } from './render/pixel/CellarFolk';
+import { UNIQUES } from './loot/uniques';
+import { ENEMIES } from './combat/content';
 import { registerAdventurePanels } from './modes/adventurePanels';
 import { DungeonMode } from './modes/DungeonMode';
 import { detectLayout } from './modes/dungeonUI';
@@ -201,11 +207,63 @@ function trioFor(id: ChestId): CarouselTrio {
 scene.trio = () => trioFor(ui.selectedChest);
 
 // ---------------------------------------------------------------------------
+// La cave qui raconte la partie (lot 5) : Bartholomé, trophées, pavillons, vitrine
+// ---------------------------------------------------------------------------
+const PENNANT_COLORS = ['#4f6fb0', '#2fa88a', '#8a9a3a', '#c8502a', '#3a8ac8'];
+const TROPHY_IDS = ['warden', 'briarmother', 'drownedking', 'velzhar', 'captain'];
+function hallProgress(): HallProgress {
+  const p = game.profile;
+  const won = (id: string) => p.bossesDefeated.includes(id) || (p.bestiary[id] ?? 0) > 0;
+  const found = UNIQUES.filter((u) => p.codexUniques[u.id]);
+  return {
+    trophies: TROPHY_IDS.map((id) => ({ look: MM_LOOK[id], won: won(id), name: ENEMIES[id]?.name ?? id, zone: id === 'captain' ? 'Boss rare des donjons' : ACTS[TROPHY_IDS.indexOf(id)].name })),
+    pennants: ACTS.map((a, i) => ({ color: PENNANT_COLORS[i], name: a.name, on: (p.dungeonBest[a.id] ?? 0) > 0 })),
+    showcase: [...found].sort((a, b) => b.rarity - a.rarity).slice(0, 3).map((u) => ({ baseId: u.baseId, rarity: u.rarity, uniqueId: u.id })),
+    uniquesFound: found.length,
+    uniquesTotal: UNIQUES.length,
+  };
+}
+scene.setHallProgress(hallProgress);
+let bartTalk = 0;
+function hallSpotTip(spot: HallSpot): { title: string; lines: string[] } | null {
+  const p = game.profile;
+  const prog = hallProgress();
+  if (spot.kind === 'trophy') {
+    const t = prog.trophies[spot.i];
+    const n = p.bestiary[TROPHY_IDS[spot.i]] ?? 0;
+    return t.won ? { title: t.name, lines: [t.zone, n > 1 ? `Vaincu ${n} fois.` : 'Vaincu.'] } : { title: 'Trophée à gagner', lines: [t.zone, spot.i === 4 ? 'Il apparaît rarement (1 %) dans une salle de combat.' : 'Vainquez son gardien pour accrocher sa tête ici.'] };
+  }
+  if (spot.kind === 'pennants') {
+    const on = prog.pennants.filter((q) => q.on);
+    return { title: 'Pavillons des zones', lines: on.length ? on.map((q) => `${q.name} : explorée`) : ['Aucune zone explorée. Chaque expédition hisse le pavillon de sa zone.'] };
+  }
+  if (spot.kind === 'showcase') return { title: 'Vitrine des uniques', lines: [`${prog.uniquesFound} / ${prog.uniquesTotal} uniques trouvés.`, prog.uniquesFound ? 'Les trois plus rares sont exposés. Cliquer : codex.' : 'Le premier unique trouvé sera exposé ici.'] };
+  return null;
+}
+function onHallSpot(spot: HallSpot): void {
+  const a = scene.hallAnchor(spot);
+  if (!a) return;
+  const sp = renderer.toScreen(a.x, a.y);
+  if (spot.kind === 'npc') {
+    ui.hideSceneTip();
+    audio.uiClick();
+    ui.npcBubble('bartholome', lineAt(bartholomeLines(game.profile), bartTalk++), sp);
+  } else if (spot.kind === 'showcase' && game.profile.unlocks.codex) {
+    audio.uiClick();
+    codexState.tab = 'uniques';
+    ui.openPanel('codex');
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Entrées sur la scène
 // ---------------------------------------------------------------------------
 stage.addEventListener('pointerdown', (e) => {
   if (ui.panelOpen || dungeon.active) return;
   const v = renderer.toVirtual(e.clientX, e.clientY);
+  const spot = chest.phase === 'idle' ? scene.hallSpotAt(v.x, v.y) : null;
+  if (spot) return onHallSpot(spot);
+  ui.hideNpcBubble();
   const side = chest.phase === 'idle' ? scene.carousel.hit(v.x, v.y) : 0;
   if (side) {
     ui.stepChest(side);
@@ -226,9 +284,15 @@ stage.addEventListener('pointermove', (e) => {
   const over = idle && chest.hitTest(v.x, v.y);
   const side = idle && !over ? scene.carousel.hit(v.x, v.y) : 0;
   if ((over && !chest.hovered) || (side && side !== scene.carousel.hover)) audio.uiHover();
+  const spot = idle && !over && !side ? scene.hallSpotAt(v.x, v.y) : null;
+  scene.hallHover = spot;
+  const st = spot && spot.kind !== 'npc' ? hallSpotTip(spot) : null;
+  const an = st && spot ? scene.hallAnchor(spot) : null;
+  if (st && an) ui.showSceneTip(st.title, st.lines, renderer.toScreen(an.x, an.y));
+  else ui.hideSceneTip();
   chest.hovered = over;
   scene.carousel.hover = side;
-  stage.style.cursor = over || side ? 'var(--cur-hand, pointer)' : '';
+  stage.style.cursor = over || side || spot ? 'var(--cur-hand, pointer)' : '';
   // bulle de parchemin : taux, Protection du Destin, coffres disponibles
   if (side) {
     const a = scene.carousel.anchor(side);
@@ -242,6 +306,8 @@ stage.addEventListener('pointermove', (e) => {
 });
 stage.addEventListener('pointerleave', () => {
   scene.carousel.hover = 0;
+  scene.hallHover = null;
+  ui.hideSceneTip();
   ui.hideChestTip();
 });
 

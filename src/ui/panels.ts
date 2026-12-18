@@ -20,6 +20,8 @@ import { UNIQUES } from '../loot/uniques';
 import { iconDataUrl, specForItem } from '../render/ItemIcons';
 import { heroCanvas } from '../render/pixel/HeroFigure';
 import { animate, costRow, EASE, glyph, h } from './dom';
+import { isaLines, isaReveal, lineAt, type ForgeTopic } from '../game/npcs';
+import { npcSays } from './npcTalk';
 import { baseStatValue, CardAction, itemCard } from './ItemCard';
 import type { UI } from './UI';
 
@@ -326,12 +328,14 @@ export function renderCharacter(body: HTMLElement, ui: UI): void {
 // FORGE
 // ---------------------------------------------------------------------------
 
-export const forgeState: { sel: string | null; anim: boolean; mode: 'upgrade' | 'gems' | 'transmute'; picks: string[]; cat: Category } = {
+export const forgeState: { sel: string | null; anim: boolean; mode: 'upgrade' | 'gems' | 'transmute'; picks: string[]; cat: Category; talk: number; say: string | null } = {
   sel: null,
   anim: false,
   mode: 'upgrade',
   picks: [],
   cat: 'sword',
+  talk: 0,
+  say: null,
 };
 
 function forgeTabs(ui: UI): HTMLElement {
@@ -341,9 +345,26 @@ function forgeTabs(ui: UI): HTMLElement {
     ['gems', 'Sertir'],
     ['transmute', 'Transmuter 3 → 1'],
   ] as const) {
-    tabs.append(h('button', { class: `tab${forgeState.mode === id ? ' on' : ''}`, onclick: () => ((forgeState.mode = id), audio.uiClick(), ui.refresh()) }, label));
+    tabs.append(h('button', { class: `tab${forgeState.mode === id ? ' on' : ''}`, onclick: () => ((forgeState.mode = id), (forgeState.say = null), audio.uiClick(), ui.refresh()) }, label));
   }
   return tabs;
+}
+
+/** Isa, la forgeronne (lot 5.1) : une réplique selon l'onglet, ou sa réaction au dernier coup de marteau. Clic : réplique suivante. */
+function isaBlock(ui: UI, topic: ForgeTopic): HTMLElement {
+  const el = npcSays('isa', forgeState.say ?? lineAt(isaLines(topic), forgeState.talk), 'forge-isa');
+  el.setAttribute('role', 'button');
+  el.setAttribute('tabindex', '0');
+  el.title = 'Parler à Isa';
+  const next = () => {
+    forgeState.say = null;
+    forgeState.talk++;
+    audio.uiClick();
+    ui.refresh();
+  };
+  el.addEventListener('click', next);
+  el.addEventListener('keydown', (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), next()));
+  return el;
 }
 
 /** Bloc d'identification d'un objet scellé (forge). */
@@ -354,6 +375,8 @@ function sealPanel(ui: UI, item: Item): HTMLElement {
     h('div', { class: 'small muted' }, 'Brisez le sceau pour révéler ses propriétés. Il pourra alors être équipé, amélioré et serti.'),
   );
   const act = identifyAction(ui, item, () => {
+    forgeState.say = isaReveal(item.rarity);
+    ui.refresh();
     const st = ui.root.querySelector('.forge-stage') as HTMLElement | null;
     if (st) {
       sparks(st, RARITIES[item.rarity].color, 34);
@@ -483,6 +506,7 @@ function renderTransmute(body: HTMLElement, ui: UI): void {
       ),
     );
   } else side.append(h('div', { class: 'small muted' }, `Choisissez ${3 - picked.length} objet${3 - picked.length > 1 ? 's' : ''} dans le sac.`));
+  side.append(isaBlock(ui, 'transmute'));
   layout.append(grid, side);
   body.append(layout);
 }
@@ -520,7 +544,7 @@ export function renderForge(body: HTMLElement, ui: UI): void {
     list.append(
       h(
         'button',
-        { class: `forge-row r${item.rarity}${item.id === forgeState.sel ? ' sel' : ''}`, onclick: () => ((forgeState.sel = item.id), audio.uiClick(), ui.refresh()) },
+        { class: `forge-row r${item.rarity}${item.id === forgeState.sel ? ' sel' : ''}`, onclick: () => ((forgeState.sel = item.id), (forgeState.say = null), audio.uiClick(), ui.refresh()) },
         h('img', { src: iconDataUrl(specForItem(item), 64), alt: '' }),
         h('span', { class: 'fr-name' }, item.name, eq ? h('span', { class: 'tag eq' }, 'Équipé') : null),
         h('span', { class: 'fr-up' }, item.upgrade ? `+${item.upgrade}` : ''),
@@ -533,7 +557,7 @@ export function renderForge(body: HTMLElement, ui: UI): void {
     main.append(h('div', { class: 'placeholder faint' }, 'Aucun objet à améliorer.'));
   } else {
     const stage = h('div', { class: `forge-stage r${item.rarity}` }, h('img', { class: 'forge-icon', src: iconDataUrl(specForItem(item), 192), alt: '' }), h('div', { class: 'forge-lvl' }, `+${item.upgrade}`));
-    main.append(stage);
+    main.append(h('div', { class: 'forge-col' }, stage, isaBlock(ui, forgeState.mode === 'gems' ? 'gems' : item.sealed ? 'sealed' : 'upgrade')));
     const max = item.upgrade >= UPGRADE.maxLevel;
     const info = h('div', { class: 'forge-info' });
     info.append(h('div', { class: `forge-name r${item.rarity}` }, item.name));
@@ -578,6 +602,8 @@ export function renderForge(body: HTMLElement, ui: UI): void {
               const r = g.upgrade(item.id);
               if (!r.ok) return;
               const st = ui.root.querySelector('.forge-stage') as HTMLElement | null;
+              forgeState.say = r.value.success ? (r.value.to >= 8 ? `+${r.value.to}. Peu de lames tiennent ce feu-là. Celle-ci, si.` : null) : 'L’acier a refusé. Ça arrive aux meilleurs, et à moi aussi.';
+              if (forgeState.say) ui.refresh();
               if (r.value.success) {
                 audio.upgradeSuccess(r.value.to);
                 ui.toast(`Amélioration réussie : +${r.value.to}`, 'good', item.name);
@@ -632,7 +658,7 @@ export function renderForge(body: HTMLElement, ui: UI): void {
 // CODEX
 // ---------------------------------------------------------------------------
 
-const codexState: { tab: 'uniques' | 'bases' | 'bestiary' } = { tab: 'uniques' };
+export const codexState: { tab: 'uniques' | 'bases' | 'bestiary' } = { tab: 'uniques' };
 
 export function renderCodex(body: HTMLElement, ui: UI): void {
   const p = ui.game.profile;
