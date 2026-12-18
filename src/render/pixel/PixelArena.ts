@@ -867,6 +867,8 @@ export class PixelArena {
     const g = this.g;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalAlpha = 1;
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, this.W, this.H);
     g.drawImage(bd.cv, 0, 0);
     this.drawWater();
     this.drawWeather(false);

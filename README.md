@@ -20,7 +20,7 @@ Ouvrez des coffres, équipez-vous, forgez, descendez dans les catacombes et affr
 - **6 raretés, 6 coffres** : du coffre ordinaire, gratuit et infini, au coffre légendaire.
 - **Objets** : 12 catégories, affixes, plus de 20 objets uniques à effet propre, codex de collection.
 - **Équipement, forge et recyclage** : améliorer, recycler en matériaux, comparer avant d'équiper.
-- **Donjons** : carte d'expédition, combats au tour par tour rapides et exigeants (intentions annoncées, garde, interruption, faiblesses), élites, boss à phases.
+- **Donjons** : carte d'expédition, combats au tour par tour rapides et exigeants (intentions annoncées, garde, interruption, faiblesses), élites, boss à phases ; **coffre d'expédition** qui grossit à chaque salle (rentrer ou continuer ? il est perdu si vous tombez), malédictions volontaires, surprises (Mimique, marchand, autel, Capitaine Barbe-Cendre) et **profondeurs sans fin** avec record.
 - **Progression** : niveaux, fonctions qui se débloquent au fil du jeu, exploits.
 - **Sauvegarde** locale et automatique dans le navigateur.
 - **Audio** entièrement procédural : ni fichier son ni musique téléchargés.

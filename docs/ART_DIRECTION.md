@@ -23,7 +23,8 @@ personnages de 20×28 px, affichés à **échelle entière** sans lissage (`imag
 | `sprites-items.js`, `sprites-mounts.js` | idem | icônes d'objets (tenues, bijoux, chapeaux) |
 | `sprites-env.js` | idem | palettes `STONE/WOOD/IRON/GOLD/BONE/LEAF`, coffres, mobilier, bâtiments |
 | `ui-art.js`, `font.js` | idem | cadres, parchemin, planches, police pixel du logo |
-| `ships.js`, `lighting.js`, `sprites-port.js`, `sprites-volcan.js` | au lot qui s'en sert (1.0, 4, 6) | navire de l'écran titre, lumière colorée, port, volcan |
+| `ships.js`, `sprites-port.js`, `sprites-volcan.js` | au lot qui s'en sert (1.0, 6) | navire de l'écran titre, port, volcan |
+| `lighting.js` | **non copié** (écart D24) : lié au monde de MM ; technique reproduite dans `src/render/pixel/PixelArena.ts` (§3.1) | lumière colorée |
 | `client/music.js`, `client/audio.js` | `src/audio/mm/client/` | musique générative, bruitages synthétisés |
 | `shared/rng.js` | `src/render/mm/shared/`, `src/audio/mm/shared/` | hasard déterministe dont dépendent les fichiers ci-dessus |
 | `townsfolk-lines.js` | lot 5 | répliques des PNJ |
@@ -109,6 +110,26 @@ compte (loot, télégraphes, PV, interactions). Jamais de blanc pur ni de noir p
   - **flanc tourné vers la torche** teinté chaud (`#ff9648`), d'autant plus que la torche est proche et vive (il suit
     son scintillement) ; l'ennemi du centre reçoit les deux torches, plus faiblement ;
   - le héros garde son contre-jour chaud propre (torches devant lui) ; rien de tout cela en qualité basse.
+
+### 3.1 Scène de combat en pixel art (lot 4, D24)
+
+- Toile d'art ≈ 320×180, agrandie par un entier (×4 en 1280×720, ×5 en 1600×900), jamais lissée.
+- Lumière à la manière de Marée Morte : **carte de lumière** remplie de la couleur ambiante de la zone puis éclaircie
+  par des halos colorés (lanternes, lune, lucioles, braises, couleurs `LIGHT_COL`), **multipliée** sur l'image ;
+  halos additifs discrets par-dessus pour les sources vives. Un projecteur chaud et doux au centre de la scène garde
+  les combattants lisibles même dans le marais.
+- Signature par zone (reconnaissable sans lire) :
+
+| Zone | Ciel et ambiance | Décor | Météo |
+|---|---|---|---|
+| 1 Cimetière | nuit bleue, lune pleine | église, grilles, tombes, lanternes chaudes | brouillard bas qui dérive |
+| 2 Mangrove | crépuscule turquoise | lagon, palétuviers sur racines, berge | lucioles vertes, ondes sur l'eau |
+| 3 Marais | ciel gris-vert couvert | arbres morts, gibets, roseaux | pluie fine, brume verte, corbeaux |
+| 4 Volcan | rouge sombre | roches noires, coulées | braises qui montent |
+
+- Étiquettes (barre de vie, nom, intention, faiblesse) et chiffres dessinés à la résolution de l'écran, au-dessus de la
+  lumière ; les chiffres passent au-dessus des étiquettes.
+- Décor et lumière ne prennent **aucun** hasard non déterministe (graines fixes) : la scène figée donne la même image.
 
 ## 4. Personnages et créatures — fin des « mannequins »
 

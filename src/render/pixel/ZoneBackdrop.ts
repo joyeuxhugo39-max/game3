@@ -199,7 +199,10 @@ function mangrove(W: number, H: number): Backdrop {
   for (let y = bank; y < H; y++)
     for (let x = 0; x < W; x++) {
       const edge = bank + Math.round(Math.sin(x * 0.09) * 2);
-      if (y < edge) continue;
+      if (y < edge) {
+        pb.set(x, y, 0x1a3430); // l'eau vient lécher la berge (aucun pixel transparent : la lumière s'y verrait)
+        continue;
+      }
       const n = hash2(x >> 1, y, 43);
       let c = mix(0x3a3424, 0x221e16, Math.min(1, (y - bank) / 50));
       if (n < 0.1) c = shade(c, 0.8);

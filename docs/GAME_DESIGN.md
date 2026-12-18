@@ -93,6 +93,30 @@ légendaire (sceau légendaire, Rare minimum). Leurs tables sont visibles en jeu
 - Simulation déterministe (graine + commandes journalisées) : condition nécessaire à la validation serveur des duels
   (D3). L'ancien moteur en temps réel (`CombatSim`) reste pour les tests de référence.
 
+### 5.6 Risque et récompense de l'expédition (D23)
+
+- **Coffre d'expédition** : il naît Commun à l'entrée et prend des points à chaque salle franchie (combat 1, élite 2,
+  trésor 1, gardien 3 ; Mimique +2 et Capitaine +3 en plus). Paliers affichés : Commun 0, Inhabituel 2, Rare 4,
+  Épique 6, Légendaire 9, Mythique 13. Rapporté, il donne **un objet de sa rareté** (niveau du donjon + 2) et
+  30 × (rareté + 1)² doublons × multiplicateur d'or de la zone. Meilleure route d'une expédition : Légendaire ; le
+  Mythique demande des malédictions ou les profondeurs.
+- Après chaque salle : **« Rentrer avec le coffre »** (fin de l'expédition, rien n'est perdu) ou **« Continuer »**.
+  Si le héros tombe, ou abandonne pendant un combat, le coffre est perdu (le butin des salles reste acquis). Le gardien
+  vaincu rapporte le coffre avec son butin.
+- **Gain contre risque** (`pushYourLuck`, `tests/lot4.test.ts`, objet de niveau 14) : continuer une salle qui fait
+  passer un palier est rentable si la chance d'y survivre dépasse **28 %** (Commun → Inhabituel), **43 %**
+  (→ Rare), **49 %** (→ Épique), **49 %** (→ Légendaire), **42 %** (→ Mythique). Une salle qui ne fait pas passer de
+  palier ne vaut que par son propre butin : c'est en fin de route, PV bas, que le choix se joue.
+- **Malédictions volontaires** (avant la première salle, +1 point chacune, retirables jusque-là) : Os de verre
+  (+20 % de dégâts subis), Lame rouillée (−15 % de dégâts infligés), Gourde vide (deux potions de moins).
+- **Surprises** d'une salle de combat (taux affichés sur la carte, tirés une fois par la graine de la carte) :
+  Mimique 4 % (ennemi coriace, objet du Coffre cerclé de fer), Marchand des brumes 3 % (trois objets aux raretés du
+  Coffre cerclé de fer, prix 40 × 2^rareté × or de la zone), Autel du pacte 3 % (30 % des PV contre 2 points ; refusé
+  sous 35 % de PV), Capitaine Barbe-Cendre 1 % (gardien errant, objet du Coffre de capitaine, Sceau légendaire 50 %).
+- **Profondeurs sans fin** (après le gardien de la zone) : chaque gardien vaincu ouvre une nouvelle carte 5 étages plus
+  bas (difficulté +7 % par étage, sans plafond) ; un Coffre de capitaine par gardien ; record d'étages franchis par
+  zone, sauvegardé.
+
 ## 6. Zones (cible D2) et bestiaire
 
 | Zone (cible) | Thème | Existant à migrer |

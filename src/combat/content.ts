@@ -188,7 +188,7 @@ const BOSSES: EnemyDef[] = [
     boss: {
       title: 'Seigneur du cimetière',
       intro: 'Sous sa couronne, les os du port se lèvent pour lui.',
-      hint: 'Parez ses tailles (or), esquivez le Couperet (rouge).',
+      hint: 'Gardez contre ses tailles (or), brisez le Couperet (rouge). Faible au feu.',
       element: 'physical',
       phases: [
         { at: 0.6, text: 'Le Roi squelette appelle ses légionnaires !', summon: { id: 'a1_skel', count: 2 }, cast: 'quake' },
@@ -208,7 +208,7 @@ const BOSSES: EnemyDef[] = [
     boss: {
       title: 'Cœur de la Mangrove',
       intro: 'Chaque racine de la mangrove lui obéit.',
-      hint: 'Résistance au poison recommandée. Les Racines vous immobilisent : brisez-les avec la Frappe puissante.',
+      hint: 'Résistance au poison recommandée. Interrompez ses canalisations avec Briser. Faible au feu.',
       element: 'poison',
       phases: [
         { at: 0.5, text: 'La mangrove répond à son appel !', summon: { id: 'a2_thorn', count: 2 }, cast: 'roots' },
@@ -228,7 +228,7 @@ const BOSSES: EnemyDef[] = [
     boss: {
       title: 'Maître du Marais des pendus',
       intro: 'Son masque de corbeau cache une flamme qui ne réchauffe pas.',
-      hint: 'Résistance au feu recommandée. Brisez la Couronne (bouclier) avant la Déferlante : la Frappe puissante inflige ×3 aux boucliers.',
+      hint: 'Résistance au feu recommandée. Brisez son bouclier avant la Déferlante : Briser inflige ×3 aux boucliers.',
       element: 'fire',
       phases: [
         { at: 0.66, text: 'Le masque s’embrase de froid…', cast: 'crown' },
@@ -248,7 +248,7 @@ const BOSSES: EnemyDef[] = [
     boss: {
       title: 'Cœur du Volcan',
       intro: 'La montagne s’est levée. Il ne reste que lui.',
-      hint: 'Résistance aux malédictions recommandée. Parez la Lame (violet), mais ne parez JAMAIS le Regard (bleu nuit) : esquivez-le.',
+      hint: 'Résistance aux malédictions recommandée. Gardez contre le Poing (violet), mais jamais contre le Regard (bleu nuit) : frappez.',
       element: 'void',
       phases: [
         { at: 0.5, text: 'La fumée du Volcan engloutit la lumière.', darken: true, summon: { id: 'a4_spawn', count: 2 } },
@@ -277,7 +277,7 @@ const SPECIAL: EnemyDef[] = [
     boss: {
       title: 'Gardien errant',
       intro: 'Sa barbe fume encore du dernier abordage.',
-      hint: 'Parez le Sabre (or), brisez la Bordée (rouge).',
+      hint: 'Gardez contre le Sabre (or), brisez la Bordée (rouge).',
       element: 'fire',
       phases: [{ at: 0.4, text: 'Barbe-Cendre allume ses mèches !', haste: 0.85, cast: 'broadside' }],
     },

@@ -995,7 +995,7 @@ body.mode-dungeon .hud-right .icon-btn {
   right: 10px;
   font-style: normal;
   font-family: var(--font-title);
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: #ff7a6e;
@@ -1049,10 +1049,10 @@ body.mode-dungeon .hud-right .icon-btn {
 .dg-loot-name small {
   display: block;
   font-family: var(--font-title);
-  font-size: 9px;
-  letter-spacing: 0.16em;
+  font-size: 11px;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  opacity: 0.75;
+  opacity: 0.85;
 }
 
 .dg-loot-name.r1 {
@@ -1735,4 +1735,13 @@ body:has(.dg-combat:not(.idle)) #ui .toasts {
 
 .dg-chest-gain small {
   color: var(--ink-dim);
+}
+
+/* bouton verrouillé lisible (contraste ≥ 4,5:1) : on le signale par le cadre pointillé, pas par la transparence */
+.btn.dg-deep[disabled] {
+  opacity: 1;
+  filter: none;
+  color: var(--ink-dim);
+  background: rgba(0, 0, 0, 0.35);
+  border-style: dashed;
 }

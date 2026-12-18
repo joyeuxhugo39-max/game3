@@ -67,6 +67,8 @@ Répartition d'effort visée : 35 % art · 25 % animations/VFX · 15 % gameplay/
 | U20 | Début de partie : un premier objet Épique+ peut rester scellé faute de doublons (65–100) ; à revoir avec l'économie du lot 5 | 3 (équilibre) | `artifacts/captures/lot2-1280/r6.png` |
 | U21 | Combat : la notation des coups multiples « 38 (×2) » au-dessus des ennemis se lit mal ; préférer « 2 × 19 » | 2 (texte) | `artifacts/captures/lot3-1600/dungeon-combat.png` |
 | U22 | Combat : avec Pas du vent, le bouton Garde est grisé à 0 PA alors qu'elle serait gratuite (le tour se termine seul à 0 PA) | 2 (cas rare) | `src/modes/dungeonUI.ts` (calcul `can`) |
+| U23 | Combat en pixel art : avec deux ennemis voisins, le nom de l'un touche la pastille d'intention de l'autre (lisible, mais serré) ; le héros fait 112 px de haut en 1280×720 | 4 (combat) | `e2e/__screenshots__/linux/dungeon-combat.png` |
+| U24 | Marais : décor sombre et plat derrière les combattants ; la Mimique (coffre) est petite à côté des autres ennemis | 4 (combat) | `artifacts/captures/lot4-1600/planche.png` |
 | U18 | Coffres verrouillés absents du carrousel (socle nu) : un aperçu grisé « à débloquer » motiverait davantage | 3 (UI) | `artifacts/anim/carousel/sheet.png` |
 | N2 | L'arrêt sur image (`hitStop`, P3.8) et le ralenti de la parade parfaite (`slowMotion`) ralentissent la **simulation** : juste en solo, impossible en duel (un client ne ralentit pas une simulation partagée) → arrêt purement visuel à prévoir | 5 | TECHNICAL_ARCHITECTURE (VFX) |
 | G1 | 4 actes aux noms différents des 5 zones demandées | 4 | voir D2 |
@@ -693,6 +695,8 @@ Voir le rapport final de la mission (fin de ce document, §7) : chaque élément
 | D20 | 18/12/2026 | **Chance de trouvaille, ensembles, armes évolutives** (lot 2.3). Chance de trouvaille plafonnée à 50 %, multiplie les seuls poids Rare+ puis renormalise ; la table affichée est celle du tirage (conforme à D6, aucune garantie). 4 ensembles de 4 pièces (12 % des Inhabituels–Épiques non uniques). Armes : +6 % de dégâts de base à 25, 100 et 300 ennemis vaincus. Version de génération `gv` par objet : les anciens objets restent identiques. Détail : GAME_DESIGN §3–4. | plan du vendredi (lot 2) |
 | D21 | 18/12/2026 | **Forge (lot 2.4) et sac** : objets Épiques et au-delà scellés à la trouvaille (identification payante en doublons) ; gemmes à prix fixe, 1 à 2 châsses selon la rareté ; transmutation 3 → 1 à rareté constante, catégorie choisie ; sons de forge par synthèse. **« Ouvrir ×N » retiré** (remplace la partie ×N du lot 1.4, demande du propriétaire) ; le recyclage automatique des ouvertures simples reste. **« Tout vendre »** ajouté au sac (verrouillés conservés, équipement jamais touché). Détail : GAME_DESIGN §4. | plan du vendredi (lot 2) ; demande du propriétaire (18/12) |
 | D22 | 18/12/2026 | **Combat au tour par tour, règles du lot 3** (précise D15). 3 PA par tour ; Frapper 1, Garde 1, Briser 2, Tempête 2 (recharge 3 tours), Potion 1 ; intentions ennemies affichées en couleurs réservées avec les dégâts prévus ; faiblesse ×1,5 / résistance ×0,6 par ennemi, bestiaire au Codex ; calibrage `TURN` mesuré par `tests/turn.test.ts`. **Fragments de clé** : une élite ne donne plus une Clé rouillée entière mais 1 fragment (gardien : 2) ; 3 fragments = 1 clé. Pouvoirs uniques réécrits en tours et PA. `CombatSim` (temps réel) conservé pour les tests. Détail : GAME_DESIGN §5. | plan du vendredi (lot 3) |
+| D23 | 18/12/2026 | **Risque et récompense de l'expédition** (lot 4.2). Coffre d'expédition : sa rareté monte avec les points des salles franchies (combat 1, élite 2, trésor 1, gardien 3 ; paliers 0/2/4/6/9/13 de Commun à Mythique, affichés) ; après chaque salle « Rentrer avec le coffre » ou « Continuer » ; perdu si le héros tombe ou abandonne en combat ; inclus au butin du gardien. Malédictions volontaires (3, +1 point chacune, avant la première salle). Surprises des salles de combat à taux affichés et fixés par la graine de la carte : Mimique 4 %, Marchand des brumes 3 %, Autel du pacte 3 %, Capitaine Barbe-Cendre 1 %. Profondeurs sans fin ouvertes après le gardien de la zone, record par zone. Simulation gain/risque : GAME_DESIGN §5.6. | plan du vendredi (lot 4) |
+| D24 | 18/12/2026 | **Combat en pixel art** (lot 4.1 ; prévu au lot 3, oublié alors) : `PixelArena` remplace l'ancienne arène dans le donjon, vue de côté, personnages et gardiens de Marée Morte (`mobSheet`, `humanSheet`), décor par zone (`ZoneBackdrop`). **Écart à D13** : `lighting.js` de Marée Morte n'est pas copié (il dépend de son monde : structures, zones, lune) ; sa technique est reproduite (carte de lumière colorée multipliée, halos additifs, couleurs `LIGHT_COL` reprises). Sons d'ambiance des zones synthétisés : aucune source CC0 joignable depuis l'atelier (opengameart refusé, Kenney sans son d'ambiance adapté). Détail : ART_DIRECTION §3.1. | plan du vendredi (lots 3 et 4) |
 
 ## 7. Rapport de la mission « studio » (validation du 15/12/2026)
 
@@ -743,7 +747,7 @@ réelle (preuve citée) ; **intervention manuelle** = impossible depuis la sessi
 | 1 Premières impressions et coffres | 1.0 titre vivant + curseur ✓ · 1.1 cave ✓ · 1.2 carrousel ✓ · 1.3 coffre et socle ✓ · 1.4 frictions (×N, recyclage auto) ✓ · revue de fin de lot ✓ (§8.2) | **fini 18/12** |
 | 2 Objets et héros | 2.1 icônes · 2.2 héros · 2.3 ensembles · 2.4 artisanat, gemmes, scellés ; « Tout vendre », ×N retiré (D21) | fini 18/12 (§8.3) ; panneaux bois et parchemin, apparences et collection reportés au lot 5 |
 | 3 Combat au tour par tour | 3.1 tour par tour, intentions, faiblesses, HUD · 3.2 fragments de clé, bestiaire, victoire du gardien · 3.3 pouvoirs uniques en tours (D22) | fini 18/12 (§8.4) ; option de vitesse ×2 (D15) reportée au lot 5 |
-| 4 Zones 1-3 | ambiances, coffre d'expédition, surprises, donjon infini | à faire |
+| 4 Zones 1-3 | 4.1 combat en pixel art (D24, reporté du lot 3), décors, lumière, météo, musique et sons par zone · 4.2 coffre d'expédition, malédictions, surprises, profondeurs sans fin (D23) | fini 18/12 (§8.5) ; échantillons sonores CC0 non trouvés (synthèse, D24) |
 | 5 Vie du jeu | PNJ, objectifs, trophées, finitions UI | à faire |
 | 6 Zones 4-5 | Volcan, Ys | à faire |
 | 7 Duels fantômes | Worker + D1, rejeu | à faire |
@@ -863,3 +867,43 @@ Bestiaire : 0 erreur ; `perf` lot3 contre lot2 : combat −7 %, boss −3 %, sal
 | Règles du projet | 9 | pas de coopération ; tables de butin inchangées (D6) ; fragments affichés dans la récompense |
 
 Défauts mineurs : U21, U22. Reporté au lot 5 : option de vitesse ×2 du combat (D15). Verdict : **VALIDÉ**.
+
+### 8.5 Revue de fin du lot 4 — 18/12/2026 (cycle complet, skills `perfect-ui`, `perfect-animation`, `loot-balance`, `game-review`)
+
+Livré : **vue de combat en pixel art** (oubliée au lot 3, faite ici, D24) : héros pirate et son arme, morts-vivants et
+gardiens de Marée Morte, attaques, coups, morts, tirs, garde, chiffres en police pixel ; décors reconnaissables sans
+lire de nom (cimetière : nuit bleue, lune, église, tombes, lanternes, brouillard bas ; mangrove : crépuscule turquoise,
+lagon qui ondule, palétuviers, lucioles ; marais : ciel gris-vert, gibets, arbres morts, pluie, corbeaux ; volcan :
+coulées, braises) ; lumière à la manière de Marée Morte ; musique de Marée Morte par zone et thème de combat du
+gardien ; bruits d'ambiance synthétisés par zone. **Coffre d'expédition**, malédictions volontaires, surprises
+(Mimique, Marchand, Autel, Capitaine Barbe-Cendre), **profondeurs sans fin** avec record (D23). Conseils des gardiens
+et légende des attaques réécrits pour le tour par tour.
+
+Preuves : `npm run check` 106/106 (`lot4.test` : paliers, contenu rapporté, meilleure route = Légendaire, seuils de
+survie 28/43/49/49/42 %, malédictions, taux des surprises observés sur 200 000 salles à ±0,3 point, rencontres et
+butin des surprises, prix du marchand, profondeurs et record sauvegardé) ; `test:smoke` 12/12 (nouveau : salle gagnée
+puis « Rentrer avec le coffre ») ; `test:visual` : 4 références du donjon régénérées et relues (panneau, carte,
+combat, gardien) ; `ui:audit --strict` panneau, carte, combat, gardien, choix après la salle, marchand : 0 erreur
+(restent des libellés secondaires de 10–11 px : noms des salles, niveaux, PA) ; `perf` lot4 contre lot3 : combat
+97,9 contre 115,6 ms (−15 %), gardien 96,7 contre 117,0 (−17 %), salle 122,5 contre 120,1 (+2 %, bruit) — mesuré sur
+la zone 1 (brouillard) ; la pluie du marais (120 gouttes de 1 pixel) n'a pas de scène de mesure dédiée ; séquence
+`artifacts/anim/l41-anim/sheet.png` (frappe, éclair blanc du coup, ennemi qui s'élance au contour de son intention,
+recul rouge du héros, retour au calme) ; captures `artifacts/captures/lot4-1600/planche.png` (1600×900) et `l41b`,
+`l41c`, `l42a`, `l42b` (1280×720). Coffres : non modifiés, les 6 révélations restent identiques au pixel près.
+
+Corrigé pendant la revue : trait blanc au bord de la berge de la mangrove (pixels transparents éclairés par la passe
+de lumière : berge remplie, canevas vidé à chaque image) ; rareté des objets du butin en 9 px (11 px) ; bouton
+verrouillé « Profondeurs sans fin » à 3,6:1 (4,5:1, cadre pointillé) ; astuce des coffres affichée en donjon.
+
+| Axe | Note | Constats |
+|---|---|---|
+| Lisibilité | 8 | trois zones distinctes au premier coup d'œil ; intentions au-dessus de chaque ennemi ; chiffres au-dessus des étiquettes ; U23 |
+| Direction artistique | 8 | pixel art de Marée Morte d'un bout à l'autre du donjon ; lumière ambiante par zone ; U24 |
+| Animation | 8 | élan, éclair blanc, recul, mort qui s'enfonce, mimique qui mâche ; héros petit en 1280×720 (×4) |
+| Game feel | 8 | « Rentrer ou continuer » donne un vrai pari (seuils ≈ 50 % aux paliers du milieu) ; surprises rares et annoncées |
+| UI/UX | 8 | pastille du coffre en combat, paliers détaillés sur la carte, choix en deux boutons ; 0 erreur d'audit |
+| Cohérence documentaire | 8 | D23, D24, GAME_DESIGN §5.6, ART_DIRECTION §3.1, README ; oubli du lot 3 consigné |
+| Robustesse technique | 9 | surprises fixées par la graine, record validé à la lecture, aucun `Math.random` dans le nouveau code de rendu |
+| Règles du projet | 9 | taux affichés = taux du code (D6), mesurés ; pas de coopération ; aucune garantie cachée |
+
+Défauts mineurs : U23, U24. Verdict : **VALIDÉ**.
