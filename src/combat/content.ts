@@ -176,7 +176,7 @@ const E: EnemyDef[] = [
   { id: 'a5_guard', name: 'Garde maudit d’Ys', look: 'archer', hp: 0.85, dmg: 1.05, tempo: 2.3, accent: '#8af0ff', tint: '#3a2a30', size: 0.95, patterns: [shot({ type: 'void' }), { id: 'gaze', name: 'Regard des abysses', windup: 1.1, mult: 1.3, type: 'void', lanes: 'target', parry: false, punishParry: true, cd: 6, weight: 2, ranged: true }, volley({ type: 'physical', weight: 1.2 })] },
   { id: 'a5_crab', name: 'Crabe de corail', look: 'brute', hp: 2.9, dmg: 1.2, tempo: 2.5, accent: '#ff7a84', tint: '#5a1830', size: 1.4, patterns: [heavy({ weight: 2 }), heavy({ id: 'pincer', name: 'Pinces de corail', hits: 2, gap: 0.4, mult: 0.9, windup: 1.2, cd: 5, weight: 2 }), heavy({ id: 'tide', name: 'Lame de fond', lanes: 'allButOne', mult: 1.6, windup: 1.4, cd: 7, weight: 1.5 })] },
   {
-    id: 'a5_bell', name: 'Capitaine noyé', look: 'caster', hp: 1.05, dmg: 1.05, tempo: 2.3, accent: '#c8fff4', tint: '#123038', size: 1.1,
+    id: 'a5_bell', name: 'Sonneur d’Ys', look: 'caster', hp: 1.05, dmg: 1.05, tempo: 2.3, accent: '#c8fff4', tint: '#123038', size: 1.1,
     patterns: [strike({ id: 'brine', name: 'Saumure', type: 'physical', ranged: true, windup: 0.9, mult: 1.15 }), { id: 'knell', name: 'Glas', windup: 1.2, mult: 1, type: 'void', lanes: 'all', parry: true, cd: 7, weight: 1.5, ranged: true }, { id: 'call', name: 'Appel des noyés', windup: 3, mult: 0, type: 'void', lanes: 'target', parry: false, cd: 13, weight: 1.5, channel: 'summon' }],
   },
 ];

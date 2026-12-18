@@ -43,7 +43,7 @@ export const MM_LOOK: Record<string, string> = {
   a5_drowned: 'drowned',
   a5_guard: 'garde_maudit',
   a5_crab: 'crabe_corail',
-  a5_bell: 'capitaine_noye',
+  a5_bell: 'naufrageur',
   warden: 'roi_squelette',
   briarmother: 'reine_mangrove',
   drownedking: 'docteur_corbeau',

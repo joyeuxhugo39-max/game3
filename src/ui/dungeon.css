@@ -1213,7 +1213,7 @@ body.mode-dungeon .hud-right .icon-btn {
 /* ==================================================================== */
 .act-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 12px;
   margin: 12px 0 16px;
 }
