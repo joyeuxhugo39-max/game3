@@ -11,6 +11,7 @@ import { Game } from './game/Game';
 import type { OpenResult } from './game/ChestSystem';
 import { ChestAnimationController } from './render/ChestAnimationController';
 import { HallScene } from './render/HallScene';
+import { TitleScene } from './render/pixel/TitleScene';
 import { renderIcon, specForItem } from './render/ItemIcons';
 import { Quality, Renderer } from './render/Renderer';
 import { h } from './ui/dom';
@@ -203,12 +204,19 @@ stage.addEventListener('pointermove', (e) => {
 // ---------------------------------------------------------------------------
 function boot(): void {
   const isNew = profile().stats.opened === 0;
+  let title: TitleScene | null = null;
+  let entered = false;
   const enter = () => {
+    if (entered) return;
+    entered = true;
     audio.unlock();
     audio.startAmbience('hall');
     applySettings();
     screen.style.opacity = '0';
-    setTimeout(() => screen.remove(), 800);
+    setTimeout(() => {
+      title?.stop();
+      screen.remove();
+    }, 800);
     chest.arrive(ui.selectedChest);
     if (isNew) setTimeout(() => ui.toast('Cliquez sur le coffre ou appuyez sur OUVRIR', 'info', 'Espace fonctionne aussi.'), 1400);
   };
@@ -218,14 +226,34 @@ function boot(): void {
     h(
       'div',
       null,
-      h('div', { class: 'logo' }, h('span', { class: 'l1' }, 'Les Coffres de la '), h('span', { class: 'l2' }, 'Marée Morte')),
+      h('div', { class: 'logo' + (params.has('autostart') ? '' : ' pixel') }, h('span', { class: 'l1' }, 'Les Coffres de la '), h('span', { class: 'l2' }, 'Marée Morte')),
       h('div', { class: 'tag-line' }, 'Les coffres des morts ne restent jamais fermés.'),
       h('div', { class: 'menu' }, h('button', { class: 'btn primary', onclick: enter }, isNew ? 'Commencer' : 'Continuer'), h('div', { class: 'small faint' }, isNew ? 'Une sauvegarde locale sera créée automatiquement.' : `Niveau ${profile().level} · ${profile().stats.opened} coffres ouverts`)),
     ),
     h('div', { class: 'credits' }, 'Casque recommandé · Aucun achat réel · Graphismes et musique : Marée Morte (même auteur) · Crédits dans les Options'),
   );
   uiRoot.append(screen);
-  if (params.has('autostart')) enter();
+  if (params.has('autostart')) {
+    enter();
+    return;
+  }
+  // Écran titre vivant : tempête en pixel art ; le son démarre au premier geste (politique d'autoplay).
+  try {
+    title = new TitleScene(screen);
+    title.onThunder = (near) => audio.thunder(near);
+    title.start();
+  } catch {
+    title = null; // pas de canevas 2D : l'écran reste lisible sans le décor
+  }
+  let stormOn = false;
+  screen.addEventListener('pointerdown', () => {
+    if (stormOn || entered) return;
+    stormOn = true;
+    audio.unlock();
+    applySettings();
+    audio.music('sea');
+    audio.storm();
+  });
 }
 
 chest.phase = 'empty';

@@ -1269,3 +1269,39 @@ button:focus-visible,
     min-width: 0;
   }
 }
+
+/* Écran titre vivant (lot 1.0) : tempête en pixel art derrière, logo dessiné dans le canevas. */
+.boot .boot-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  z-index: 0;
+}
+
+.boot > div,
+.boot > .credits {
+  position: relative;
+  z-index: 1;
+}
+
+.boot > .credits {
+  position: absolute;
+}
+
+/* Le logo pixel du canevas remplace le texte ; le texte reste pour les lecteurs d'écran et les tests. */
+.boot .logo.pixel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.boot .logo.pixel + .tag-line {
+  margin-top: 30vh;
+  color: #c9d6de;
+  text-shadow: 0 1px 0 #04080c, 0 0 8px #04080c;
+}

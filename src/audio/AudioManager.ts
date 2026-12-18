@@ -725,7 +725,46 @@ export class AudioManager {
   /** Musique d'un lieu : thème de Marée Morte (le détail par zone arrive aux lots 1, 4 et 6). */
   startAmbience(mood: 'hall' | 'dungeon' | 'abyss' = 'hall'): void {
     this.stopAmbience();
+    this.mm?.rain(0);
     this.music(mood === 'hall' ? 'day' : mood === 'abyss' ? 'epic' : 'naval');
+  }
+
+  /**
+   * Tempête de l'écran titre : pluie (Marée Morte), houle et vent synthétisés (bruit filtré, respiration lente).
+   * Ajoutée aux nœuds d'ambiance : `stopAmbience()` / `startAmbience()` l'arrêtent.
+   */
+  storm(): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    this.mm?.rain(0.9);
+    const layer = (type: BiquadFilterType, f: number, q: number, gain: number, lfoHz: number, depth: number) => {
+      const src = ctx.createBufferSource();
+      src.buffer = this.noise;
+      src.loop = true;
+      const bq = ctx.createBiquadFilter();
+      bq.type = type;
+      bq.frequency.value = f;
+      bq.Q.value = q;
+      const g = ctx.createGain();
+      g.gain.value = gain;
+      const lfo = ctx.createOscillator();
+      lfo.frequency.value = lfoHz;
+      const lg = ctx.createGain();
+      lg.gain.value = depth;
+      lfo.connect(lg).connect(g.gain);
+      src.connect(bq).connect(g).connect(this.sfxBus);
+      src.start();
+      lfo.start();
+      this.ambienceNodes.push(src, lfo, bq, g, lg);
+    };
+    layer('lowpass', 380, 0.7, 0.16, 0.11, 0.12); // houle : vagues qui roulent
+    layer('bandpass', 900, 0.6, 0.035, 0.07, 0.03); // vent dans le gréement
+  }
+
+  /** Coup de tonnerre (Marée Morte), `near` 0..1. */
+  thunder(near: number): void {
+    if (this.quiet) return;
+    this.mm?.thunder(near);
   }
 
   stopAmbience(): void {
