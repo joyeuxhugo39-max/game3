@@ -204,6 +204,12 @@ tel quel, D13) ; « à dessiner » = dessiné dans le style de MM avec `pixel.js
 Boss rare (≈ 1 %, lot 4) : Capitaine Barbe-Cendre (`boss`). Élites, boss rares et donjon infini : Amiral englouti,
 Reine des sirènes, Général des os, Capitaine noyé, Comte Vespère, Bourreau, Frère Fer / Frère Rouille.
 
+Paliers (D28) : Début, Intermédiaire, Avancé, **Expert** (Volcan, niveaux d'objet 40–60), **Ultime** (Ys, 60–75).
+Le Volcan frappe par le feu (résistance au feu conseillée, faible au givre) ; Ys par la malédiction (résistance aux
+malédictions conseillée, Roi d'Ys faible au feu). Roi d'Ys : Grand glas (zone, parable), Regard du Roi noyé (ne pas
+garder), Trident, Ressac (sol), Marée engloutissante (phase 2) ; à 50 % il appelle deux Noyés, à 20 % il se hâte.
+Exclusif de son coffre : **Targe-cloche d'Ys** (Glas d'Ys : chaque parade frappe tous les ennemis à 40 %).
+
 ### 8.3 Bestiaire (rôle conservé : mêlée, tireur, brute, lanceur)
 
 | Id | Avant | Après | Apparence MM |
@@ -224,9 +230,12 @@ Reine des sirènes, Général des os, Capitaine noyé, Comte Vespère, Bourreau,
 | a4_eye | Œil errant | Flibustier calciné | `flibustier` |
 | a4_devourer | Dévoreur | Brasier | `brasier` |
 | a4_voice | Voix du Néant | Damné | `damne` |
-| (lot 6) | — | Noyé, Garde maudit, Crabe de corail, Capitaine noyé | `drowned`, `garde_maudit`, `crabe_corail`, `capitaine_noye` |
+| a5_drowned | (lot 6) | Noyé d'Ys | `drowned` |
+| a5_guard | (lot 6) | Garde maudit d'Ys | `garde_maudit` |
+| a5_crab | (lot 6) | Crabe de corail | `crabe_corail` |
+| a5_bell | (lot 6) | Sonneur d'Ys (le Capitaine noyé de MM, en grand format, écrasait le Roi d'Ys) | `naufrageur` |
 
-Total visé : ≥ 15 types distincts (16 dès le lot 0, 20 au lot 6).
+Total : 20 types distincts et 5 gardiens (≥ 15 visés ; atteint au lot 6, D28).
 
 ### 8.4 Coffres, monnaies, lieux, PNJ
 

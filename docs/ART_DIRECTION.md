@@ -126,7 +126,8 @@ compte (loot, télégraphes, PV, interactions). Jamais de blanc pur ni de noir p
 | 1 Cimetière | nuit bleue, lune pleine | église, grilles, tombes, lanternes chaudes | brouillard bas qui dérive |
 | 2 Mangrove | crépuscule turquoise | lagon, palétuviers sur racines, berge | lucioles vertes, ondes sur l'eau |
 | 3 Marais | ciel gris-vert couvert | arbres morts, gibets, roseaux | pluie fine, brume verte, corbeaux |
-| 4 Volcan | rouge sombre | roches noires, coulées | braises qui montent |
+| 4 Volcan | rouge sombre, panache de cendre | cône et coulées, lac et rivière de lave, roches noires | braises qui montent, cendre grise qui tombe, chaleur qui fait onduler le décor au-dessus de la lave |
+| 5 Ys la Noyée | eau bleu-vert, surface claire qui ondule en haut | cité engloutie (cathédrale, rosace, clocher et sa cloche), ruines, épave, ancre, algues, coraux, cloche tombée | bulles qui montent, rayons de la surface qui respirent |
 
 - Étiquettes (barre de vie, nom, intention, faiblesse) et chiffres dessinés à la résolution de l'écran, au-dessus de la
   lumière ; les chiffres passent au-dessus des étiquettes.

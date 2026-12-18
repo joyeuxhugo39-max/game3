@@ -40,6 +40,14 @@ for (const scene of scenes) {
       else await startFirstFight(page);
       if (scene === 'act1') await stageFight(page, ACT1_ROSTER);
       await advance(page, 0.5);
+    } else if (scene === 'volcano' || scene === 'ys') {
+      // météo des zones 4 et 5 (cendre, chaleur ; bulles, rayons)
+      const act = scene === 'ys' ? 5 : 4;
+      await applyPreset(page, 'veteran');
+      await page.evaluate((a) => ((window as any).__test.game.profile.act = a), act);
+      await enterDungeon(page, act);
+      await startFirstFight(page);
+      await advance(page, 0.5);
     } else if (scene === 'chest') {
       await page.evaluate((r) => (window as any).__test.openChest(r), R.legendary);
     }

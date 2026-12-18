@@ -20,7 +20,7 @@ Ouvrez des coffres, équipez-vous, forgez, descendez dans les catacombes et affr
 - **6 raretés, 6 coffres** : du coffre ordinaire, gratuit et infini, au coffre légendaire.
 - **Objets** : 12 catégories, affixes, plus de 20 objets uniques à effet propre, codex de collection.
 - **Équipement, forge et recyclage** : améliorer, recycler en matériaux, comparer avant d'équiper.
-- **Donjons** : carte d'expédition, combats au tour par tour rapides et exigeants (intentions annoncées, garde, interruption, faiblesses), élites, boss à phases ; **coffre d'expédition** qui grossit à chaque salle (rentrer ou continuer ? il est perdu si vous tombez), malédictions volontaires, surprises (Mimique, marchand, autel, Capitaine Barbe-Cendre) et **profondeurs sans fin** avec record.
+- **Donjons** : cinq zones, du cimetière de Port-Lanterne à Ys la Noyée sous la mer, chacune avec son décor, sa météo, ses sons et son gardien ; carte d'expédition, combats au tour par tour rapides et exigeants (intentions annoncées, garde, interruption, faiblesses), élites, boss à phases ; **coffre d'expédition** qui grossit à chaque salle (rentrer ou continuer ? il est perdu si vous tombez), malédictions volontaires, surprises (Mimique, marchand, autel, Capitaine Barbe-Cendre) et **profondeurs sans fin** avec record.
 - **Personnages** : Isa Main-de-Fer tient la forge et brise les sceaux (les 3 premiers sont offerts) ; Bartholomé, le
   tavernier, vous glisse ce qui presse. La cave garde les têtes des gardiens vaincus, les pavillons des zones
   explorées et votre plus rare relique sous cloche.
@@ -90,7 +90,7 @@ Le projet avance par phases :
 | 1. Audit et plan | | fait |
 | 2. Scène de référence | | validée |
 | 3. Polissage | héros, bestiaire de la crypte, décor, lumière, effets de combat, interface, ouverture des coffres | en cours : reste la cohérence d'ensemble |
-| 4. Contenu | 5 zones, au moins 15 types d'ennemis | à venir |
+| 4. Contenu | 5 zones (Cimetière, Mangrove, Marais des pendus, Volcan, Ys la Noyée), 20 types d'ennemis, 5 gardiens | fait |
 | 5. Multijoueur compétitif | profils publics, comparateur d'équipement, duels 1v1 amicaux et classés, classement par saisons (Fer → Légende) | à venir |
 
 Il n'y aura **pas de mode coopératif**. Les duels seront validés par un serveur : le jeu ne s'attribue jamais une

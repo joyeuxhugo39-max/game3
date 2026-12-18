@@ -1,7 +1,7 @@
 # Les Coffres de la Marée Morte (anciennement LOOT RUSH) — état du projet
 
 > Mis à jour à chaque fin d'étape. La section **Journal des décisions** fait foi en cas de contradiction.
-> Dernière mise à jour : 18/12/2026 — refonte : lots 0 à 5 finis (§8) ; avant : 16/12/2026 — phase 2 validée (étapes 1 à 7) ; phase 3 en cours : héros (P3.1), Brute d’ossuaire (P3.2), Nécromancien (P3.3), Gardien des Ossuaires (P3.4) validés — bestiaire de l'acte 1 complet ; boucle du carquois (P3.5) ; dalles usées du sol (P3.6) ; personnages dans la lumière de la salle (P3.7) ; FX de combat (P3.8) ; interface (P3.9) ; FX de loot (P3.10) ; D10 (pas de version mobile) ; **première mise en ligne** (GitHub Pages, D12 ; release-check §« Mise en ligne ») ; D13 : méthode allégée de la refonte au style de Marée Morte (à partir du 18/12).
+> Dernière mise à jour : 18/12/2026 — refonte : lots 0 à 6 finis (§8) ; avant : 16/12/2026 — phase 2 validée (étapes 1 à 7) ; phase 3 en cours : héros (P3.1), Brute d’ossuaire (P3.2), Nécromancien (P3.3), Gardien des Ossuaires (P3.4) validés — bestiaire de l'acte 1 complet ; boucle du carquois (P3.5) ; dalles usées du sol (P3.6) ; personnages dans la lumière de la salle (P3.7) ; FX de combat (P3.8) ; interface (P3.9) ; FX de loot (P3.10) ; D10 (pas de version mobile) ; **première mise en ligne** (GitHub Pages, D12 ; release-check §« Mise en ligne ») ; D13 : méthode allégée de la refonte au style de Marée Morte (à partir du 18/12).
 
 ## 1. Où en est-on ?
 
@@ -11,7 +11,7 @@
 | 1. Audit complet + plan | **fait** (ce document, §2 à §4) |
 | 2. Scène de référence parfaite (héros, 2 ennemis, 1er donjon, lumière, UI, animations) | **étapes 1 à 7 validées** (héros, squelette guerrier, archer, crypte, lumière, animations, UI de combat) ; critère « 60 i/s » en attente d'une mesure sur GPU réel (P1) |
 | 3. Polissage dans l'ordre : héros → animations héros → 1er ennemi → ses animations → environnement → lumière → FX de combat → UI → FX de loot → cohérence | **en cours** : P3.1 héros, P3.2 Brute d’ossuaire, P3.3 Nécromancien, P3.4 Gardien des Ossuaires validés, P3.5 boucle du carquois (A7) corrigée, P3.6 dalles du sol (A8), P3.7 lumière des personnages, P3.8 FX de combat, P3.9 interface, P3.10 FX de loot validées ; suite : cohérence |
-| 4. Gameplay (5 zones, ≥ 15 types d'ennemis, équilibrage) | à faire |
+| 4. Gameplay (5 zones, ≥ 15 types d'ennemis, équilibrage) | **fait au lot 6** (§8.7) : 5 zones, 20 types d'ennemis et 5 gardiens, équilibrage simulé par zone (`turn.test`) |
 | 5. Multijoueur compétitif (profils, comparateur, duels 1v1, classement, saisons) | à faire |
 | 6. Validation finale (release-check) | à faire ; **release-check passé pour la première mise en ligne publique** (16/12/2026, D12) — à refaire en fin de projet |
 
@@ -66,6 +66,7 @@ Répartition d'effort visée : 35 % art · 25 % animations/VFX · 15 % gameplay/
 | U19 | ~~Textes hérités du thème précédent sur certaines armes à feu (ex. Espingole du Crépuscule infini : « Vos flèches rebondissent »)~~ corrigé au lot 3.3 (textes des pouvoirs réécrits, « ricochent ») | 3 (texte) | `e2e/__screenshots__/linux/panel-inventory.png` |
 | U20 | ~~corrigé au lot 5 (D27 : 3 identifications offertes)~~ Début de partie : un premier objet Épique+ peut rester scellé faute de doublons (65–100) ; à revoir avec l'économie du lot 5 | 3 (équilibre) | `artifacts/captures/lot2-1280/r6.png` |
 | U21 | ~~corrigé au lot 5 (« 2 × 19 »)~~ Combat : la notation des coups multiples « 38 (×2) » au-dessus des ennemis se lit mal ; préférer « 2 × 19 » | 2 (texte) | `artifacts/captures/lot3-1600/dungeon-combat.png` |
+| U23 | Volcan : vu de loin, le lac de lave au pied du cône se lit comme une ligne orange à l'horizon (ellipse de 8 pixels d'art de haut) ; un bord de croûte plus épais ou des éclaboussures le rendraient plus lisible | 2 (DA) | `artifacts/lot6/planche-zones.png` |
 | U22 | ~~corrigé au lot 5 (coût réel de la Garde)~~ Combat : avec Pas du vent, le bouton Garde est grisé à 0 PA alors qu'elle serait gratuite (le tour se termine seul à 0 PA) | 2 (cas rare) | `src/modes/dungeonUI.ts` (calcul `can`) |
 | U23 | Combat en pixel art : avec deux ennemis voisins, le nom de l'un touche la pastille d'intention de l'autre (lisible, mais serré) ; le héros fait 112 px de haut en 1280×720 | 4 (combat) | `e2e/__screenshots__/linux/dungeon-combat.png` |
 | U24 | Marais : décor sombre et plat derrière les combattants ; la Mimique (coffre) est petite à côté des autres ennemis | 4 (combat) | `artifacts/captures/lot4-1600/planche.png` |
@@ -701,6 +702,8 @@ Voir le rapport final de la mission (fin de ce document, §7) : chaque élément
 | D26 | 18/12/2026 | **Interface en bois et parchemin** (lot 5.4) : cadres, planches et parchemin de `ui-art.js` de Marée Morte (copié tel quel, D13) sur tous les panneaux ; police pixel **Pixelify Sans** (SIL OFL 1.1, hébergée dans le dépôt) pour titres, onglets et étiquettes, Spectral garde le texte courant (Cinzel reste en secours) ; sons d'interface au thème (bois, parchemin, doublons) synthétisés, faute d'enregistrements CC0 joignables ; **vitesse de combat ×2** (bouton et touche V, D15) ; compteur d'images dans les options. Remplace pour l'interface la palette « sombre dorée » d'ART_DIRECTION §6. | plan du vendredi (lot 5) |
 | D27 | 18/12/2026 | **Collection et apparence** (reportées du lot 2) : onglet Ensembles du Codex (16 pièces, notées dès la trouvaille comme les reliques ; les sauvegardes existantes sont rattrapées d'après le sac et l'équipement) ; apparence du héros (peau, cheveux, coiffure, barbe ; palettes de Marée Morte), purement visuelle. **U20** : les 3 premières identifications sont offertes par Isa (coût affiché « offert »). **U18** : le prochain coffre verrouillé apparaît en aperçu cadenassé au bout du carrousel, avec la façon de l'obtenir. Détail : GAME_DESIGN §4, §5.7. | plan du vendredi (lots 2 et 5) |
 
+| D28 | 18/12/2026 | **Zone 5 « Ys la Noyée » et Volcan au feu** (lot 6). Ys : paliers « Expert » (Volcan) et « Ultime » (Ys), niveaux d'objet 60–75, ennemis de niveau 60 ; bestiaire Noyé, Garde maudit, Crabe de corail, Sonneur d'Ys (malédiction et physique) et le **Roi d'Ys** (2 phases : renforts noyés, puis hâte et marée ; faible au feu). Le Volcan (ancien « Abîme du Néant ») frappe désormais **par le feu** (il craint le givre) ; la malédiction devient la signature d'Ys. Nouvel unique exclusif au Roi d'Ys : **Targe-cloche d'Ys** (Glas d'Ys : une parade frappe tous les ennemis à 40 %). Total : 20 types d'ennemis, 5 gardiens. Décor, météo (cendre et chaleur ; bulles et rayons) et sons propres à chaque zone. Détail : GAME_DESIGN §8.2–8.3, ART_DIRECTION §3.1. | plan du vendredi (lot 6) |
+
 ### 8.6 Revue de fin du lot 5 — 18/12/2026 (cycle complet, skills `perfect-ui`, `loot-balance`, `game-review`)
 
 Livré : **Isa Main-de-Fer** à la forge (portrait, répliques selon l'onglet, réaction à l'identification, à l'échec et
@@ -738,3 +741,43 @@ la propriété raccourcie `background` l'écrasait) ; titre du bandeau de déblo
 | Règles du projet | 9 | aucune punition d'absence (D16), taux inchangés et mesurés (D6), police OFL créditée avec sa licence (D7), pas de coopération |
 
 Défauts mineurs : aucun nouveau. Verdict : **VALIDÉ**.
+
+### 8.7 Revue de fin du lot 6 — 18/12/2026 (cycle complet, skills `loot-balance`, `performance`, `perfect-ui`, `game-review`)
+
+Livré : **Volcan** au feu (panache de cendre, lac et rivière de lave, chaleur qui fait onduler le décor au-dessus de la
+lave, cendre grise qui retombe parmi les braises ; lave qui bouillonne, grondements ; dégâts de feu, Golem faible au
+givre) ; **Ys la Noyée**, zone 5 (cité engloutie avec cathédrale et clocher, rayons de la surface, bulles, algues,
+coraux branchus, cloche tombée, épave ; musique lente « trahison » de Marée Morte et thème de gardien, bulles, cloches
+noyées, grondement de l'eau) ; 4 ennemis et le **Roi d'Ys** (phases, intentions, faiblesse au feu) ; **Targe-cloche
+d'Ys** ; objectif « Vaincre le gardien : Ys la Noyée », haut fait « Le dernier glas », 6ᵉ trophée de la cave,
+conseils de Bartholomé pour le Volcan et Ys, message de fin de la dernière zone ; sauvegarde validée pour 5 zones (D28).
+
+Preuves : `npm run check` 121/121 (`lot6.test` : 5 zones et 5 gardiens, ≥ 15 types — 20 —, Volcan sans malédiction,
+rencontres d'Ys limitées à son bestiaire, sauvegarde en zone 5 et zone 6 refusée, Glas d'Ys qui touche tous les
+ennemis ; `turn.test` étendu à la zone 5 : combat 100 % en 4,9 tours, élite 98 %, gardien 78 % en 11,3 tours, gardien
+joué passivement 13 %) ; `test:smoke` 12/12 ; `test:visual` : 6 références changées (6ᵉ fanion de trophée dans la
+cave, derrière les révélations ; 5 zones sur une ligne), régénérées et relues (`artifacts/lot6-refs.png`, 
+`artifacts/lot6-halldiff.png`) ; `ui:audit --strict` sur hall, donjons, héros, Volcan, Ys, Roi d'Ys : **0 erreur** ;
+`perf` (nouvelles scènes `volcano` et `ys`, même mesure) : combat 115,6 ms, Volcan 116,0, Ys 115,6, gardien 115,3 —
+la météo ne coûte rien ; toutes les scènes, salle comprise, sont ≈ 20 % plus lentes que la mesure du lot 5 parce que
+la session a changé de machine (GPU logiciel), pas à cause du lot ; `loot:report` conforme (écarts ≤ 4 σ) ; planches
+`artifacts/lot6/planche-zones.png` (1600×900) et `planche-raretes.png` (6 raretés), captures 1280×720
+`artifacts/captures/lot6b/`, `lot6c/`, `lot6d/`.
+
+Corrigé pendant la revue : coraux d'Ys d'abord en grilles de points → coraux branchus ; lac de lave en bande droite →
+ellipse à bord de croûte ; le Capitaine noyé de Marée Morte, dessiné en grand format, écrasait le Roi d'Ys, puis sa
+remplaçante (Sirène) ressemblait au Noyé → **Sonneur d'Ys** (`naufrageur`, orange sur bleu) ; 5ᵉ zone seule sur une
+seconde ligne du panneau → 5 colonnes ; Roi d'Ys trop facile (95 %) → PV et dégâts relevés (78 %).
+
+| Axe | Note | Constats |
+|---|---|---|
+| Lisibilité | 8 | Ys : quatre silhouettes et couleurs distinctes (orange, rose, vert, rouge) sur fond bleu ; Volcan : ennemis clairs sur sol noir |
+| Direction artistique | 9 | chaque zone se reconnaît sans lire : rouge et cendre contre bleu, rayons et clocher noyé ; décor fait des éléments de Marée Morte (épave, ancre, ruines, coquillages) |
+| Animation | 8 | bulles qui montent en ondulant, cendre qui tombe, braises qui montent, chaleur qui ondule ; aucun nouveau mouvement de personnage |
+| Game feel | 8 | gardien final le plus long et le plus exigeant (11 tours), la Targe-cloche récompense la parade |
+| UI/UX | 8 | 5 zones lisibles d'un coup d'œil, conseils de résistance justes, 0 erreur d'audit |
+| Cohérence documentaire | 8 | D28 ; GAME_DESIGN, ART_DIRECTION, README à jour |
+| Robustesse technique | 8 | sauvegardes bornées par le nombre de zones, tests d'équilibrage par zone, coût de la météo mesuré |
+| Règles du projet | 9 | taux inchangés et mesurés (D6), aucun asset nouveau (code de Marée Morte, D13), pas de coopération |
+
+Défauts mineurs : U23 (lac de lave lointain). Verdict : **VALIDÉ**.
