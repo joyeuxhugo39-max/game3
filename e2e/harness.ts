@@ -144,7 +144,7 @@ export async function applyPreset(page: Page, preset: Preset): Promise<void> {
     for (const it of g.profile.inventory) it.sealed = false;
     for (const it of Object.values(best)) if (it.reqLevel <= g.profile.level) g.equip(it.id);
     g.markAllSeen();
-    for (const id of ['move', 'parry', 'dodge', 'all', 'punish', 'channel', 'skill', 'potion']) g.markTip(id);
+    for (const id of ['turn', 'guard', 'heavy', 'zone', 'gaze', 'channel', 'weak']) g.markTip(id);
     if (preset === 'veteran') g.profile.act = 4;
     g.touch();
   }, preset);
@@ -221,17 +221,12 @@ export const ACT1_ROSTER = [
   { id: 'a1_archer', lane: 2, row: 1 },
 ];
 
-/** Avance le combat jusqu'à ce qu'un ennemi prépare une attaque (télégraphe visible). */
-export async function advanceUntilTelegraph(page: Page, maxSeconds = 12): Promise<boolean> {
-  try {
-    await advanceUntil(page, () => {
-      const v = (window as any).__test.dungeon.arena.view;
-      return !!v && v.enemies.some((e: any) => e.cast && !e.cast.channel && e.cast.t / e.cast.dur > 0.45);
-    }, maxSeconds, 'télégraphe');
-    return true;
-  } catch {
-    return false;
-  }
+/** Tour par tour : attend que le joueur ait la main (intentions des ennemis affichées). */
+export async function advanceUntilPlayerTurn(page: Page, maxSeconds = 12): Promise<void> {
+  await advanceUntil(page, () => {
+    const v = (window as any).__test.dungeon.sim?.view();
+    return !!v && v.phase === 'player' && !v.busy;
+  }, maxSeconds, 'tour du joueur');
 }
 
 /** Scènes nommées : état de départ = jeu démarré (bootGame). */
@@ -263,8 +258,8 @@ export const SCENES: Record<string, (page: Page) => Promise<void>> = {
     await applyPreset(page, 'midgame');
     await enterDungeon(page, 1);
     await startFirstFight(page);
-    await advance(page, 1.0);
-    await advanceUntilTelegraph(page);
+    await advanceUntilPlayerTurn(page);
+    await advance(page, 1.2);
   },
   // outil (hors régression) : les quatre ennemis de l'acte 1 dans la même image
   'dungeon-act1': async (page) => {
@@ -273,13 +268,12 @@ export const SCENES: Record<string, (page: Page) => Promise<void>> = {
     await startFirstFight(page);
     await stageFight(page, ACT1_ROSTER);
     await advance(page, 1.2);
-    await advanceUntilTelegraph(page);
   },
   'dungeon-boss': async (page) => {
     await applyPreset(page, 'veteran');
     await enterDungeon(page, 1);
     await jumpToBoss(page);
+    await advanceUntilPlayerTurn(page);
     await advance(page, 2.0);
-    await advanceUntilTelegraph(page);
   },
 };

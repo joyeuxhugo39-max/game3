@@ -20,7 +20,7 @@ Ouvrez des coffres, équipez-vous, forgez, descendez dans les catacombes et affr
 - **6 raretés, 6 coffres** : du coffre ordinaire, gratuit et infini, au coffre légendaire.
 - **Objets** : 12 catégories, affixes, plus de 20 objets uniques à effet propre, codex de collection.
 - **Équipement, forge et recyclage** : améliorer, recycler en matériaux, comparer avant d'équiper.
-- **Donjons** : carte d'expédition, combats sur trois couloirs, élites, boss à phases.
+- **Donjons** : carte d'expédition, combats au tour par tour rapides et exigeants (intentions annoncées, garde, interruption, faiblesses), élites, boss à phases.
 - **Progression** : niveaux, fonctions qui se débloquent au fil du jeu, exploits.
 - **Sauvegarde** locale et automatique dans le navigateur.
 - **Audio** entièrement procédural : ni fichier son ni musique téléchargés.
@@ -51,19 +51,24 @@ Le jeu se joue au clavier et à la souris.
 | Forge › Améliorer, Sertir, Transmuter 3 → 1 | améliorer, briser le sceau d'un objet Épique ou plus, tailler et sertir des gemmes, échanger trois objets contre un de la catégorie choisie |
 | `Échap` | fermer une fenêtre |
 
-| En combat | |
+| En combat (tour par tour, 3 points d'action par tour) | |
 |---|---|
-| `A` `D` ou `←` `→`, `1` `2` `3` | changer de couloir |
-| `Espace`, `S` ou `↓` | parer (télégraphe **doré**) |
-| `E`, `W` ou `↑` | compétence |
-| `R` | potion |
-| `Tab` | changer de cible |
+| `1` | frapper la cible (1 PA) |
+| `2` | garde (1 PA) : pare une attaque **dorée**, retient la moitié des autres |
+| `3` | briser (2 PA) : interrompt une attaque rouge ou une canalisation, brise l'armure |
+| `4` | tempête (2 PA) : frappe tous les ennemis, recharge 3 tours |
+| `5` | potion (1 PA) |
+| `Espace` ou `Entrée` | finir le tour |
+| `Tab`, `←` `→` ou clic | changer de cible |
 
-Les télégraphes ont des couleurs fixes :
-- **or** : coup à parer ;
-- **rouge** : coup à esquiver en changeant de couloir ;
-- **violet** : coup qui touche tous les couloirs ;
-- **bleu** : fenêtre pour punir l'ennemi.
+Au-dessus de chaque ennemi s'affiche ce qu'il fera à son tour, avec les dégâts prévus :
+- **or** : coup parable, gardez ;
+- **rouge** : coup lourd, brisez-le ou encaissez la moitié avec une garde ;
+- **violet** : coup de zone ;
+- **bleu** : regard, ne gardez pas (dégâts +50 %) ;
+- **cyan** : canalisation (invocation, soin, bouclier), brisez-la.
+
+Chaque ennemi a une faiblesse élémentaire (×1,5) ; une fois découverte, elle reste au bestiaire.
 
 ### Configuration
 

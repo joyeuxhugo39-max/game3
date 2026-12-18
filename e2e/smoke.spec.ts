@@ -136,7 +136,7 @@ test('sauvegarde : la progression survit au rechargement', async ({ page }) => {
   expect(after.level).toBe(before.level);
 });
 
-test('donjon : panneau → carte → combat → abandon → retour au hall', async ({ page }) => {
+test('donjon : panneau → carte → combat au tour par tour → abandon → retour au hall', async ({ page }) => {
   const { errors } = await bootGame(page);
   await applyPreset(page, 'midgame');
   await openPanel(page, 'dungeon');
@@ -146,13 +146,18 @@ test('donjon : panneau → carte → combat → abandon → retour au hall', asy
   await startFirstFight(page);
   await advance(page, 2);
   await expect(page.locator('.dg-hud')).toBeVisible();
-  await expect(page.locator('.dg-btn.b-parry')).toBeVisible();
-  // commande de couloir au clavier
-  const lane0 = await page.evaluate(() => (window as any).__test.dungeon.sim.heroes[0].lane);
-  await page.keyboard.press('ArrowLeft');
-  await advance(page, 0.5);
-  const lane1 = await page.evaluate(() => (window as any).__test.dungeon.sim.heroes[0].lane);
-  expect(lane1).toBe(Math.max(0, lane0 - 1));
+  await expect(page.locator('.dg-btn.b-guard')).toBeVisible();
+  // tour par tour : 1 = Frapper (1 PA), Espace = fin du tour → tour ennemi → tour 2
+  const ap0 = await page.evaluate(() => (window as any).__test.dungeon.sim.view().ap);
+  expect(ap0).toBe(3);
+  await page.keyboard.press('Digit1');
+  await advance(page, 1);
+  expect(await page.evaluate(() => (window as any).__test.dungeon.sim.view().ap)).toBe(2);
+  await page.keyboard.press('Space');
+  await advanceUntil(page, () => {
+    const v = (window as any).__test.dungeon.sim?.view();
+    return !v || v.phase === 'over' || (v.phase === 'player' && !v.busy && v.turn === 2);
+  }, 12, 'tour 2');
   // Échap → confirmation → abandon
   await page.keyboard.press('Escape');
   await page.locator('.dg-modal .btn.primary').click();
@@ -168,4 +173,34 @@ test('donjon : la carte se charge pour chaque acte débloqué', async ({ page })
     await page.evaluate(() => (window as any).__test.dungeon.leave());
     await expect(page.locator('body')).not.toHaveClass(/mode-dungeon/, { timeout: 10_000 });
   }
+});
+
+test('donjon : un combat se gagne au clavier (tour par tour) et donne sa récompense', async ({ page }) => {
+  const { errors } = await bootGame(page);
+  await applyPreset(page, 'midgame');
+  await enterDungeon(page, 1);
+  await startFirstFight(page);
+  const gold = () => page.evaluate(() => (window as any).__test.game.profile.currencies.gold as number);
+  const gold0 = await gold();
+  for (let i = 0; i < 12; i++) {
+    const st = await page.evaluate(() => {
+      const d = (window as any).__test.dungeon;
+      const v = d.sim?.view();
+      return { phase: d.phase, tp: v?.phase, busy: v?.busy, ap: v?.ap, hp: v?.hpFrac, pot: v?.potions };
+    });
+    if (st.phase !== 'combat' || st.tp === 'over') break;
+    if (st.tp !== 'player' || st.busy) {
+      await advance(page, 0.5);
+      i--;
+      continue;
+    }
+    if (st.hp < 0.45 && st.pot > 0) await page.keyboard.press('Digit5');
+    for (let k = 0; k < 3; k++) (await page.keyboard.press('Digit1'), await advance(page, 0.6));
+    await page.keyboard.press('Space');
+    await advance(page, 0.6);
+  }
+  await advanceUntil(page, () => (window as any).__test.dungeon.phase === 'modal', 10, 'écran de récompense');
+  await expect(page.locator('.dg-modal')).toBeVisible();
+  expect(await gold()).toBeGreaterThan(gold0);
+  expect(errors).toEqual([]);
 });

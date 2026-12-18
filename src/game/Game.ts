@@ -302,6 +302,14 @@ export class Game {
     this.save.flush();
   }
 
+  /** Bestiaire : compte les ennemis vaincus et retient les faiblesses découvertes. */
+  recordBestiary(killed: string[], revealed: string[]): void {
+    const b = this.profile.bestiary;
+    for (const id of killed) b[id] = (b[id] ?? 0) + 1;
+    for (const id of revealed) if (!this.profile.weakKnown.includes(id)) this.profile.weakKnown.push(id);
+    this.touch();
+  }
+
   firstBossKill(act: number): boolean {
     return !this.profile.bossesDefeated.includes(ACTS[act - 1].bossId);
   }

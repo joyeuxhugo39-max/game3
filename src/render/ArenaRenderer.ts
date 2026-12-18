@@ -9,6 +9,7 @@
 import { audio } from '../audio/AudioManager';
 import { ENEMIES } from '../combat/content';
 import type { CombatEvent, CombatView, EnemyView, HeroView } from '../combat/CombatSim';
+import type { IntentKind, TurnEnemyView, TurnView } from '../combat/TurnCombat';
 import { clamp01, outBack, outCubic } from '../core/easing';
 import { hexToRgb, RGB } from '../core/math';
 import { ActorPose, deathDuration, drawEnemy } from './ActorArt';
@@ -48,6 +49,24 @@ export const TELE = {
   dodge: '#ff3b30',
   all: '#b06bff',
   punish: '#4a7bff',
+};
+
+/** Couleur d'une intention (combat au tour par tour, D22) : mêmes couleurs réservées que les télégraphes. */
+export const INTENT_COLOR: Record<IntentKind, string> = {
+  strike: TELE.parry,
+  heavy: TELE.dodge,
+  zone: TELE.all,
+  gaze: '#6f9bff',
+  channel: '#7fe8ff',
+  stunned: '#9a958c',
+};
+const INTENT_HINT: Record<IntentKind, string> = {
+  strike: 'Garde',
+  heavy: 'Briser',
+  zone: 'Zone',
+  gaze: 'Sans garde',
+  channel: 'Briser',
+  stunned: 'Étourdi',
 };
 
 interface HeroFx {
@@ -1054,7 +1073,7 @@ export class ArenaRenderer {
       const head = def?.boss ? this.enemyChest(e) : this.labelAnchor(e, v);
       ctx.save();
       ctx.textAlign = 'center';
-      if (c.channel) {
+      if (c.channel && (v as TurnView).apMax === undefined) {
         const col = def?.accent ?? '#9d7bff';
         const breakable = c.channel === 'shield' && def?.boss;
         const label = breakable ? 'BRISEZ LA COURONNE !' : `INTERROMPEZ (${this.skillKey})`;
@@ -1258,6 +1277,101 @@ export class ArenaRenderer {
       ctx.fillText(name, head.x, y - 6);
     }
     ctx.restore();
+    if ((v as TurnView).apMax !== undefined) this.drawIntent(ctx, e as TurnEnemyView, v as TurnView, head.x, y);
+  }
+
+  /**
+   * Tour par tour (D22) : intention annoncée au-dessus du nom (couleur réservée, dégâts estimés, conseil),
+   * faiblesse connue sous la barre, cible du joueur au sol.
+   */
+  private drawIntent(ctx: CanvasRenderingContext2D, e: TurnEnemyView, v: TurnView, x: number, barY: number): void {
+    const a = Math.min(1, Math.max(0, e.spawnAge) * 2);
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.textAlign = 'center';
+    ctx.shadowColor = '#000';
+    ctx.shadowBlur = 4;
+    if (e.weak) {
+      ctx.font = '600 12px Spectral, serif';
+      ctx.fillStyle = '#9fdcff';
+      ctx.fillText(`Faible : ${e.weak}`, x, barY + 19);
+    }
+    const it = e.intent;
+    if (it && !e.cast && v.phase !== 'over') {
+      const col = INTENT_COLOR[it.kind];
+      const dmg = it.kind === 'channel' || it.kind === 'stunned' ? '' : `${it.dmg}${it.hits > 1 ? ` (×${it.hits})` : ''}`;
+      const hint = INTENT_HINT[it.kind];
+      ctx.font = '700 13px Cinzel, serif';
+      const label = dmg ? `${dmg} · ${hint}` : hint;
+      const w = Math.max(64, ctx.measureText(label).width + 30);
+      const h = 22;
+      const top = barY - 46;
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = 'rgba(8,6,10,0.86)';
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(x - w / 2, top, w, h, 6);
+      ctx.fill();
+      ctx.stroke();
+      // pictogramme : losange plein (coup), double (lourd), cercle (zone), œil (regard), étoile (canalisation)
+      const ix = x - w / 2 + 12;
+      const iy = top + h / 2;
+      ctx.fillStyle = col;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      if (it.kind === 'gaze') {
+        ctx.ellipse(ix, iy, 6, 3.5, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(ix, iy, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (it.kind === 'zone') {
+        ctx.arc(ix, iy, 5.5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(ix, iy, 2, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (it.kind === 'channel') {
+        for (let i = 0; i < 4; i++) {
+          const r = (i * Math.PI) / 2;
+          ctx.moveTo(ix, iy);
+          ctx.lineTo(ix + Math.cos(r) * 6, iy + Math.sin(r) * 6);
+        }
+        ctx.stroke();
+      } else {
+        const s = it.kind === 'heavy' ? 6.5 : 5;
+        ctx.moveTo(ix, iy - s);
+        ctx.lineTo(ix + s, iy);
+        ctx.lineTo(ix, iy + s);
+        ctx.lineTo(ix - s, iy);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.fillStyle = it.kind === 'stunned' ? '#d8d2c6' : '#f4ead6';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, x + 7, iy + 1);
+      if (it.interrupt && it.kind !== 'channel' && it.kind !== 'heavy') {
+        ctx.fillStyle = '#ffe08a';
+        ctx.font = '700 12px Cinzel, serif';
+        ctx.fillText('◆ brisable', x, top - 9);
+      }
+    }
+    ctx.restore();
+    if (v.targetUid === e.uid && v.phase === 'player') {
+      const p = this.floor(this.efx(e).x, this.efx(e).z);
+      const def = ENEMIES[e.id];
+      const rx = p.s * 0.32 * (def?.size ?? 1);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,214,120,0.85)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y, rx, rx * 0.32, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   private drawProjectiles(ctx: CanvasRenderingContext2D, v: CombatView): void {

@@ -180,7 +180,11 @@ export type CombatEvent =
   | { k: 'enemyHeal'; uid: number; amount: number }
   | { k: 'proc'; hero: string; power: PowerId }
   | { k: 'hazard'; lane: number; dur: number; type: DmgType }
-  | { k: 'end'; result: 'victory' | 'defeat' };
+  | { k: 'end'; result: 'victory' | 'defeat' }
+  // tour par tour (lot 3)
+  | { k: 'guard'; hero: string; charges: number }
+  | { k: 'weakness'; uid: number; text: string }
+  | { k: 'turn'; n: number };
 
 /** Vue minimale (instantané) consommée par le rendu, locale ou réseau. */
 export interface HeroView {

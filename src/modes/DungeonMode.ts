@@ -6,8 +6,9 @@
 import { audio } from '../audio/AudioManager';
 import { ACTS, Rarity } from '../config/gameConfig';
 import { secureSeed, secureU32 } from '../core/rng';
-import { ACT_COMBAT, ENEMIES } from '../combat/content';
-import { CombatEvent, CombatSim, CombatView, HeroCommand, HeroInit, WeaponStyle } from '../combat/CombatSim';
+import { ACT_COMBAT } from '../combat/content';
+import { CombatEvent, CombatView, HeroInit, WeaponStyle } from '../combat/CombatSim';
+import { TurnCombat, type TurnAction, type TurnCommand, type TurnView } from '../combat/TurnCombat';
 import { applyBlessing, BLESSINGS, bossOf, computeReward, depthScale, encounterFor, newRun, RunNode, RunState, rewardItems } from '../combat/DungeonRun';
 import type { Game } from '../game/Game';
 import type { Item } from '../loot/LootEngine';
@@ -45,7 +46,7 @@ export class DungeonMode {
   readonly hud: CombatHud;
   private layer: HTMLElement;
   private run: RunState | null = null;
-  private sim: CombatSim | null = null;
+  private sim: TurnCombat | null = null;
   private node: RunNode | null = null;
   private phase: Phase = 'off';
   private endTimer = 0;
@@ -305,12 +306,13 @@ export class DungeonMode {
     const g = this.game;
     const seed = secureSeed();
     const enc = encounterFor(run, node, seed);
-    this.sim = new CombatSim({
+    this.sim = new TurnCombat({
       seed,
       act: run.act,
       encounter: enc,
       heroes: [heroInit(g, this.localId, { hpFrac: run.hpFrac, potions: run.potions, mods: run.mods, lane: 1 })],
       depthScale: depthScale(node.floor),
+      knownWeak: g.profile.weakKnown,
     });
     this.arena.reset();
     this.arena.setLook(this.localId, heroLook(g));
@@ -326,7 +328,7 @@ export class DungeonMode {
     const label = node.kind === 'elite' ? 'Élite' : node.kind === 'boss' ? '' : 'Combat';
     if (label) this.hud.setTitle(label, `Étage ${node.floor + 1} / ${run.map.floors}`);
     this.phase = 'combat';
-    this.tutorial('move');
+    this.tutorial('turn');
   }
 
   private async bossIntro(act: number): Promise<void> {
@@ -352,16 +354,21 @@ export class DungeonMode {
     this.ui.setCinematic(false);
   }
 
-  command(c: HeroCommand): void {
+  command(c: TurnCommand): void {
     if (this.phase !== 'combat' || !this.sim) return;
     const ok = this.sim.command(this.localId, c);
     if (ok) {
-      if (c.t === 'parry') this.hud.flashButton('parry');
-      if (c.t === 'skill') this.hud.flashButton('skill');
-      if (c.t === 'potion') this.hud.flashButton('potion');
-      // le tutoriel se ferme quand le joueur fait le bon geste
-      if (this.tipOpen && ((this.tipOpen.id === 'parry' && c.t === 'parry') || (this.tipOpen.id === 'dodge' && (c.t === 'lane' || c.t === 'goto')) || (this.tipOpen.id === 'channel' && c.t === 'skill') || (this.tipOpen.id === 'punish' && (c.t === 'lane' || c.t === 'goto')))) this.closeTip();
-    } else if (c.t === 'potion' && this.sim.view().heroes[0]?.potions === 0) this.hud.callout('Plus de potions', 'bad');
+      if (c.t !== 'target') this.hud.flashButton(c.t);
+      if (c.t === 'target') audio.uiClick();
+      if (this.tipOpen && c.t !== 'target') this.closeTip();
+    } else if (c.t !== 'target') {
+      const v = this.sim.view();
+      if (v.phase !== 'player' || v.busy) return;
+      audio.uiError();
+      if (c.t === 'potion' && v.potions === 0) this.hud.callout('Plus de potions', 'bad');
+      else if (c.t === 'skill' && v.skillCd > 0) this.hud.callout(`Tempête : encore ${v.skillCd} tour${v.skillCd > 1 ? 's' : ''}`, 'bad');
+      else if (c.t !== 'end') this.hud.callout('Pas assez de points d’action', 'bad');
+    }
   }
 
   update(dt: number): void {
@@ -402,6 +409,10 @@ export class DungeonMode {
     run.hpFrac = Math.max(0.05, sum.hpFrac);
     run.potions = sum.potions;
     const g = this.game;
+    g.recordBestiary(
+      sim.enemies.filter((e) => !e.alive).map((e) => e.def.id),
+      [...sim.revealed],
+    );
     if (!victory) {
       g.endRun(run.act, node.floor, false);
       this.showSummary(false);
@@ -423,7 +434,7 @@ export class DungeonMode {
       this.showSummary(true, r.currencies, r.xp, res.kept, res.recycled, firstKill);
       return;
     }
-    const stats = h('p', { class: 'small muted' }, `Parades parfaites : ${sum.perfects} · Esquives : ${sum.dodges} · PV restants : ${Math.round(sum.hpFrac * 100)} %`);
+    const stats = h('p', { class: 'small muted' }, `${sum.turns} tour${sum.turns > 1 ? 's' : ''} · Coups parés : ${sum.perfects} · Interruptions : ${sum.interrupts} · PV restants : ${Math.round(sum.hpFrac * 100)} %`);
     this.setOverlay(dgModal(node.kind === 'elite' ? 'Élite vaincue' : 'Victoire', [lootView(r.currencies, r.xp, res.kept, res.recycled, (it) => this.inspect(it)), stats], [{ label: 'Continuer', primary: true, onClick: () => this.showMap() }], 'loot'));
   }
 
@@ -464,14 +475,13 @@ export class DungeonMode {
     const g = this.game;
     if (g.tipSeen(id) || this.tipOpen) return false;
     const TIPS: Record<string, [string, string, string, boolean]> = {
-      move: ['Trois couloirs', `Votre héros attaque seul. Changez de couloir avec ← → (ou ${KEYS.left} / ${KEYS.right}), cliquez un ennemi pour le cibler.`, '#d6a44c', false],
-      parry: ['Attaque dorée : PAREZ', `Appuyez sur ${KEYS.parry} quand le balayage atteint votre couloir. Parade parfaite : aucun dégât, l’ennemi vacille.`, TELE.parry, true],
-      dodge: ['Attaque rouge : ESQUIVEZ', 'Imparable. Changez de couloir avant que le balayage ne vous atteigne.', TELE.dodge, true],
-      all: ['Attaque violette : PAREZ', 'Elle frappe tous les couloirs : impossible de l’esquiver. Parez-la.', TELE.all, true],
-      punish: ['Regard bleu : NE PAREZ PAS', 'Parer le Regard double ses dégâts. Changez de couloir.', TELE.punish, true],
-      channel: ['Canalisation', `Un ennemi prépare un sort. Interrompez-le avec la Frappe puissante (${KEYS.skill}).`, '#ffe08a', true],
-      skill: ['Frappe puissante', `${KEYS.skill} : 300 % de dégâts, brise les armures, interrompt les sorts et libère des racines.`, '#ffcf70', false],
-      potion: ['Potion', `${KEYS.potion} : rend 40 % de vos PV. Elles ne se rechargent qu’aux feux de camp.`, '#ff4d6a', false],
+      turn: ['Tour par tour', '3 points d’action (PA) par tour : 1 Frapper, 2 Garde, 3 Briser, 4 Tempête, 5 Potion, Espace pour finir le tour. Au-dessus de chaque ennemi : ce qu’il fera à son tour. Cliquez un ennemi (ou Tab) pour le cibler.', '#d6a44c', false],
+      guard: ['Attaque dorée : GARDE', 'Une Garde (2) pare entièrement une attaque dorée. Une charge par coup.', TELE.parry, false],
+      heavy: ['Attaque rouge : BRISEZ-LA', 'Imparable : la Garde n’en retient que la moitié. Briser (3) sur cet ennemi l’interrompt.', TELE.dodge, false],
+      zone: ['Attaque violette', 'Elle vous atteint toujours. Une Garde en retient la moitié, ou la totalité si elle est dorée.', TELE.all, false],
+      gaze: ['Regard bleu : PAS DE GARDE', 'Garder contre le Regard augmente ses dégâts de 50 %. Gardez vos PA pour frapper.', TELE.punish, false],
+      channel: ['Canalisation', 'Un ennemi prépare un sort (invocation, soin, bouclier). Briser (3) l’interrompt.', '#ffe08a', false],
+      weak: ['Faiblesse', 'Un élément fait ×1,5 contre cet ennemi. Les faiblesses découvertes restent au Bestiaire (Codex).', '#7fd3ff', false],
     };
     const t = TIPS[id];
     if (!t) return false;
@@ -493,22 +503,21 @@ export class DungeonMode {
   }
 
   private watchTutorial(events: CombatEvent[], view: CombatView): void {
-    const me = view.heroes.find((x) => x.id === this.localId);
-    if (!me) return;
+    const v = view as TurnView;
     for (const ev of events) {
-      if (ev.k !== 'telegraph') continue;
-      if (ev.channel) {
-        if (ev.channel !== 'shield' || !ENEMIES[view.enemies.find((e) => e.uid === ev.uid)?.id ?? '']?.boss) this.tutorial('channel');
-        continue;
+      if (ev.k === 'weakness') {
+        this.hud.callout(ev.text, 'good');
+        this.tutorial('weak');
       }
-      if (!ev.lanes.includes(me.lane)) continue;
-      if (ev.punish) this.tutorial('punish');
-      else if (ev.all) this.tutorial('all');
-      else if (ev.parry) this.tutorial('parry');
-      else this.tutorial('dodge');
+      if (ev.k === 'phase') this.hud.callout(ev.text, 'phase');
     }
-    if (this.fightClock > 6 && me.skillLeft <= 0) this.tutorial('skill');
-    if (me.hp < me.hpMax * 0.5 && me.potions > 0) this.tutorial('potion');
+    if (v.phase !== 'player' || v.busy || this.tipOpen) return;
+    const kinds = new Set(v.enemies.filter((e) => e.alive && e.intent).map((e) => e.intent!.kind));
+    if (kinds.has('gaze')) this.tutorial('gaze');
+    else if (kinds.has('channel')) this.tutorial('channel');
+    else if (kinds.has('heavy')) this.tutorial('heavy');
+    else if (kinds.has('zone')) this.tutorial('zone');
+    else if (kinds.has('strike')) this.tutorial('guard');
   }
 
   // =========================================================================
@@ -526,43 +535,16 @@ export class DungeonMode {
     }
     if (this.phase !== 'combat') return;
     if (e.repeat && e.code !== 'Space') return;
-    let c: HeroCommand | null = null;
-    switch (e.code) {
-      case 'ArrowLeft':
-      case 'KeyA':
-        c = { t: 'lane', dir: -1 };
-        break;
-      case 'ArrowRight':
-      case 'KeyD':
-        c = { t: 'lane', dir: 1 };
-        break;
-      case 'Space':
-      case 'ArrowDown':
-      case 'KeyS':
-        c = { t: 'parry' };
-        break;
-      case 'KeyE':
-      case 'ArrowUp':
-      case 'KeyW':
-        c = { t: 'skill' };
-        break;
-      case 'KeyR':
-        c = { t: 'potion' };
-        break;
-      case 'Digit1':
-      case 'Digit2':
-      case 'Digit3':
-        c = { t: 'goto', lane: Number(e.code.slice(-1)) - 1 };
-        break;
-      case 'Tab': {
-        const v = this.sim?.view();
-        const alive = v?.enemies.filter((x) => x.alive) ?? [];
-        if (alive.length) {
-          const cur = this.sim!.heroes[0].targetUid;
-          const i = alive.findIndex((x) => x.uid === cur);
-          c = { t: 'target', uid: alive[(i + 1) % alive.length].uid };
-        }
-        break;
+    let c: TurnCommand | null = null;
+    const ACT: Record<string, TurnAction> = { Digit1: 'strike', Digit2: 'guard', Digit3: 'break', Digit4: 'skill', Digit5: 'potion', Numpad1: 'strike', Numpad2: 'guard', Numpad3: 'break', Numpad4: 'skill', Numpad5: 'potion', Space: 'end', Enter: 'end', NumpadEnter: 'end' };
+    if (ACT[e.code]) c = { t: ACT[e.code] };
+    else if (e.code === 'Tab' || e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
+      const v = this.sim?.view();
+      const alive = (v?.enemies.filter((x) => x.alive) ?? []).sort((a, b) => a.lane - b.lane || a.row - b.row);
+      if (alive.length) {
+        const i = alive.findIndex((x) => x.uid === v!.targetUid);
+        const d = e.code === 'ArrowLeft' || (e.code === 'Tab' && e.shiftKey) ? -1 : 1;
+        c = { t: 'target', uid: alive[(i + d + alive.length) % alive.length].uid };
       }
     }
     if (c) {
@@ -575,12 +557,7 @@ export class DungeonMode {
     if (this.phase !== 'combat') return;
     const v = this.renderer.toVirtual(e.clientX, e.clientY);
     const uid = this.arena.enemyAt(v.x, v.y);
-    if (uid !== null) {
-      this.command({ t: 'target', uid });
-      return;
-    }
-    // clic au sol (moitié basse) : changer de couloir
-    if (v.y > 120) this.command({ t: 'goto', lane: this.arena.laneAt(v.x) });
+    if (uid !== null) this.command({ t: 'target', uid });
   }
 }
 
@@ -592,7 +569,7 @@ function conseil(game: Game, act: number): string {
   const res = el === 'fire' ? s.fireRes : el === 'poison' ? s.poisonRes : el === 'void' ? s.voidRes : null;
   if (res !== null && res < 25) return `Conseil : ${boss.name} inflige surtout des dégâts ${el === 'fire' ? 'de feu' : el === 'poison' ? 'de poison' : 'd’ombre'}. Votre résistance n’est que de ${Math.round(res)} %.`;
   if (s.power < ACT_POWER(act)) return `Conseil : puissance conseillée ${ACT_POWER(act)}, la vôtre est de ${s.power}. Améliorez votre équipement à la forge.`;
-  return 'Conseil : parez les attaques dorées au dernier moment et gardez la Frappe puissante pour interrompre.';
+  return 'Conseil : gardez contre les attaques dorées, brisez les rouges et les canalisations, et ciblez les faiblesses (Bestiaire du Codex).';
 }
 
 const ACT_POWER = (act: number) => ACT_COMBAT[act - 1].power;

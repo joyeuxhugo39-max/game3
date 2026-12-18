@@ -96,6 +96,12 @@ export interface Profile {
   settings: Settings;
   /** Gemmes taillées, pas encore serties (lot 2.4). */
   gems: Record<GemId, number>;
+  /** Bestiaire (lot 3) : ennemis vaincus par identifiant. */
+  bestiary: Record<string, number>;
+  /** Ennemis dont la faiblesse est connue (révélée en combat). */
+  weakKnown: string[];
+  /** Fragments de clé (élites) : 3 → une Clé rouillée. */
+  keyShards: number;
 }
 
 /** Forme sauvegardée d'un objet. */
@@ -219,6 +225,9 @@ export function newProfile(now = Date.now()): Profile {
     achievements: {},
     settings: defaultSettings(),
     gems: { rubis: 0, saphir: 0, emeraude: 0, amethyste: 0, ambre: 0 },
+    bestiary: {},
+    weakKnown: [],
+    keyShards: 0,
   };
 }
 
@@ -308,6 +317,13 @@ export function deserializeProfile(json: string): Profile {
       if (isNum(v, 0, 1e6)) p.gems[k] = Math.floor(v);
     }
   }
+  if (raw.bestiary && typeof raw.bestiary === 'object') {
+    for (const [k, v] of Object.entries(raw.bestiary as Record<string, unknown>)) {
+      if (typeof k === 'string' && k.length < 32 && isNum(v, 0, 1e9)) p.bestiary[k] = Math.floor(v);
+    }
+  }
+  if (Array.isArray(raw.weakKnown)) p.weakKnown = [...new Set(raw.weakKnown.filter((x): x is string => typeof x === 'string' && x.length < 32))].slice(0, 128);
+  if (isNum(raw.keyShards, 0, 1e6)) p.keyShards = Math.floor(raw.keyShards as number);
   p.version = SAVE_VERSION;
   return p;
 }

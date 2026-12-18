@@ -335,3 +335,37 @@ export function buildEncounter(act: number, kind: Encounter['kind'], depth: numb
   if (depth >= 2 && kind === 'fight' && act >= 2) enc.wave2 = [{ id: roster[0], lane: Math.floor(rand() * 3), row: 0 }];
   return enc;
 }
+
+// ---------------------------------------------------------------------------
+// Faiblesses et résistances (combat au tour par tour, lot 3, D22). Une faiblesse multiplie la part de dégâts de cet
+// élément par WEAK_MULT, une résistance par RESIST_MULT. Révélées au bestiaire après le premier ennemi de ce type
+// vaincu, ou dès qu'un coup les touche.
+// ---------------------------------------------------------------------------
+
+export type HitElement = 'physical' | 'fire' | 'frost' | 'poison' | 'void';
+export const WEAK_MULT = 1.5;
+export const RESIST_MULT = 0.6;
+export const ELEMENT_LABEL: Record<HitElement, string> = { physical: 'physique', fire: 'feu', frost: 'givre', poison: 'poison', void: 'ombre' };
+
+export const AFFINITY: Record<string, { weak: HitElement; resist?: HitElement }> = {
+  a1_skel: { weak: 'fire', resist: 'poison' },
+  a1_archer: { weak: 'physical' },
+  a1_brute: { weak: 'poison', resist: 'physical' },
+  a1_necro: { weak: 'physical', resist: 'void' },
+  a2_ghoul: { weak: 'fire', resist: 'poison' },
+  a2_thorn: { weak: 'frost' },
+  a2_sylvan: { weak: 'fire', resist: 'poison' },
+  a2_druid: { weak: 'physical', resist: 'poison' },
+  a3_drowned: { weak: 'fire', resist: 'frost' },
+  a3_xbow: { weak: 'physical' },
+  a3_colossus: { weak: 'poison', resist: 'physical' },
+  a3_priest: { weak: 'physical', resist: 'fire' },
+  a4_spawn: { weak: 'frost', resist: 'fire' },
+  a4_eye: { weak: 'physical', resist: 'void' },
+  a4_devourer: { weak: 'frost', resist: 'fire' },
+  a4_voice: { weak: 'physical', resist: 'void' },
+  warden: { weak: 'fire' },
+  briarmother: { weak: 'fire', resist: 'poison' },
+  drownedking: { weak: 'poison', resist: 'fire' },
+  velzhar: { weak: 'frost', resist: 'fire' },
+};

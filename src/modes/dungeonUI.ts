@@ -7,7 +7,8 @@ import { audio } from '../audio/AudioManager';
 import { CurrencyId, RARITIES } from '../config/gameConfig';
 import { formatNumber } from '../core/math';
 import { ENEMIES } from '../combat/content';
-import type { CombatView, EnemyView, HeroCommand, HeroView } from '../combat/CombatSim';
+import type { CombatView, EnemyView, HeroView } from '../combat/CombatSim';
+import { TURN, type TurnAction, type TurnCommand, type TurnView } from '../combat/TurnCombat';
 import { NODE_INFO, reachable, RunNode, RunState } from '../combat/DungeonRun';
 import type { Item } from '../loot/LootEngine';
 import { iconDataUrl, specForItem } from '../render/ItemIcons';
@@ -40,7 +41,9 @@ export class CombatHud {
   private hpLag: HTMLElement;
   private hpText: HTMLElement;
   private hpBox: HTMLElement;
-  private btns: Record<'left' | 'right' | 'parry' | 'skill' | 'potion', { el: HTMLElement; cd: HTMLElement; sub: HTMLElement }>;
+  private btns: Record<TurnAction, { el: HTMLElement; cd: HTMLElement; sub: HTMLElement }>;
+  private apBox: HTMLElement;
+  private turnBox: HTMLElement;
   private boss: HTMLElement;
   private bossFill: HTMLElement;
   private bossLag: HTMLElement;
@@ -54,33 +57,39 @@ export class CombatHud {
   private lagBoss = 1;
   private lastHp = -1;
 
-  constructor(onCmd: (c: HeroCommand) => void) {
-    const mk = (id: keyof CombatHud['btns'], label: string, key: string, icon: string, cmd: HeroCommand) => {
+  constructor(onCmd: (c: TurnCommand) => void) {
+    const mk = (id: TurnAction, label: string, key: string, icon: string, title: string) => {
       const cd = h('i', { class: 'cd' });
       const sub = h('small');
+      const cost = id === 'end' ? 0 : TURN.cost[id];
       const el = h(
         'button',
-        { class: `dg-btn b-${id}`, title: `${label} (${key})`, onpointerdown: (e: Event) => (e.preventDefault(), onCmd(cmd)) },
+        { class: `dg-btn b-${id}`, title: `${title} (${key})`, onpointerdown: (e: Event) => (e.preventDefault(), onCmd({ t: id })) },
         cd,
         glyph(icon, '#f6dc98'),
         h('span', { class: 'lbl' }, label),
         h('kbd', null, key),
+        cost ? h('span', { class: 'pa' }, '◆'.repeat(cost)) : null,
         sub,
       );
       return { el, cd, sub };
     };
     this.btns = {
-      left: mk('left', '', KEYS.left + ' / ←', 'run', { t: 'lane', dir: -1 }),
-      parry: mk('parry', 'Parade', KEYS.parry, 'shield-reflect', { t: 'parry' }),
-      skill: mk('skill', 'Frappe', KEYS.skill, 'sword-clash', { t: 'skill' }),
-      potion: mk('potion', 'Potion', KEYS.potion, 'health-potion', { t: 'potion' }),
-      right: mk('right', '', KEYS.right + ' / →', 'run', { t: 'lane', dir: 1 }),
+      strike: mk('strike', 'Frapper', '1', 'crossed-swords', 'Frapper la cible : 1 PA'),
+      guard: mk('guard', 'Garde', '2', 'shield-reflect', 'Garde : 1 PA, absorbe un coup (paré si or, moitié si rouge ou violet ; ne gardez pas contre le Regard bleu)'),
+      break: mk('break', 'Briser', '3', 'hammer-drop', 'Briser : 2 PA, coup puissant qui interrompt une attaque lourde ou une canalisation, ×3 contre les boucliers, brise l’armure'),
+      skill: mk('skill', 'Tempête', '4', 'sword-spin', `Tempête d’acier : 2 PA, frappe tous les ennemis, recharge ${TURN.skillCd} tours`),
+      potion: mk('potion', 'Potion', '5', 'health-potion', 'Potion : 1 PA, rend 40 % des PV'),
+      end: mk('end', 'Fin du tour', 'Espace', 'hourglass', 'Terminer le tour : les ennemis agissent'),
     };
+    this.apBox = h('div', { class: 'dg-ap', 'aria-label': 'Points d’action' });
+    this.turnBox = h('div', { class: 'dg-turn' });
     this.hpFill = h('i', { class: 'fill' });
     this.hpLag = h('i', { class: 'lag' });
     this.hpText = h('span', { class: 'txt' });
     this.hpBox = h('div', { class: 'dg-hp' }, this.hpLag, this.hpFill, this.hpText);
-    const bar = h('div', { class: 'dg-hud' }, this.hpBox, h('div', { class: 'dg-btns' }, this.btns.left.el, this.btns.parry.el, this.btns.skill.el, this.btns.potion.el, this.btns.right.el));
+    const b = this.btns;
+    const bar = h('div', { class: 'dg-hud' }, h('div', { class: 'dg-hprow' }, this.hpBox, this.apBox, this.turnBox), h('div', { class: 'dg-btns' }, b.strike.el, b.guard.el, b.break.el, b.skill.el, b.potion.el, b.end.el));
     this.bossFill = h('i', { class: 'fill' });
     this.bossLag = h('i', { class: 'lag' });
     this.bossShield = h('i', { class: 'shield' });
@@ -141,15 +150,8 @@ export class CombatHud {
       this.hpBox.classList.toggle('poison', me.poisoned);
       if (this.lastHp >= 0 && me.hp < this.lastHp - me.hpMax * 0.02) animate(this.hpBox, [{ transform: 'translateX(-6px)' }, { transform: 'translateX(5px)' }, { transform: 'none' }], { duration: 180 });
       this.lastHp = me.hp;
-      const b = this.btns;
-      b.skill.cd.style.height = `${(me.skillLeft / me.skillCd) * 100}%`;
-      b.skill.el.classList.toggle('ready', me.skillLeft <= 0);
-      b.parry.cd.style.height = `${Math.min(1, me.parryLeft / 0.85) * 100}%`;
-      b.parry.el.classList.toggle('active', me.parrying);
-      b.potion.sub.textContent = `×${me.potions}`;
-      b.potion.el.classList.toggle('empty', me.potions <= 0);
-      b.left.el.classList.toggle('disabled', me.lane <= 0 || me.rooted);
-      b.right.el.classList.toggle('disabled', me.lane >= 2 || me.rooted);
+      const tv = view as TurnView;
+      if (tv.apMax !== undefined) this.updateTurn(tv);
       this.el.classList.toggle('down', !me.alive);
     }
     // boss
@@ -161,7 +163,8 @@ export class CombatHud {
       this.lagBoss = Math.max(k, this.lagBoss - dt * 0.25);
       this.bossLag.style.width = `${this.lagBoss * 100}%`;
       this.bossShield.style.width = boss.shield > 0 ? `${(boss.shield / Math.max(1, boss.shieldMax)) * 100}%` : '0';
-      this.bossCast.textContent = boss.cast ? boss.cast.name : '';
+      const tvb = (view as TurnView).enemies?.find((e) => e.uid === boss.uid) as TurnView['enemies'][number] | undefined;
+      this.bossCast.textContent = boss.cast ? boss.cast.name : tvb?.intent ? `Intention : ${tvb.intent.name}${tvb.intent.dmg ? ` (${tvb.intent.dmg})` : ''}` : '';
       this.boss.classList.toggle('dead', !boss.alive);
     }
     this.renderParty(view.heroes.filter((x) => x.id !== localId));
@@ -181,7 +184,27 @@ export class CombatHud {
     });
   }
 
-  flashButton(id: keyof CombatHud['btns']): void {
+  private updateTurn(v: TurnView): void {
+    const b = this.btns;
+    const mine = v.phase === 'player' && !v.busy && v.outcome === 'running';
+    const can = (a: TurnAction) => mine && (a === 'end' || (v.ap >= TURN.cost[a as Exclude<TurnAction, 'end'>] && (a !== 'skill' || v.skillCd <= 0) && (a !== 'potion' || v.potions > 0) && (a !== 'guard' || v.guard < TURN.guardMax)));
+    for (const k of Object.keys(b) as TurnAction[]) b[k].el.classList.toggle('disabled', !can(k));
+    b.skill.cd.style.height = `${(v.skillCd / TURN.skillCd) * 100}%`;
+    b.skill.sub.textContent = v.skillCd > 0 ? `${v.skillCd} t.` : '';
+    b.potion.sub.textContent = `×${v.potions}`;
+    b.guard.sub.textContent = v.guard ? `×${v.guard}` : '';
+    b.guard.el.classList.toggle('active', v.guard > 0);
+    b.end.el.classList.toggle('ready', mine && v.ap === 0);
+    const pips = `${v.ap}/${v.apMax}`;
+    if (this.apBox.dataset.k !== pips + v.phase) {
+      this.apBox.dataset.k = pips + v.phase;
+      this.apBox.replaceChildren(...Array.from({ length: Math.max(v.apMax, v.ap) }, (_, i) => h('i', { class: i < v.ap ? 'on' : '' })), h('span', null, 'PA'));
+    }
+    this.turnBox.textContent = v.phase === 'enemy' ? 'Tour ennemi…' : `Tour ${v.turn}`;
+    this.turnBox.classList.toggle('enemy', v.phase === 'enemy');
+  }
+
+  flashButton(id: TurnAction): void {
     animate(this.btns[id].el, [{ transform: 'scale(0.9)', filter: 'brightness(2)' }, { transform: 'scale(1)', filter: 'brightness(1)' }], { duration: 220, easing: EASE.outBack });
   }
 
