@@ -727,6 +727,26 @@ export class AudioManager {
     this.stopAmbience();
     this.mm?.rain(0);
     this.music(mood === 'hall' ? 'day' : mood === 'abyss' ? 'epic' : 'naval');
+    if (mood === 'hall') this.cellarTick(2);
+  }
+
+  /** Bruits de la cave de La Sirène Borgne : gouttes, poutres qui craquent, la taverne au-dessus (pas, rires). */
+  private cellarTick(delay: number): void {
+    this.ambienceTimer = window.setTimeout(() => {
+      if (this.ctx && !this.quiet) {
+        const k = rnd();
+        const pan = (rnd() - 0.5) * 1.4;
+        if (k < 0.45) {
+          // goutte d'eau qui tombe dans une flaque
+          const f = 1400 + rnd() * 900;
+          this.tone({ freq: f, freqEnd: f * 0.45, dur: 0.07, gain: 0.035, reverb: 0.5, pan });
+          if (rnd() < 0.5) this.tone({ t: 0.09, freq: f * 1.2, freqEnd: f * 0.6, dur: 0.05, gain: 0.015, reverb: 0.5, pan });
+        } else if (k < 0.7) this.mmPlay('creak', 0.18, 1);
+        else if (k < 0.88) this.mmPlay('step', 0.12, 1);
+        else this.mmPlay('laugh', 0.08, 1);
+      }
+      this.cellarTick(3 + rnd() * 6);
+    }, delay * 1000);
   }
 
   /**

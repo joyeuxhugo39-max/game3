@@ -8,6 +8,7 @@ import type { ChestAnimationController } from './ChestAnimationController';
 import { CRYPT_TORCH, CryptDecor } from './CryptDecor';
 import type { Light } from './Compositor';
 import { PKind, PLayer } from './ParticleSystem';
+import { CellarScene } from './pixel/CellarScene';
 import type { Renderer } from './Renderer';
 import { glowSprite } from './sprites';
 
@@ -22,11 +23,25 @@ export class HallScene {
   private arenaDark = 0;
   /** Décor de l'arène (Catacombes : crypte gothique) ; null = salle nue. */
   private decor: CryptDecor | null = null;
+  /** Salle des coffres en pixel art : la cave de La Sirène Borgne (lot 1.1). */
+  private cellar: CellarScene;
+  /** Réglages de post-traitement de l'arène, rétablis en quittant la cave (la cave n'a ni grain ni aberration). */
+  private readonly arenaPost: { chroma: number; grain: number };
 
   constructor(
     private readonly r: Renderer,
     readonly chest: ChestAnimationController,
-  ) {}
+  ) {
+    this.cellar = new CellarScene(r);
+    this.arenaPost = { chroma: r.post.chroma, grain: r.post.grain };
+    this.pixelPost(true);
+  }
+
+  /** Pixel art net : pas d'aberration chromatique ni de grain dans la cave. */
+  private pixelPost(on: boolean): void {
+    this.r.post.chroma = on ? 0 : this.arenaPost.chroma;
+    this.r.post.grain = on ? 0 : this.arenaPost.grain;
+  }
 
   /** Torche murale : sur les pilastres de la crypte dans l'arène décorée, sinon celles de la salle des coffres. */
   private torchPos(side: number): { x: number; y: number; s: number } {
@@ -46,6 +61,7 @@ export class HallScene {
   setArena(a: ArenaRenderer | null): void {
     this.arena = a;
     if (!a) this.decor = null;
+    this.pixelPost(!a);
     this.arenaDark = 0;
     this.r.room.darkness = 0;
     this.r.room.voidAmount = 0;
@@ -69,7 +85,7 @@ export class HallScene {
       const target = 0.85 + Math.sin(time * (9 + i * 3.1)) * 0.06 + Math.sin(time * (23 + i * 5)) * 0.05 + (Math.random() - 0.5) * 0.08;
       this.flicker[i] += (target - this.flicker[i]) * Math.min(1, dt * 20);
     }
-    if (lit > 0.5 && this.flameT <= 0) {
+    if (this.arena && lit > 0.5 && this.flameT <= 0) {
       this.flameT = 0.03;
       const tc = ch.torchColor;
       for (const side of [-1, 1]) {
@@ -82,7 +98,7 @@ export class HallScene {
     }
     // poussière en suspension dans la lumière
     this.moteT -= dt;
-    if (this.moteT <= 0) {
+    if (this.arena && this.moteT <= 0) {
       this.moteT = 0.12;
       r.particles.spawn({ x: (Math.random() - 0.5) * 1500, y: -300 + Math.random() * 600, vx: (Math.random() - 0.5) * 10, vy: -4 + Math.random() * 8, kind: PKind.Mote, color: '#c8b8a0', size: 3 + Math.random() * 3, sizeEnd: 2, life: 5 + Math.random() * 4, alpha: 0.35, layer: PLayer.Back });
     }
@@ -378,7 +394,13 @@ export class HallScene {
       this.decor.drawBack(ctx, time, this.flicker, this.chest.torchesLit);
       ctx.setTransform(m);
     }
-    for (const side of [-1, 1]) this.drawTorch(ctx, side, time);
+    if (this.arena) for (const side of [-1, 1]) this.drawTorch(ctx, side, time);
+    else {
+      const ch = this.chest;
+      const gc = ch.pose.glowColor;
+      this.cellar.draw(ctx, time, ch.torchesLit * (1 - r.room.darkness), ch.torchColor, { x: ch.baseX, y: ch.baseY - 60, i: 0.18 * ch.pose.gem + ch.lightBoost, c: gc });
+      ctx.setTransform(m);
+    }
     r.particles.render(ctx, m, PLayer.Back, time);
     ctx.setTransform(m);
     if (this.arena) {
