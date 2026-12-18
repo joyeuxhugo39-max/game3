@@ -148,10 +148,10 @@ export function renderInventory(body: HTMLElement, ui: UI): void {
             title: 'Exemplaires supplémentaires d’objets uniques et objets strictement surpassés par un autre de même base',
             onclick: () => {
               const res = g.bulkSalvage(Rarity.Mythic, dups);
-              if (res.count) (audio.salvage(), ui.toast(`${res.count} doublon(s) recyclé(s)`, 'good'));
+              if (res.count) (audio.salvage(), ui.toast(`${res.count} objet(s) en double recyclé(s)`, 'good'));
             },
           },
-          `Recycler les doublons (${dn})`,
+          `Recycler les objets en double (${dn})`,
         ),
       );
     }

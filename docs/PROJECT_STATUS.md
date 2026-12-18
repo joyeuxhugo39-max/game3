@@ -730,8 +730,8 @@ réelle (preuve citée) ; **intervention manuelle** = impossible depuis la sessi
 | Lot | Étape | État |
 |---|---|---|
 | Mise en route | fetch, run Actions vert (50037381722), D14-D19 au journal | fait 18/12 |
-| 0 Fondations | 0.1 inventaire ✓ · 0.2 moteur pixel et son ✓ · 0.3 renommage ✓ (loot:report identique hormis les noms de coffres) · 0.4 crédits ✓ · cycle de fin de lot | en cours |
-| 1 Premières impressions et coffres | 1.0 titre vivant + curseur · 1.1 cave · 1.2 carrousel · 1.3 coffre et socle · 1.4 frictions | à faire |
+| 0 Fondations | 0.1 inventaire ✓ · 0.2 moteur pixel et son ✓ · 0.3 renommage ✓ (loot:report identique hormis les noms de coffres) · 0.4 crédits ✓ · revue de fin de lot ✓ (§8.1) | **fini 18/12** |
+| 1 Premières impressions et coffres | 1.0 titre vivant + curseur · 1.1 cave · 1.2 carrousel · 1.3 coffre et socle · 1.4 frictions | en cours |
 | 2 Objets et héros | 2.1 icônes · 2.2 héros · 2.3 ensembles · 2.4 artisanat, gemmes, scellés | à faire |
 | 3 Combat au tour par tour | conception, vue, intentions, faiblesses, clés, victoire de boss | à faire |
 | 4 Zones 1-3 | ambiances, coffre d'expédition, surprises, donjon infini | à faire |
@@ -739,3 +739,25 @@ réelle (preuve citée) ; **intervention manuelle** = impossible depuis la sessi
 | 6 Zones 4-5 | Volcan, Ys | à faire |
 | 7 Duels fantômes | Worker + D1, rejeu | à faire |
 | Fin | release-check, crédits, README, clôture D13 | à faire |
+
+### 8.1 Revue de fin du lot 0 — 18/12/2026 (cycle complet, skill `game-review`)
+
+Preuves : `npm run check` 62/62 ; `test:smoke` 8/8 ; `test:visual` 12 scènes différentes (bandes de texte seulement :
+noms de coffre, d'ennemis, d'objets), références régénérées et relues (`hall`, `dungeon-combat`, `panel-inventory`) ;
+`perf` hall 120,0 ms / coffre 123,7 ms contre 119,7 / 123,9 avant la refonte (`artifacts/perf/refonte-base`, mesuré
+sur le commit c424b5c, même machine) : identique ; `ui:audit --strict` hall, forge, sac, taux : 0 erreur
+(avertissements anciens : en-têtes de 11 px du tableau des taux) ; `loot:report` identique hormis les noms de coffres ;
+build 3,3 Mo, audio enregistré 0 Mo ; rendu des sprites de Marée Morte vérifié dans Chromium (16 ennemis et boss,
+héros, police, icône ; 0 erreur console).
+
+| Axe | Note | Constats |
+|---|---|---|
+| Lisibilité | 8 | textes renommés lisibles ; titre coupé en deux lignes (« Les Coffres de la » / « Marée Morte ») |
+| Direction artistique | — | non évaluée : aucun dessin du jeu n'a encore changé (lot 1) |
+| UI/UX | 8 | conflit « Recycler les doublons » / monnaie « Doublons » trouvé à la revue et corrigé (« objets en double ») |
+| Cohérence documentaire | 9 | D14-D19, tables de correspondance (GAME_DESIGN §8, ART_DIRECTION §0), architecture §2 bis, crédits à source unique testée |
+| Robustesse technique | 9 | code de MM copié sans retouche, typé par `.d.ts` ; hasard du son isolé (`withRng`, test) ; perf identique |
+| Règles du projet | 9 | D1 (réseau de MM non copié), D6 (taux inchangés), D7/D19 (crédits) |
+
+Verdict : **VALIDÉ** pour un lot de fondations. Le son de Marée Morte ne peut pas être écouté dans la session :
+vérifié par le code et les tests ; écoute demandée au propriétaire.
