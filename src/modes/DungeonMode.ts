@@ -1,7 +1,7 @@
 /**
  * DungeonMode — l'expédition en solo : carte → salle → combat → butin → …
- * → gardien. La simulation tourne ici ; le rendu (ArenaRenderer) et l'UI
- * (dungeonUI) sont partagés avec la coopération.
+ * → gardien. La simulation tourne ici ; le rendu en pixel art (PixelArena, lot 4.1)
+ * et l'UI (dungeonUI) la suivent.
  */
 import { audio } from '../audio/AudioManager';
 import { ACTS, Rarity } from '../config/gameConfig';
@@ -12,7 +12,8 @@ import { TurnCombat, type TurnAction, type TurnCommand, type TurnView } from '..
 import { applyBlessing, BLESSINGS, bossOf, computeReward, depthScale, encounterFor, newRun, RunNode, RunState, rewardItems } from '../combat/DungeonRun';
 import { KEY_SHARDS, type Game } from '../game/Game';
 import type { Item } from '../loot/LootEngine';
-import { ArenaRenderer, TELE } from '../render/ArenaRenderer';
+import { TELE } from '../render/ArenaRenderer';
+import { PixelArena } from '../render/pixel/PixelArena';
 import type { HallScene } from '../render/HallScene';
 import { gearOf } from '../render/HeroArt';
 import type { Renderer } from '../render/Renderer';
@@ -42,7 +43,7 @@ export function heroInit(game: Game, id: string, extra: Partial<HeroInit> = {}):
 type Phase = 'off' | 'map' | 'intro' | 'combat' | 'after' | 'modal';
 
 export class DungeonMode {
-  readonly arena: ArenaRenderer;
+  readonly arena: PixelArena;
   readonly hud: CombatHud;
   private layer: HTMLElement;
   private run: RunState | null = null;
@@ -63,7 +64,7 @@ export class DungeonMode {
     private readonly onExit: () => void,
     stage: HTMLElement,
   ) {
-    this.arena = new ArenaRenderer(renderer);
+    this.arena = new PixelArena(renderer);
     this.arena.localId = this.localId;
     this.arena.skillKey = KEYS.skill;
     this.hud = new CombatHud((c) => this.command(c));
@@ -90,10 +91,10 @@ export class DungeonMode {
     const potions = 3 + (g.stats.powers.includes('pilgrim') ? 1 : 0);
     this.run = newRun(secureSeed(), act, potions);
     this.scene.setAmbient(ACTS[act - 1].ambient);
-    this.scene.setArena(this.arena);
-    this.scene.setDecor(act === 1 ? 'crypt' : null);
+    this.arena.setAct(act);
+    this.scene.setPixelArena(this.arena);
     this.arena.reset();
-    this.arena.setLook(this.localId, heroLook(g));
+    this.arena.setEquipment(g.profile.equipped);
     // vue d'attente : le héros seul dans la salle
     this.arena.view = this.idleView();
     this.ui.root.append(this.layer);
@@ -113,7 +114,7 @@ export class DungeonMode {
     this.sim = null;
     this.run = null;
     this.layer.remove();
-    this.scene.setArena(null);
+    this.scene.setPixelArena(null);
     this.arena.reset();
     this.ui.setMode('hall');
     this.ui.setCinematic(false);
@@ -295,7 +296,7 @@ export class DungeonMode {
     this.layer.append(layer);
     animate(card, [{ opacity: 0, transform: 'scale(0.94)' }, { opacity: 1, transform: 'none' }], { duration: 220 });
     // équiper depuis la carte : la vue du héros est mise à jour
-    card.addEventListener('click', () => setTimeout(() => this.arena.setLook(this.localId, heroLook(this.game)), 50));
+    card.addEventListener('click', () => setTimeout(() => this.arena.setEquipment(this.game.profile.equipped), 50));
   }
 
   // =========================================================================
@@ -316,7 +317,7 @@ export class DungeonMode {
       knownWeak: g.profile.weakKnown,
     });
     this.arena.reset();
-    this.arena.setLook(this.localId, heroLook(g));
+    this.arena.setEquipment(g.profile.equipped);
     this.hud.reset();
     this.hud.el.classList.remove('idle');
     this.fightClock = 0;

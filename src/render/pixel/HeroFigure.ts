@@ -86,3 +86,9 @@ export function heroCanvas(eq: Equipped, scale: number, frame = 0): HTMLCanvasEl
   }
   return cv;
 }
+
+/** Arme tenue par le héros (même descriptif que son icône), ou null à mains nues. */
+export function heroWeapon(eq: Equipped): ReturnType<typeof heldWeapon> {
+  const w = eq.weapon;
+  return w ? heldWeapon(weaponForm({ baseId: w.baseId, rarity: w.rarity, seed: w.id, uniqueId: w.uniqueId, element: BASES_BY_ID[w.baseId]?.element }) ?? undefined) : null;
+}

@@ -221,6 +221,30 @@ export const ACT1_ROSTER = [
   { id: 'a1_archer', lane: 2, row: 1 },
 ];
 
+/** Bestiaire complet d'un acte (mêmes couloirs et rangs que ACT1_ROSTER). */
+export function actRoster(act: number): { id: string; lane: number; row: number }[] {
+  const ids: Record<number, string[]> = {
+    1: ['a1_necro', 'a1_brute', 'a1_skel', 'a1_archer'],
+    2: ['a2_druid', 'a2_sylvan', 'a2_ghoul', 'a2_thorn'],
+    3: ['a3_priest', 'a3_colossus', 'a3_drowned', 'a3_xbow'],
+    4: ['a4_voice', 'a4_devourer', 'a4_spawn', 'a4_eye'],
+  };
+  return ids[act].map((id, i) => ({ id, lane: [0, 1, 2, 2][i], row: [0, 0, 0, 1][i] }));
+}
+
+async function actScene(page: Page, act: number, boss: boolean): Promise<void> {
+  await applyPreset(page, 'veteran');
+  await enterDungeon(page, act);
+  if (boss) {
+    await jumpToBoss(page);
+    await advanceUntilPlayerTurn(page);
+  } else {
+    await startFirstFight(page);
+    await stageFight(page, actRoster(act));
+  }
+  await advance(page, 1.5);
+}
+
 /** Tour par tour : attend que le joueur ait la main (intentions des ennemis affichées). */
 export async function advanceUntilPlayerTurn(page: Page, maxSeconds = 12): Promise<void> {
   await advanceUntil(page, () => {
@@ -277,6 +301,13 @@ export const SCENES: Record<string, (page: Page) => Promise<void>> = {
     await stageFight(page, ACT1_ROSTER);
     await advance(page, 1.2);
   },
+  // outils (hors régression) : bestiaire et gardien de chaque zone (vue en pixel art, lot 4)
+  'dungeon-act2': (page) => actScene(page, 2, false),
+  'dungeon-act3': (page) => actScene(page, 3, false),
+  'dungeon-act4': (page) => actScene(page, 4, false),
+  'dungeon-boss2': (page) => actScene(page, 2, true),
+  'dungeon-boss3': (page) => actScene(page, 3, true),
+  'dungeon-boss4': (page) => actScene(page, 4, true),
   // outil (hors régression) : écran de victoire du gardien (combat conclu d'office)
   'dungeon-bosswin': async (page) => {
     await applyPreset(page, 'veteran');

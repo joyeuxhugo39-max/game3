@@ -4,6 +4,7 @@
  */
 import { hexToRgb, RGB } from '../core/math';
 import type { ArenaRenderer, ShadowCaster } from './ArenaRenderer';
+import type { PixelArena } from './pixel/PixelArena';
 import type { ChestAnimationController } from './ChestAnimationController';
 import { CRYPT_TORCH, CryptDecor } from './CryptDecor';
 import type { Light } from './Compositor';
@@ -22,6 +23,8 @@ export class HallScene {
   private envTint: RGB = hexToRgb('#1a2233');
   /** Mode arène : la salle sert de champ de bataille (pas d'estrade ni de coffre). */
   arena: ArenaRenderer | null = null;
+  /** Combat en pixel art (lot 4.1) : la scène entière est dessinée par la vue de combat. */
+  pixel: PixelArena | null = null;
   private arenaDark = 0;
   /** Décor de l'arène (Catacombes : crypte gothique) ; null = salle nue. */
   private decor: CryptDecor | null = null;
@@ -65,6 +68,17 @@ export class HallScene {
     this.decor = theme === 'crypt' ? (this.decor ?? new CryptDecor(this.r)) : null;
   }
 
+  /** Combat en pixel art : remplace la cave et l'ancienne arène ; null = retour à la cave. */
+  setPixelArena(a: PixelArena | null): void {
+    this.pixel = a;
+    this.arena = null;
+    this.decor = null;
+    this.pixelPost(true);
+    this.r.room.darkness = 0;
+    this.r.room.voidAmount = 0;
+    this.r.particles.clear();
+  }
+
   setArena(a: ArenaRenderer | null): void {
     this.arena = a;
     if (!a) this.decor = null;
@@ -78,6 +92,13 @@ export class HallScene {
   update(dt: number, time: number): void {
     const r = this.r;
     const ch = this.chest;
+    if (this.pixel) {
+      this.pixel.update(dt);
+      r.lights = [];
+      r.room.ambient = [0, 0, 0];
+      r.particles.update(dt);
+      return;
+    }
     if (this.arena) {
       this.arena.update(dt);
       const target = this.arena.view?.darken ? 0.6 : 0;
@@ -402,6 +423,11 @@ export class HallScene {
     const r = this.r;
     const ctx = r.beginScene();
     const m = ctx.getTransform();
+    if (this.pixel) {
+      this.pixel.render(ctx, time);
+      ctx.setTransform(m);
+      return;
+    }
     // arrière-plan : architecture de l'arène, puis torches
     if (this.arena && this.decor) {
       this.decor.drawBack(ctx, time, this.flicker, this.chest.torchesLit);

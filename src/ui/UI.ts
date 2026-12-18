@@ -686,7 +686,7 @@ export class UI {
         el.classList.add('nav-appear', 'new');
         setTimeout(() => el.classList.remove('nav-appear'), 1000);
       }
-      if (id === 'chests') this.toast('Cliquez sur un coffre voisin, ou ← →, pour changer de coffre.', 'info');
+      if (id === 'chests' && this.mode === 'hall') this.toast('Cliquez sur un coffre voisin, ou ← →, pour changer de coffre.', 'info');
     }, 600);
   }
 
