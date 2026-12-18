@@ -63,6 +63,8 @@ Répartition d'effort visée : 35 % art · 25 % animations/VFX · 15 % gameplay/
 | U15 | Boutons d'action désactivés des cartes d'objet (« Équiper » quand le niveau requis manque) : seulement la classe `disabled` (grisé, clic ignoré), ni attribut `disabled` ni `aria-disabled` — un lecteur d'écran les annonce actifs. Ajouter `aria-disabled="true"` dans `ui/ItemCard.ts` | 3 (UI) | parcours de mise en ligne, `artifacts/release-preview/` |
 | U16 | Libellé anglais « Endgame » dans le panneau Donjons (palier de l'acte 4 : « Acte 4 · Endgame ») → « Ultime » ou « Fin de partie » | 3 (UI) | `artifacts/ui-audit/release/panel-dungeon.json` |
 | U17 | HUD et panneaux encore au style sombre doré, en décalage avec la cave en pixels (prévu : bois et parchemin, lot 5) | 3 (UI) | `artifacts/captures/lot1-1600/hall.png` |
+| U19 | Textes hérités du thème précédent sur certaines armes à feu (ex. Espingole du Crépuscule infini : « Vos flèches rebondissent ») | 3 (texte) | `e2e/__screenshots__/linux/panel-inventory.png` |
+| U20 | Début de partie : un premier objet Épique+ peut rester scellé faute de doublons (65–100) ; à revoir avec l'économie du lot 5 | 3 (équilibre) | `artifacts/captures/lot2-1280/r6.png` |
 | U18 | Coffres verrouillés absents du carrousel (socle nu) : un aperçu grisé « à débloquer » motiverait davantage | 3 (UI) | `artifacts/anim/carousel/sheet.png` |
 | N2 | L'arrêt sur image (`hitStop`, P3.8) et le ralenti de la parade parfaite (`slowMotion`) ralentissent la **simulation** : juste en solo, impossible en duel (un client ne ralentit pas une simulation partagée) → arrêt purement visuel à prévoir | 5 | TECHNICAL_ARCHITECTURE (VFX) |
 | G1 | 4 actes aux noms différents des 5 zones demandées | 4 | voir D2 |
@@ -736,7 +738,7 @@ réelle (preuve citée) ; **intervention manuelle** = impossible depuis la sessi
 | Mise en route | fetch, run Actions vert (50037381722), D14-D19 au journal | fait 18/12 |
 | 0 Fondations | 0.1 inventaire ✓ · 0.2 moteur pixel et son ✓ · 0.3 renommage ✓ (loot:report identique hormis les noms de coffres) · 0.4 crédits ✓ · revue de fin de lot ✓ (§8.1) | **fini 18/12** |
 | 1 Premières impressions et coffres | 1.0 titre vivant + curseur ✓ · 1.1 cave ✓ · 1.2 carrousel ✓ · 1.3 coffre et socle ✓ · 1.4 frictions (×N, recyclage auto) ✓ · revue de fin de lot ✓ (§8.2) | **fini 18/12** |
-| 2 Objets et héros | 2.1 icônes · 2.2 héros · 2.3 ensembles · 2.4 artisanat, gemmes, scellés | à faire |
+| 2 Objets et héros | 2.1 icônes · 2.2 héros · 2.3 ensembles · 2.4 artisanat, gemmes, scellés ; « Tout vendre », ×N retiré (D21) | fini 18/12 (§8.3) ; panneaux bois et parchemin, apparences et collection reportés au lot 5 |
 | 3 Combat au tour par tour | conception, vue, intentions, faiblesses, clés, victoire de boss | à faire |
 | 4 Zones 1-3 | ambiances, coffre d'expédition, surprises, donjon infini | à faire |
 | 5 Vie du jeu | PNJ, objectifs, trophées, finitions UI | à faire |
@@ -800,3 +802,32 @@ Build : JS 907 kB (gzip 343 kB), `dist/` 3,7 Mo, audio enregistré 0 Mo (tout sy
 Verdict : **VALIDÉ**. Défauts reportés : U17 HUD et panneaux au style du lot 5 ; U18 coffres verrouillés invisibles
 dans le carrousel (socle nu) — un aperçu grisé « à débloquer » serait plus motivant (lot 5). Le son (tempête, cave,
 gigue) est à écouter en ligne par le propriétaire.
+
+### 8.3 Revue de fin du lot 2 — 18/12/2026 (cycle complet, skills `loot-balance`, `perfect-ui`, `game-review`)
+
+Livré : icônes pixel de Marée Morte pour toutes les bases (variantes de matériaux, d'éléments et de teintes par
+rareté, halo Épique+) ; héros pirate de face à équipement visible (chapeau, vêtements, arme tenue) dans le panneau
+Héros ; 4 ensembles de 4 pièces, armes évolutives (25/100/300 ennemis), Chance de trouvaille plafonnée à 50 % et
+affichée dans les taux (D20) ; forge en trois onglets : identification des objets scellés (Épique+), 5 gemmes et
+châsses, transmutation 3 → 1 à rareté constante ; sons de forge par synthèse ; « Tout vendre » au sac ;
+« Ouvrir ×N » retiré à la demande du propriétaire (D21).
+
+Preuves : `npm run check` 84/84 ; `test:smoke` 10/10 (nouveau parcours « Tout vendre ») ; `test:visual` 12/12,
+références régénérées et relues (hall sans ×N, cartes scellées, forge) ; `loot:report` conforme, tables de base
+inchangées ; `ui:audit --strict` hall, sac, forge, taux, révélation légendaire : 0 erreur (bouton « Identifier »
+rendu non grisé : un clic sans doublons affiche ce qui manque) ; `perf` lot2 contre lot1 : médianes −1,8 % à +0,2 % ;
+captures `artifacts/captures/lot2-1280/` (6 raretés : `r6.png`) et `lot2-1600/`.
+
+| Axe | Note | Constats |
+|---|---|---|
+| Lisibilité | 8 | propriétés scellées en italique, note d'identification, châsses vides en losange pointillé ; carte lisible à 1280×720 |
+| Direction artistique | 8 | icônes pixel cohérentes avec le coffre et la cave ; panneaux encore au style sombre d'avant (U17, lot 5) |
+| Animation | 8 | éclair de forge et étincelles à l'identification ; pas de nouvelle séquence |
+| Game feel | 8 | le sceau ajoute une attente à chaque Épique+ ; sons vérifiés par le code seulement (à écouter en ligne) |
+| UI/UX | 8 | onglets de forge clairs, objets non compatibles grisés en transmutation, vente groupée en deux clics |
+| Cohérence documentaire | 8 | D20, D21, GAME_DESIGN §3–4, README à jour |
+| Robustesse technique | 9 | défaut de rechargement des objets transmutés trouvé par un test et corrigé avant publication |
+| Règles du projet | 9 | aucune rareté gagnée par l'artisanat ; Chance de trouvaille visible dans les taux (D6) ; pas de coopération |
+
+Défauts mineurs : U19 (textes hérités), U20 (coût d'identification en tout début de partie). Reportés au lot 5 :
+panneaux bois et parchemin, apparences et collection. Verdict : **VALIDÉ**.

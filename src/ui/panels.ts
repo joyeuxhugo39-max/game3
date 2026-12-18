@@ -52,12 +52,12 @@ export function identifyAction(ui: UI, item: Item, after?: () => void): CardActi
   const can = ui.game.profile.currencies.gold >= cost;
   return {
     label: `Identifier ${cost}`,
-    kind: 'primary',
+    kind: can ? 'primary' : 'ghost',
     icon: 'magnifying-glass',
-    disabled: !can,
+    // jamais grisé : un clic sans assez de doublons affiche ce qui manque
     title: can ? 'Briser le sceau et révéler les propriétés' : `Il faut ${cost} doublons`,
     onClick: () => {
-      if (!ui.game.identify(item.id).ok) return;
+      if (!ui.game.identify(item.id).ok) return void audio.uiError();
       audio.identify(item.rarity);
       ui.toast('Sceau brisé', 'good', item.name);
       after?.();
