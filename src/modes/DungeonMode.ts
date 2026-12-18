@@ -100,7 +100,7 @@ export class DungeonMode {
     this.arena.setAct(act);
     this.scene.setPixelArena(this.arena);
     this.arena.reset();
-    this.arena.setEquipment(g.profile.equipped);
+    this.arena.setEquipment(g.profile.equipped, g.profile.appearance);
     // vue d'attente : le héros seul dans la salle
     this.arena.view = this.idleView();
     this.ui.root.append(this.layer);
@@ -478,7 +478,7 @@ export class DungeonMode {
     this.layer.append(layer);
     animate(card, [{ opacity: 0, transform: 'scale(0.94)' }, { opacity: 1, transform: 'none' }], { duration: 220 });
     // équiper depuis la carte : la vue du héros est mise à jour
-    card.addEventListener('click', () => setTimeout(() => this.arena.setEquipment(this.game.profile.equipped), 50));
+    card.addEventListener('click', () => setTimeout(() => this.arena.setEquipment(this.game.profile.equipped, this.game.profile.appearance), 50));
   }
 
   // =========================================================================
@@ -499,7 +499,7 @@ export class DungeonMode {
       knownWeak: g.profile.weakKnown,
     });
     this.arena.reset();
-    this.arena.setEquipment(g.profile.equipped);
+    this.arena.setEquipment(g.profile.equipped, g.profile.appearance);
     this.hud.reset();
     this.hud.setSpeed(this.game.profile.settings.fastCombat);
     this.hud.el.classList.remove('idle');

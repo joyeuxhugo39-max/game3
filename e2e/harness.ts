@@ -315,6 +315,26 @@ export const SCENES: Record<string, (page: Page) => Promise<void>> = {
     await page.locator('.tabs .tab', { hasText: 'Bestiaire' }).click();
     await advance(page, 0.5);
   },
+  // outil (hors régression) : Codex › Ensembles avec quelques pièces trouvées
+  'panel-sets': async (page) => {
+    await applyPreset(page, 'midgame');
+    await page.evaluate(() => {
+      const p = (window as any).__test.game.profile;
+      p.codexSets = { morgane: 0b1011, kraken: 0b0001, bokor: 0b1111 };
+    });
+    await openPanel(page, 'codex');
+    await page.locator('.tabs .tab', { hasText: 'Ensembles' }).click();
+    await advance(page, 0.5);
+  },
+  // outil (hors régression) : Héros › Apparence
+  'panel-look': async (page) => {
+    await applyPreset(page, 'midgame');
+    await openPanel(page, 'character');
+    await page.locator('.doll-look').click();
+    await page.locator('.app-btn[aria-label="Cheveux suivant"]').click();
+    await page.locator('.app-btn[aria-label="Coiffure suivant"]').click();
+    await advance(page, 0.5);
+  },
   'panel-rates': async (page) => (await applyPreset(page, 'midgame'), openPanel(page, 'rates')),
   'panel-dungeon': async (page) => (await applyPreset(page, 'midgame'), openPanel(page, 'dungeon')),
   'dungeon-map': async (page) => {

@@ -13,6 +13,7 @@ import type { Category } from '../loot/itemData';
 import { UNIQUES_BY_ID } from '../loot/uniques';
 import { fail, findItem, ok, removeFromInventory, Result } from './InventorySystem';
 import type { Profile } from './state';
+import { recordSetPiece } from './collection';
 
 export interface CraftCost {
   gold: number;
@@ -83,6 +84,7 @@ export function transmute(p: Profile, ids: readonly string[], category: Category
   if (out.uniqueId && UNIQUES_BY_ID[out.uniqueId]) return fail('Transmutation impossible.');
   out.isNew = true;
   p.inventory.push(out);
+  recordSetPiece(p, out);
   return ok(out);
 }
 

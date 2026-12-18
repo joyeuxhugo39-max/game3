@@ -1,4 +1,6 @@
 /** Panneaux modaux : inventaire, personnage, forge, codex, exploits, taux, options. */
+import { APPEARANCE_CHOICES, SET_PIECES_TOTAL, setCollection } from '../game/collection';
+import { SET_CHANCE, SETS, setCounts } from '../loot/sets';
 import { CREDITS } from '../config/credits';
 import { ACT_ROSTER, AFFINITY, ELEMENT_LABEL, ENEMIES } from '../combat/content';
 import { bossOf } from '../combat/DungeonRun';
@@ -231,7 +233,7 @@ export function renderInventory(body: HTMLElement, ui: UI): void {
 // PERSONNAGE
 // ---------------------------------------------------------------------------
 
-const charState: { sel: Slot | null } = { sel: 'weapon' };
+const charState: { sel: Slot | 'look' | null } = { sel: 'weapon' };
 const SLOT_ICON: Record<Slot, string> = {
   weapon: 'broadsword',
   offhand: 'checked-shield',
@@ -258,9 +260,12 @@ export function renderCharacter(body: HTMLElement, ui: UI): void {
     doll.append(cell);
   }
   // héros pirate habillé par son équipement (lot 2.2)
-  const hero = heroCanvas(p.equipped, 5);
+  const hero = heroCanvas(p.equipped, 5, 0, p.appearance);
   hero.className = 'doll-hero';
-  doll.append(h('div', { class: 'doll-figure' }, hero));
+  doll.append(
+    h('div', { class: 'doll-figure' }, hero),
+    h('button', { class: `btn small ghost doll-look${charState.sel === 'look' ? ' on' : ''}`, 'aria-pressed': String(charState.sel === 'look'), onclick: () => ((charState.sel = 'look'), audio.uiClick(), ui.refresh()) }, 'Apparence'),
+  );
 
   const pct = (v: number, d = 0) => `${v.toFixed(d).replace('.', ',')} %`;
   const act = ACTS[p.currentAct - 1];
@@ -307,8 +312,9 @@ export function renderCharacter(body: HTMLElement, ui: UI): void {
   }
 
   const right = h('div', { class: 'char-card' });
-  const selItem = charState.sel ? p.equipped[charState.sel] : undefined;
-  if (selItem && charState.sel) right.append(itemCard(selItem, { equipped: true, icon: true, actions: itemActions(ui, selItem, 'equipped', charState.sel), playerLevel: p.level }));
+  const selItem = charState.sel && charState.sel !== 'look' ? p.equipped[charState.sel] : undefined;
+  if (charState.sel === 'look') right.append(appearanceCard(ui));
+  else if (selItem && charState.sel) right.append(itemCard(selItem, { equipped: true, icon: true, actions: itemActions(ui, selItem, 'equipped', charState.sel), playerLevel: p.level }));
   else {
     // Propose les objets compatibles de l'inventaire.
     const slot = charState.sel;
@@ -322,6 +328,42 @@ export function renderCharacter(body: HTMLElement, ui: UI): void {
   }
   layout.append(doll, stats, right);
   body.append(layout);
+}
+
+/** Apparence du héros (lot 5) : peau, cheveux, coiffure, barbe ; purement visuelle. */
+function appearanceCard(ui: UI): HTMLElement {
+  const g = ui.game;
+  const a = g.profile.appearance;
+  const C = APPEARANCE_CHOICES;
+  const styles = C.hairStyle.map((x) => x[0]) as readonly string[];
+  const row = (label: string, value: string, step: (d: number) => void) =>
+    h(
+      'div',
+      { class: 'srow app-row' },
+      h('span', null, label),
+      h(
+        'span',
+        { class: 'app-cyc' },
+        h('button', { class: 'app-btn', 'aria-label': `${label} précédent`, onclick: () => (step(-1), audio.uiClick()) }, '‹'),
+        h('b', null, value),
+        h('button', { class: 'app-btn', 'aria-label': `${label} suivant`, onclick: () => (step(1), audio.uiClick()) }, '›'),
+      ),
+    );
+  const cyc = (i: number, d: number, n: number) => (i + d + n) % n;
+  const si = Math.max(0, styles.indexOf(a.hairStyle));
+  const face = heroCanvas({}, 6, 0, a);
+  face.className = 'app-preview';
+  return h(
+    'div',
+    { class: 'app-card' },
+    h('div', { class: 'sg-title' }, 'Apparence'),
+    h('div', { class: 'app-stage' }, face),
+    row('Peau', C.skin[a.skin], (d) => g.setAppearance({ skin: cyc(a.skin, d, C.skin.length) })),
+    row('Cheveux', C.hair[a.hair], (d) => g.setAppearance({ hair: cyc(a.hair, d, C.hair.length) })),
+    row('Coiffure', C.hairStyle[si][1], (d) => g.setAppearance({ hairStyle: styles[cyc(si, d, styles.length)] })),
+    row('Barbe', C.beard[a.beard], (d) => g.setAppearance({ beard: cyc(a.beard, d, C.beard.length) })),
+    h('p', { class: 'small muted' }, 'Purement visuel : l’équipement porté habille ensuite le héros.'),
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -658,7 +700,7 @@ export function renderForge(body: HTMLElement, ui: UI): void {
 // CODEX
 // ---------------------------------------------------------------------------
 
-export const codexState: { tab: 'uniques' | 'bases' | 'bestiary' } = { tab: 'uniques' };
+export const codexState: { tab: 'uniques' | 'bases' | 'sets' | 'bestiary' } = { tab: 'uniques' };
 
 export function renderCodex(body: HTMLElement, ui: UI): void {
   const p = ui.game.profile;
@@ -669,11 +711,16 @@ export function renderCodex(body: HTMLElement, ui: UI): void {
     { class: 'tabs' },
     h('button', { class: `tab${codexState.tab === 'uniques' ? ' on' : ''}`, onclick: () => ((codexState.tab = 'uniques'), ui.refresh()) }, `Reliques uniques (${foundU}/${UNIQUES.length})`),
     h('button', { class: `tab${codexState.tab === 'bases' ? ' on' : ''}`, onclick: () => ((codexState.tab = 'bases'), ui.refresh()) }, `Armurerie (${foundB}/${ITEM_BASES.length})`),
+    h('button', { class: `tab${codexState.tab === 'sets' ? ' on' : ''}`, onclick: () => ((codexState.tab = 'sets'), ui.refresh()) }, `Ensembles (${setCollection(p).reduce((n, x) => n + x.count, 0)}/${SET_PIECES_TOTAL})`),
     h('button', { class: `tab${codexState.tab === 'bestiary' ? ' on' : ''}`, onclick: () => ((codexState.tab = 'bestiary'), ui.refresh()) }, `Bestiaire (${bestiaryIds().filter((id) => p.bestiary[id]).length}/${bestiaryIds().length})`),
   );
   body.append(tabs);
   if (codexState.tab === 'bestiary') {
     renderBestiary(body, ui);
+    return;
+  }
+  if (codexState.tab === 'sets') {
+    renderSets(body, ui);
     return;
   }
   if (codexState.tab === 'uniques') {
@@ -725,6 +772,42 @@ export function renderCodex(body: HTMLElement, ui: UI): void {
     }
     body.append(wrap);
   }
+}
+
+/** Collection des ensembles (lot 5) : pièces découvertes, bonus, pièces portées. */
+function renderSets(body: HTMLElement, ui: UI): void {
+  const p = ui.game.profile;
+  const worn = setCounts(Object.values(p.equipped));
+  body.append(h('p', { class: 'small muted' }, `Une pièce d’ensemble est un objet Inhabituel à Épique (${Math.round(SET_CHANCE * 100)} % des objets de ces catégories). Portez 2 puis 4 pièces différentes du même ensemble pour leurs bonus.`));
+  const wrap = h('div', { class: 'set-coll' });
+  for (const sp of setCollection(p)) {
+    const def = SETS[sp.id];
+    const n = worn.get(sp.id) ?? 0;
+    const pieces = h('div', { class: 'sc-pieces' });
+    def.pieces.forEach((cat, i) => {
+      const base = ITEM_BASES.find((b) => b.category === cat)!;
+      const found = sp.found[i];
+      pieces.append(
+        h(
+          'div',
+          { class: `sc-piece${found ? ' on' : ''}`, title: found ? `${CATEGORIES[cat].name} : trouvée` : `${CATEGORIES[cat].name} : pas encore trouvée` },
+          found ? h('img', { src: iconDataUrl({ icon: base.icon, baseId: base.id, rarity: 3 as Rarity }, 48), alt: '' }) : glyph(base.icon, 'rgba(255,255,255,0.08)', 'sc-sil'),
+          h('span', null, CATEGORIES[cat].name),
+        ),
+      );
+    });
+    wrap.append(
+      h(
+        'div',
+        { class: `sc-card${sp.count ? '' : ' locked'}` },
+        h('div', { class: 'sc-head' }, h('b', null, sp.count ? def.name : '? ? ?'), h('span', { class: 'sc-n' }, `${sp.count}/${def.pieces.length} trouvées${n ? ` · ${n} portée${n > 1 ? 's' : ''}` : ''}`)),
+        pieces,
+        h('div', { class: `set-bonus${n >= 2 ? ' on' : ''}` }, `2 pièces : ${def.text2}`),
+        h('div', { class: `set-bonus${n >= 4 ? ' on' : ''}` }, `4 pièces : ${def.text4}`),
+      ),
+    );
+  }
+  body.append(wrap);
 }
 
 /** Ennemis du bestiaire : effectif de chaque acte puis son gardien. */

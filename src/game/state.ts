@@ -10,6 +10,8 @@ import { createItem, generateItem } from '../loot/LootEngine';
 import type { Category, Slot } from '../loot/itemData';
 import type { PityState } from '../loot/RaritySystem';
 import { GEM_ORDER, isGemId, socketCount, type GemId } from '../loot/gems';
+import { SETS } from '../loot/sets';
+import { APPEARANCE_DEFAULT, backfillSets, validAppearance, type Appearance } from './collection';
 
 export const SAVE_VERSION = 1;
 
@@ -110,6 +112,10 @@ export interface Profile {
   keyShards: number;
   /** Défis de la semaine (lot 5.2, D25) : semaine en cours, défis tirés, compteurs de départ, défis réclamés. */
   weekly: WeeklyState;
+  /** Collection (lot 5, D27) : pièces d'ensemble découvertes, bit = rang de la catégorie dans l'ensemble. */
+  codexSets: Record<string, number>;
+  /** Apparence choisie du héros (peau, cheveux, coiffure, barbe). */
+  appearance: Appearance;
 }
 
 export interface WeeklyState {
@@ -240,6 +246,8 @@ export function newProfile(now = Date.now()): Profile {
     dungeonBest: {},
     endlessBest: {},
     weekly: { key: '', ids: [], base: {}, claimed: [] },
+    codexSets: {},
+    appearance: { ...APPEARANCE_DEFAULT },
     objectivesClaimed: [],
     achievements: {},
     settings: defaultSettings(),
@@ -352,6 +360,10 @@ export function deserializeProfile(json: string): Profile {
     if (w.base && typeof w.base === 'object') for (const [k, v] of Object.entries(w.base)) if (k.length < 24 && isNum(v, 0, 1e9)) base[k] = Math.floor(v as number);
     p.weekly = { key: w.key, ids: str(w.ids), base, claimed: str(w.claimed) };
   }
+  if (raw.codexSets && typeof raw.codexSets === 'object')
+    for (const [k, v] of Object.entries(raw.codexSets as Record<string, unknown>)) if (k in SETS && isNum(v, 0, 15)) p.codexSets[k] = Math.floor(v as number);
+  backfillSets(p);
+  p.appearance = validAppearance(raw.appearance);
   p.version = SAVE_VERSION;
   return p;
 }

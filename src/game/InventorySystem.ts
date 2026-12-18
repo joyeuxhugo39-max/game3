@@ -7,6 +7,7 @@ import { CurrencyId, INVENTORY, Rarity, SALVAGE_YIELD } from '../config/gameConf
 import type { Item } from '../loot/LootEngine';
 import { CATEGORY_ORDER, Category } from '../loot/itemData';
 import type { Profile } from './state';
+import { recordSetPiece } from './collection';
 
 export type Result<T = void> = { ok: true; value: T } | { ok: false; reason: string };
 export const ok = <T>(value: T): Result<T> => ({ ok: true, value });
@@ -26,6 +27,7 @@ export function addItem(p: Profile, item: Item): Result<Item> {
   if (!canAdd(p)) return fail('Inventaire plein.');
   if (p.inventory.some((i) => i.id === item.id)) return fail('Objet déjà présent.');
   p.inventory.push(item);
+  recordSetPiece(p, item);
   return ok(item);
 }
 

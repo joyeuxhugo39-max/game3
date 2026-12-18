@@ -19,6 +19,7 @@ import { cutGem, identify, socketGem, transmute, unsocketGem } from './CraftSyst
 
 import type { GemId } from '../loot/gems';
 import type { Category } from '../loot/itemData';
+import { recordSetPiece, validAppearance, type Appearance } from './collection';
 
 /** Fragments de clé nécessaires pour une Clé rouillée (D22). */
 export const KEY_SHARDS = 3;
@@ -244,6 +245,7 @@ export class Game {
     }
     const ups = xp > 0 ? addXp(this.profile, xp) : [];
     for (const it of items) {
+      recordSetPiece(this.profile, it);
       if (this.profile.inventory.length < this.profile.invSlots) this.profile.inventory.push(it);
     }
     for (const lv of ups) this.events.emit('levelUp', { level: lv });
@@ -281,6 +283,7 @@ export class Game {
     for (const it of items) {
       p.codexBases[it.baseId] = (p.codexBases[it.baseId] ?? 0) | (1 << it.rarity);
       if (it.uniqueId) p.codexUniques[it.uniqueId] = (p.codexUniques[it.uniqueId] ?? 0) + 1;
+      recordSetPiece(p, it);
       p.stats.byRarity[it.rarity]++;
       p.stats.best = Math.max(p.stats.best, it.rarity);
       if (canAdd(p)) {
@@ -371,6 +374,13 @@ export class Game {
       this.profile.tips.push(id);
       this.save.schedule();
     }
+  }
+
+  /** Apparence du héros (lot 5) : purement visuelle, sans effet de jeu. */
+  setAppearance(patch: Partial<Appearance>): void {
+    this.profile.appearance = validAppearance({ ...this.profile.appearance, ...patch });
+    this.events.emit('change', undefined);
+    this.save.schedule(200);
   }
 
   updateSettings(patch: Partial<Settings>): void {

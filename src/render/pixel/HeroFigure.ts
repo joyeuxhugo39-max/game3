@@ -31,9 +31,18 @@ type Equipped = Partial<Record<Slot, Item | null>>;
 
 const tintOf = (it: Item) => clothTint({ baseId: it.baseId, rarity: it.rarity, seed: it.id, uniqueId: it.uniqueId });
 
+/** Traits choisis par le joueur (peau, cheveux, coiffure, barbe : lot 5, collection). */
+export interface HeroTraits {
+  skin: number;
+  hair: number;
+  hairStyle: string;
+  beard: number;
+}
+
 /** Apparence du héros d'après son équipement (sans armure : chemise de toile ; sans chapeau : tête nue). */
-export function heroLook(eq: Equipped): CharLook {
-  const look: CharLook = { skin: 1, hair: 1, hairStyle: 'queue', beard: 1, top: 'chemise', topCol: 'white', pants: 'brown', boots: 'black', seed: 7 };
+export function heroLook(eq: Equipped, traits?: HeroTraits): CharLook {
+  const t = traits ?? { skin: 1, hair: 1, hairStyle: 'queue', beard: 1 };
+  const look: CharLook = { skin: t.skin, hair: t.hair, hairStyle: t.hairStyle, beard: t.beard, top: 'chemise', topCol: 'white', pants: 'brown', boots: 'black', seed: 7 };
   const helm = eq.helmet;
   if (helm && HAT[helm.baseId]) {
     look.hat = HAT[helm.baseId];
@@ -53,8 +62,8 @@ export function heroLook(eq: Equipped): CharLook {
  * Le héros de face, arme tenue droite (pointe en haut, rotation exacte de 90° : pas de pixel déformé), sur un
  * canevas transparent à l'échelle entière `scale`. `frame` : image du cycle de marche (0 = repos).
  */
-export function heroCanvas(eq: Equipped, scale: number, frame = 0): HTMLCanvasElement {
-  const sheet = humanSheet(heroLook(eq));
+export function heroCanvas(eq: Equipped, scale: number, frame = 0, traits?: HeroTraits): HTMLCanvasElement {
+  const sheet = humanSheet(heroLook(eq, traits));
   const f = ((frame % 4) + 4) % 4;
   const r = frameRect(sheet, Dir.Down, f);
   const meta = sheet.meta[Dir.Down]?.[f];

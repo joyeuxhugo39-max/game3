@@ -17,7 +17,7 @@ import type { Slot } from '../../loot/itemData';
 import { mulberry32 } from '../mm/shared/rng.js';
 import type { HeldWeapon } from '../mm/client/render/weapons.js';
 import type { Renderer } from '../Renderer';
-import { heroLook, heroWeapon } from './HeroFigure';
+import { heroLook, heroWeapon, type HeroTraits } from './HeroFigure';
 import { Dir, humanSheet, mobSheet, textCanvas, type CharSheet } from './pixel';
 import { ART_H, ART_W } from './PixelStage';
 import { buildBackdrop, envSprites, HORIZON, type Backdrop } from './ZoneBackdrop';
@@ -199,8 +199,8 @@ export class PixelArena {
   }
 
   /** Habille le héros d'après son équipement (feuille de Marée Morte + arme tenue). */
-  setEquipment(eq: Equipped): void {
-    this.heroSheet = humanSheet(heroLook(eq));
+  setEquipment(eq: Equipped, traits?: HeroTraits): void {
+    this.heroSheet = humanSheet(heroLook(eq, traits));
     this.heroWpn = heroWeapon(eq);
   }
 

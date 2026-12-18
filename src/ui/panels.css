@@ -1699,3 +1699,129 @@ h3.sec {
 .tm-side .npc-says {
   margin-top: 14px;
 }
+
+/* Apparence du héros (lot 5) : bouton sous la figurine, éditeur dans la carte de droite */
+.doll-look {
+  grid-area: hero;
+  align-self: end;
+  justify-self: center;
+  margin-bottom: 4px;
+}
+.doll-look.on {
+  border-color: var(--gold-hi);
+  color: var(--gold-hi);
+}
+.app-card {
+  padding: 4px 2px;
+}
+.app-stage {
+  display: grid;
+  place-items: center;
+  height: 180px;
+  margin: 6px 0 10px;
+  background: radial-gradient(ellipse 45% 50% at 50% 60%, rgba(214, 164, 76, 0.12), transparent 70%);
+}
+.app-preview {
+  image-rendering: pixelated;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.6));
+}
+.app-row {
+  align-items: center;
+  min-height: 34px;
+}
+.app-cyc {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.app-cyc b {
+  min-width: 110px;
+  text-align: center;
+}
+.app-btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid rgba(214, 164, 76, 0.45);
+  background: rgba(40, 24, 12, 0.85);
+  color: var(--gold-hi);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.app-btn:hover,
+.app-btn:focus-visible {
+  border-color: var(--gold-hi);
+  background: rgba(70, 42, 18, 0.9);
+}
+.app-card .small {
+  margin-top: 10px;
+}
+
+/* Collection des ensembles (lot 5) */
+.set-coll {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.sc-card {
+  padding: 10px 12px;
+  border: 1px solid rgba(214, 164, 76, 0.35);
+  background: linear-gradient(180deg, rgba(60, 38, 18, 0.55), rgba(12, 8, 5, 0.75));
+}
+.sc-card.locked {
+  opacity: 0.8;
+}
+.sc-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.sc-head b {
+  font-family: var(--font-title);
+  color: var(--gold-hi);
+}
+.sc-n {
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+.sc-pieces {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 8px 0;
+}
+.sc-piece {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 2px;
+  border: 1px dashed rgba(255, 255, 255, 0.14);
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+.sc-piece.on {
+  border: 1px solid color-mix(in srgb, var(--r-epic) 55%, transparent);
+  color: var(--ink);
+}
+.sc-piece img {
+  width: 48px;
+  height: 48px;
+  image-rendering: pixelated;
+}
+.sc-sil {
+  width: 48px;
+  height: 48px;
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+.sc-card .set-bonus {
+  font-size: 13px;
+  color: var(--ink-dim);
+}
+.sc-card .set-bonus.on {
+  color: #bfe8ee;
+}

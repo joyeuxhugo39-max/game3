@@ -12,6 +12,7 @@ import { statsOf } from './EquipmentSystem';
 import { addItem, canAdd, fail, ok, Result } from './InventorySystem';
 import { addXp } from './ProgressionSystem';
 import type { Profile } from './state';
+import { recordSetPiece } from './collection';
 
 /** Multiplicateur des coûts / gains en or selon l'acte. */
 export const ACT_GOLD_MULT = [1, 2.5, 6, 14];
@@ -122,6 +123,7 @@ export function openChest(p: Profile, id: ChestId, rand: RandomSource = SECURE_R
   const newUnique = !!item.uniqueId && !p.codexUniques[item.uniqueId];
   p.codexBases[item.baseId] = (p.codexBases[item.baseId] ?? 0) | (1 << rarity);
   if (item.uniqueId) p.codexUniques[item.uniqueId] = (p.codexUniques[item.uniqueId] ?? 0) + 1;
+  recordSetPiece(p, item);
 
   addItem(p, item);
 
