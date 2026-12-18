@@ -4,6 +4,7 @@ import { audio } from '../audio/AudioManager';
 import { ACTS, CHEST_ORDER, CHESTS, CurrencyId, CURRENCIES, PITY, RARITIES, Rarity, UPGRADE } from '../config/gameConfig';
 import { formatNumber } from '../core/math';
 import { chestUnlocked } from '../game/ChestSystem';
+import type { OpenManyResult } from '../game/Game';
 import { compare, statsOf } from '../game/EquipmentSystem';
 import { duplicateIds, expansionCost, filterItems, salvageYield, sellValue, SortMode, sortItems } from '../game/InventorySystem';
 import { ACHIEVEMENTS } from '../game/ProgressionSystem';
@@ -554,6 +555,50 @@ export function renderRates(body: HTMLElement, ui: UI): void {
 }
 
 // ---------------------------------------------------------------------------
+// « OUVRIR ×N » : résumé (lot 1.4)
+// ---------------------------------------------------------------------------
+
+export function renderOpenMany(body: HTMLElement, res: OpenManyResult): void {
+  const items = res.results.map((r) => r.item).sort((a, b) => b.rarity - a.rarity || b.ilvl - a.ilvl);
+  const best = items[0];
+  const nSal = res.salvaged.size;
+  body.append(
+    h(
+      'p',
+      { class: 'muted' },
+      `${res.results.length} coffre(s) ouvert(s), chacun un tirage indépendant aux taux affichés. Meilleur objet : `,
+      h('b', { style: `color:${RARITIES[best.rarity].color}` }, RARITIES[best.rarity].name),
+      nSal ? ` · ${nSal} recyclé(s) automatiquement` : '',
+      '.',
+    ),
+  );
+  if (nSal) body.append(h('div', { class: 'many-yield' }, 'Recyclage : ', costRow(res.yield)));
+  // Tuiles compactes à gauche, fiche de l'objet choisi à droite (le meilleur d'abord).
+  const detail = h('div', { class: 'many-detail' });
+  const grid = h('div', { class: 'many-grid' });
+  const show = (it: Item, t: HTMLElement): void => {
+    grid.querySelectorAll('.tile.sel').forEach((e) => e.classList.remove('sel'));
+    t.classList.add('sel');
+    detail.replaceChildren(itemCard(it));
+    if (res.salvaged.has(it.id)) detail.append(h('p', { class: 'muted many-note' }, 'Recyclé automatiquement : il n\u2019est plus dans le sac.'));
+  };
+  items.forEach((it, i) => {
+    const sal = res.salvaged.has(it.id);
+    const t: HTMLElement = tile(it, { onClick: () => show(it, t) });
+    const cell = h(
+      'div',
+      { class: 'many-cell' + (sal ? ' salvaged' : ''), style: `animation-delay:${i * 60}ms` },
+      t,
+      h('span', { class: 'many-name', style: `color:${RARITIES[it.rarity].color}` }, it.name),
+      sal ? h('span', { class: 'tag' }, 'Recyclé') : null,
+    );
+    grid.append(cell);
+    if (i === 0) show(it, t);
+  });
+  body.append(h('div', { class: 'many-layout' }, grid, detail));
+}
+
+// ---------------------------------------------------------------------------
 // OPTIONS
 // ---------------------------------------------------------------------------
 
@@ -602,6 +647,16 @@ export function renderSettings(body: HTMLElement, ui: UI, extra: { onQuality: (q
       toggle('Ouverture rapide', 'quickOpen', 'Accélère les ouvertures Communes et Inhabituelles déjà découvertes'),
       h('h3', { class: 'sec' }, 'Jeu'),
       toggle('Protection du Destin', 'pity', `Promotion au rang Rare après ${PITY.threshold} coffres sans Rare (voir Probabilités)`),
+      h(
+        'label',
+        { class: 'opt', title: 'Jamais les objets uniques ni les objets verrouillés' },
+        h('span', null, 'Recyclage automatique'),
+        h(
+          'select',
+          { class: 'sel', onchange: (e: Event) => (g.updateSettings({ autoSalvage: Number((e.target as HTMLSelectElement).value) }), audio.uiClick()) },
+          ...([[-1, 'Désactivé'], [0, 'Objets Communs'], [1, 'Communs et Inhabituels'], [2, 'Jusqu’aux Rares']] as const).map(([v, t]) => h('option', { value: String(v), selected: s.autoSalvage === v }, t)),
+        ),
+      ),
     ),
   );
   // Sauvegarde

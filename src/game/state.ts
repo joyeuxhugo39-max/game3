@@ -35,6 +35,8 @@ export interface Settings {
   quickOpen: boolean;
   /** Protection du Destin activée (documentée dans le panneau des taux). */
   pity: boolean;
+  /** Recyclage automatique des nouveaux objets jusqu'à cette rareté (−1 : désactivé) ; jamais les uniques. */
+  autoSalvage: number;
 }
 
 export interface LifetimeStats {
@@ -136,7 +138,7 @@ export function unpackItem(s: SavedItem): Item {
 }
 
 export function defaultSettings(): Settings {
-  return { master: 0.8, sfx: 0.9, music: 0.55, muted: false, quality: 'high', reduceShake: false, quickOpen: true, pity: true };
+  return { master: 0.8, sfx: 0.9, music: 0.55, muted: false, quality: 'high', reduceShake: false, quickOpen: true, pity: true, autoSalvage: -1 };
 }
 
 function emptyStats(): LifetimeStats {

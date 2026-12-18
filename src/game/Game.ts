@@ -28,6 +28,18 @@ export interface GameEvents {
   settings: Settings;
 }
 
+export interface OpenManyResult {
+  results: OpenResult[];
+  /** Objets recyclés automatiquement (identifiants). */
+  salvaged: Set<string>;
+  yield: Partial<Record<CurrencyId, number>>;
+}
+
+/** Recyclage automatique (option) : rareté ≤ seuil, jamais un unique ni un objet verrouillé. */
+export function autoSalvageable(it: Item, autoMax: number): boolean {
+  return autoMax >= 0 && it.rarity <= autoMax && !it.uniqueId && !it.locked;
+}
+
 export class Game {
   readonly events = new Emitter<GameEvents>();
   profile: Profile;
@@ -96,6 +108,37 @@ export class Game {
   }
 
   private pendingOpen: { result: OpenResult; before: Record<CurrencyId, number> } | null = null;
+
+  /**
+   * « Ouvrir ×N » (lot 1.4) : N ouvertures d'affilée, chacune un tirage indépendant identique à une ouverture
+   * simple (mêmes taux, même Protection du Destin, D6). S'arrête au premier refus (monnaie, sac plein).
+   * Recyclage automatique des objets de rareté ≤ `autoMax` (−1 : aucun), jamais les uniques (ni les verrouillés).
+   */
+  openMany(id: ChestId, n: number, autoMax: number): Result<OpenManyResult> {
+    const before = this.snapshot();
+    const results: OpenResult[] = [];
+    let reason = '';
+    for (let i = 0; i < n; i++) {
+      const r = openChest(this.profile, id, this.rand);
+      if (!r.ok) {
+        reason = r.reason;
+        break;
+      }
+      results.push(r.value);
+      this.profile.seenRarity[r.value.item.rarity] = true;
+    }
+    if (!results.length) {
+      this.events.emit('toast', { text: reason || 'Ouverture impossible.', kind: 'bad' });
+      this.after(true, before);
+      return { ok: false, reason: reason || 'Ouverture impossible.' };
+    }
+    const salvaged = new Set(results.map((r) => r.item).filter((it) => autoSalvageable(it, autoMax)).map((it) => it.id));
+    const sal = salvaged.size ? bulkSalvage(this.profile, Math.max(0, autoMax) as Rarity, salvaged) : { count: 0, yield: {} };
+    for (const r of results) for (const lv of r.levelUps) this.events.emit('levelUp', { level: lv });
+    this.save.schedule();
+    this.after(true, before);
+    return { ok: true, value: { results, salvaged, yield: sal.yield } };
+  }
 
   /** Appelé au moment de la révélation : déclenche les retours UI. */
   commitOpen(): void {

@@ -9,7 +9,7 @@ import { audio } from './audio/AudioManager';
 import { ACTS, CHEST_ORDER, CHESTS, ChestId, Rarity } from './config/gameConfig';
 import { chestStock, chestUnlocked } from './game/ChestSystem';
 import type { CarouselTrio } from './render/pixel/ChestCarousel';
-import { Game } from './game/Game';
+import { autoSalvageable, Game, type OpenManyResult } from './game/Game';
 import type { OpenResult } from './game/ChestSystem';
 import { ChestAnimationController } from './render/ChestAnimationController';
 import { HallScene } from './render/HallScene';
@@ -18,7 +18,7 @@ import { installCursors } from './ui/cursor';
 import { renderIcon, specForItem } from './render/ItemIcons';
 import { Quality, Renderer } from './render/Renderer';
 import { h } from './ui/dom';
-import { renderAchievements, renderCharacter, renderCodex, renderForge, renderInventory, renderRates, renderSettings } from './ui/panels';
+import { renderAchievements, renderCharacter, renderCodex, renderForge, renderInventory, renderOpenMany, renderRates, renderSettings } from './ui/panels';
 import { UI } from './ui/UI';
 import { registerAdventurePanels } from './modes/adventurePanels';
 import { DungeonMode } from './modes/DungeonMode';
@@ -58,6 +58,7 @@ function applyAct(): void {
 applyAct();
 
 let dungeon!: DungeonMode;
+let lastMany: OpenManyResult | null = null;
 renderer.onUpdate((dt, time) => {
   if (dungeon?.active) dungeon.update(dt);
   scene.update(dt, time);
@@ -142,8 +143,28 @@ game.events.on('opened', (res) => {
 ui = new UI(uiRoot, game, {
   onOpenRequest: requestOpen,
   onRevealDone: (absorb) => {
-    chest.dismiss(ui.selectedChest, absorb ? absorbTarget() : null);
-    if (absorb) setTimeout(() => ui.pulseInventory(), 480);
+    // recyclage automatique (option) : jamais un unique ni un objet verrouillé
+    const it = lastResult?.item;
+    const auto = !!(absorb && it && autoSalvageable(it, profile().settings.autoSalvage) && profile().inventory.some((x) => x.id === it.id));
+    if (auto && it) game.salvage(it.id);
+    chest.dismiss(ui.selectedChest, absorb && !auto ? absorbTarget() : null);
+    if (absorb && !auto) setTimeout(() => ui.pulseInventory(), 480);
+  },
+  onOpenMany: (n) => {
+    if (chest.phase !== 'idle' || ui.panelOpen) return;
+    ui.hideChestTip();
+    audio.unlock();
+    const r = game.openMany(ui.selectedChest, n, profile().settings.autoSalvage);
+    if (!r.ok) {
+      chestNudge();
+      return;
+    }
+    lastMany = r.value;
+    const best = Math.max(...r.value.results.map((x) => x.item.rarity)) as Rarity;
+    audio.reveal(best);
+    renderer.camera.kick(8, 0);
+    chest.pokeHover();
+    ui.openPanel('many');
   },
   onChestChange: (id: ChestId, dir?: 1 | -1, prev?: ChestId) => {
     if (chest.phase !== 'idle' && chest.phase !== 'empty') return;
@@ -160,6 +181,7 @@ ui.registerPanel({ id: 'forge', title: 'Forge', wide: true, render: renderForge 
 ui.registerPanel({ id: 'codex', title: 'Codex', wide: true, render: renderCodex });
 ui.registerPanel({ id: 'achievements', title: 'Hauts faits', render: renderAchievements });
 ui.registerPanel({ id: 'rates', title: 'Probabilités', wide: true, render: renderRates });
+ui.registerPanel({ id: 'many', title: 'Coffres ouverts', wide: true, render: (body) => lastMany && renderOpenMany(body, lastMany) });
 ui.registerPanel({
   id: 'settings',
   title: 'Options',
