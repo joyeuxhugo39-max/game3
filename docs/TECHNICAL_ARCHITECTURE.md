@@ -18,7 +18,12 @@ licence, maintenance) et accord explicite. Interdit : `npm audit fix --force`, o
 
 Assets : icônes game-icons.net (CC BY 3.0, crédités en jeu), textures de mur ambientCG (CC0, `public/textures/` ; le sol
 est peint en code, `render/FloorTexture.ts`),
-polices Cinzel / Spectral (SIL OFL, `src/assets/fonts/`), audio 100 % procédural.
+polices Cinzel / Spectral et **Pixelify Sans** (SIL OFL 1.1, `src/assets/fonts/`, sous-ensemble latin en WOFF2 de
+12 Ko, texte de licence dans `public/licences/`, D26), audio procédural (sons d'interface au thème bois, parchemin et
+doublons synthétisés, D26) et musiques de Marée Morte (D19).
+Profil (lot 5) : `weekly` (défis de la semaine, D25), `codexSets` et `appearance` (`game/collection.ts`, D27),
+`stats.identified` (identifications offertes, U20) ; chacun validé à la lecture, valeur invalide → valeur par défaut ;
+`codexSets` rattrapé depuis le sac et l'équipement pour les sauvegardes d'avant le lot 5.
 
 ## 2. Arborescence
 

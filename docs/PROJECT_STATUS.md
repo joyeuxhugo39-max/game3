@@ -1,7 +1,7 @@
 # Les Coffres de la Marée Morte (anciennement LOOT RUSH) — état du projet
 
 > Mis à jour à chaque fin d'étape. La section **Journal des décisions** fait foi en cas de contradiction.
-> Dernière mise à jour : 16/12/2026 — phase 2 validée (étapes 1 à 7) ; phase 3 en cours : héros (P3.1), Brute d’ossuaire (P3.2), Nécromancien (P3.3), Gardien des Ossuaires (P3.4) validés — bestiaire de l'acte 1 complet ; boucle du carquois (P3.5) ; dalles usées du sol (P3.6) ; personnages dans la lumière de la salle (P3.7) ; FX de combat (P3.8) ; interface (P3.9) ; FX de loot (P3.10) ; D10 (pas de version mobile) ; **première mise en ligne** (GitHub Pages, D12 ; release-check §« Mise en ligne ») ; D13 : méthode allégée de la refonte au style de Marée Morte (à partir du 18/12).
+> Dernière mise à jour : 18/12/2026 — refonte : lots 0 à 5 finis (§8) ; avant : 16/12/2026 — phase 2 validée (étapes 1 à 7) ; phase 3 en cours : héros (P3.1), Brute d’ossuaire (P3.2), Nécromancien (P3.3), Gardien des Ossuaires (P3.4) validés — bestiaire de l'acte 1 complet ; boucle du carquois (P3.5) ; dalles usées du sol (P3.6) ; personnages dans la lumière de la salle (P3.7) ; FX de combat (P3.8) ; interface (P3.9) ; FX de loot (P3.10) ; D10 (pas de version mobile) ; **première mise en ligne** (GitHub Pages, D12 ; release-check §« Mise en ligne ») ; D13 : méthode allégée de la refonte au style de Marée Morte (à partir du 18/12).
 
 ## 1. Où en est-on ?
 
@@ -60,16 +60,16 @@ Répartition d'effort visée : 35 % art · 25 % animations/VFX · 15 % gameplay/
 | U12 | ~~Annonces de phase du boss (« Le Gardien appelle ses serviteurs ! ») écrites en travers du boss (pile d'annonces à 170 px)~~ **corrigé en P3.4** (pendant un combat de boss, l'annonce prend la place du nom dans la barre, le temps de sa lecture) | 3 (UI) | `artifacts/anim/p34-phase-b/` |
 | U13 | ~~« PARFAIT » (parade parfaite) naît au point de choc, qui tombe en perspective sur l'ennemi d'en face : le mot couvre sa tête et la ligne de narration (« Vos forces grandissent. »)~~ **corrigé en P3.9** (à droite du casque du héros, `PERFECT_TEXT_DX`) | 3 (UI) | `artifacts/floor/p38-parry-apres.png` |
 | U14 | ~~Révélation en 1280×720 : carte d'objet plus haute que l'espace (500 px), « Équiper / Vendre » sous le pli d'une carte qui défile ; titre de rareté coupé par la carte ; annonces « Niveau » / « Nouveau » posées sur l'objet révélé~~ **corrigé en P3.10** (corps qui défile + pied fixe, hauteur réelle ; intertitres dans la bande du haut) | 3 (UI) | `artifacts/floor/p310-cards2.png`, `p310-banners2.png` |
-| U15 | Boutons d'action désactivés des cartes d'objet (« Équiper » quand le niveau requis manque) : seulement la classe `disabled` (grisé, clic ignoré), ni attribut `disabled` ni `aria-disabled` — un lecteur d'écran les annonce actifs. Ajouter `aria-disabled="true"` dans `ui/ItemCard.ts` | 3 (UI) | parcours de mise en ligne, `artifacts/release-preview/` |
-| U16 | Libellé anglais « Endgame » dans le panneau Donjons (palier de l'acte 4 : « Acte 4 · Endgame ») → « Ultime » ou « Fin de partie » | 3 (UI) | `artifacts/ui-audit/release/panel-dungeon.json` |
-| U17 | HUD et panneaux encore au style sombre doré, en décalage avec la cave en pixels (prévu : bois et parchemin, lot 5) | 3 (UI) | `artifacts/captures/lot1-1600/hall.png` |
+| U15 | ~~corrigé au lot 5 (`aria-disabled`)~~ Boutons d'action désactivés des cartes d'objet (« Équiper » quand le niveau requis manque) : seulement la classe `disabled` (grisé, clic ignoré), ni attribut `disabled` ni `aria-disabled` — un lecteur d'écran les annonce actifs. Ajouter `aria-disabled="true"` dans `ui/ItemCard.ts` | 3 (UI) | parcours de mise en ligne, `artifacts/release-preview/` |
+| U16 | ~~corrigé au lot 5 (« Ultime »)~~ Libellé anglais « Endgame » dans le panneau Donjons (palier de l'acte 4 : « Acte 4 · Endgame ») → « Ultime » ou « Fin de partie » | 3 (UI) | `artifacts/ui-audit/release/panel-dungeon.json` |
+| U17 | ~~corrigé au lot 5 (D26)~~ HUD et panneaux encore au style sombre doré, en décalage avec la cave en pixels (prévu : bois et parchemin, lot 5) | 3 (UI) | `artifacts/captures/lot1-1600/hall.png` |
 | U19 | ~~Textes hérités du thème précédent sur certaines armes à feu (ex. Espingole du Crépuscule infini : « Vos flèches rebondissent »)~~ corrigé au lot 3.3 (textes des pouvoirs réécrits, « ricochent ») | 3 (texte) | `e2e/__screenshots__/linux/panel-inventory.png` |
-| U20 | Début de partie : un premier objet Épique+ peut rester scellé faute de doublons (65–100) ; à revoir avec l'économie du lot 5 | 3 (équilibre) | `artifacts/captures/lot2-1280/r6.png` |
-| U21 | Combat : la notation des coups multiples « 38 (×2) » au-dessus des ennemis se lit mal ; préférer « 2 × 19 » | 2 (texte) | `artifacts/captures/lot3-1600/dungeon-combat.png` |
-| U22 | Combat : avec Pas du vent, le bouton Garde est grisé à 0 PA alors qu'elle serait gratuite (le tour se termine seul à 0 PA) | 2 (cas rare) | `src/modes/dungeonUI.ts` (calcul `can`) |
+| U20 | ~~corrigé au lot 5 (D27 : 3 identifications offertes)~~ Début de partie : un premier objet Épique+ peut rester scellé faute de doublons (65–100) ; à revoir avec l'économie du lot 5 | 3 (équilibre) | `artifacts/captures/lot2-1280/r6.png` |
+| U21 | ~~corrigé au lot 5 (« 2 × 19 »)~~ Combat : la notation des coups multiples « 38 (×2) » au-dessus des ennemis se lit mal ; préférer « 2 × 19 » | 2 (texte) | `artifacts/captures/lot3-1600/dungeon-combat.png` |
+| U22 | ~~corrigé au lot 5 (coût réel de la Garde)~~ Combat : avec Pas du vent, le bouton Garde est grisé à 0 PA alors qu'elle serait gratuite (le tour se termine seul à 0 PA) | 2 (cas rare) | `src/modes/dungeonUI.ts` (calcul `can`) |
 | U23 | Combat en pixel art : avec deux ennemis voisins, le nom de l'un touche la pastille d'intention de l'autre (lisible, mais serré) ; le héros fait 112 px de haut en 1280×720 | 4 (combat) | `e2e/__screenshots__/linux/dungeon-combat.png` |
 | U24 | Marais : décor sombre et plat derrière les combattants ; la Mimique (coffre) est petite à côté des autres ennemis | 4 (combat) | `artifacts/captures/lot4-1600/planche.png` |
-| U18 | Coffres verrouillés absents du carrousel (socle nu) : un aperçu grisé « à débloquer » motiverait davantage | 3 (UI) | `artifacts/anim/carousel/sheet.png` |
+| U18 | ~~corrigé au lot 5 (D27 : aperçu cadenassé)~~ Coffres verrouillés absents du carrousel (socle nu) : un aperçu grisé « à débloquer » motiverait davantage | 3 (UI) | `artifacts/anim/carousel/sheet.png` |
 | N2 | L'arrêt sur image (`hitStop`, P3.8) et le ralenti de la parade parfaite (`slowMotion`) ralentissent la **simulation** : juste en solo, impossible en duel (un client ne ralentit pas une simulation partagée) → arrêt purement visuel à prévoir | 5 | TECHNICAL_ARCHITECTURE (VFX) |
 | G1 | 4 actes aux noms différents des 5 zones demandées | 4 | voir D2 |
 | G2 | 16 types d'ennemis + 4 boss, mais silhouettes insuffisamment distinctes (cf. A3) ; cible ≥ 15 types **visuellement** distincts | 4 | spec |
@@ -697,213 +697,44 @@ Voir le rapport final de la mission (fin de ce document, §7) : chaque élément
 | D22 | 18/12/2026 | **Combat au tour par tour, règles du lot 3** (précise D15). 3 PA par tour ; Frapper 1, Garde 1, Briser 2, Tempête 2 (recharge 3 tours), Potion 1 ; intentions ennemies affichées en couleurs réservées avec les dégâts prévus ; faiblesse ×1,5 / résistance ×0,6 par ennemi, bestiaire au Codex ; calibrage `TURN` mesuré par `tests/turn.test.ts`. **Fragments de clé** : une élite ne donne plus une Clé rouillée entière mais 1 fragment (gardien : 2) ; 3 fragments = 1 clé. Pouvoirs uniques réécrits en tours et PA. `CombatSim` (temps réel) conservé pour les tests. Détail : GAME_DESIGN §5. | plan du vendredi (lot 3) |
 | D23 | 18/12/2026 | **Risque et récompense de l'expédition** (lot 4.2). Coffre d'expédition : sa rareté monte avec les points des salles franchies (combat 1, élite 2, trésor 1, gardien 3 ; paliers 0/2/4/6/9/13 de Commun à Mythique, affichés) ; après chaque salle « Rentrer avec le coffre » ou « Continuer » ; perdu si le héros tombe ou abandonne en combat ; inclus au butin du gardien. Malédictions volontaires (3, +1 point chacune, avant la première salle). Surprises des salles de combat à taux affichés et fixés par la graine de la carte : Mimique 4 %, Marchand des brumes 3 %, Autel du pacte 3 %, Capitaine Barbe-Cendre 1 %. Profondeurs sans fin ouvertes après le gardien de la zone, record par zone. Simulation gain/risque : GAME_DESIGN §5.6. | plan du vendredi (lot 4) |
 | D24 | 18/12/2026 | **Combat en pixel art** (lot 4.1 ; prévu au lot 3, oublié alors) : `PixelArena` remplace l'ancienne arène dans le donjon, vue de côté, personnages et gardiens de Marée Morte (`mobSheet`, `humanSheet`), décor par zone (`ZoneBackdrop`). **Écart à D13** : `lighting.js` de Marée Morte n'est pas copié (il dépend de son monde : structures, zones, lune) ; sa technique est reproduite (carte de lumière colorée multipliée, halos additifs, couleurs `LIGHT_COL` reprises). Sons d'ambiance des zones synthétisés : aucune source CC0 joignable depuis l'atelier (opengameart refusé, Kenney sans son d'ambiance adapté). Détail : ART_DIRECTION §3.1. | plan du vendredi (lots 3 et 4) |
+| D25 | 18/12/2026 | **Défis de la semaine** (lot 5.2). 3 défis par semaine ISO (UTC, du lundi 0 h au dimanche), tirés de façon déterministe (hachage de la semaine et du défi) parmi ceux que le joueur peut accomplir (forge, recyclage, donjon, gardiens débloqués) ; progression comptée depuis le début de la semaine ; récompense réclamée une fois. **Aucune punition d'absence** (D16) : rien ne se perd, rien ne s'accumule ; le panneau le dit. Quêtes d'Isa (forge) et de Bartholomé (donjon, gardiens) = objectifs existants avec leur portrait. Détail : GAME_DESIGN §5.7. | plan du vendredi (lot 5) |
+| D26 | 18/12/2026 | **Interface en bois et parchemin** (lot 5.4) : cadres, planches et parchemin de `ui-art.js` de Marée Morte (copié tel quel, D13) sur tous les panneaux ; police pixel **Pixelify Sans** (SIL OFL 1.1, hébergée dans le dépôt) pour titres, onglets et étiquettes, Spectral garde le texte courant (Cinzel reste en secours) ; sons d'interface au thème (bois, parchemin, doublons) synthétisés, faute d'enregistrements CC0 joignables ; **vitesse de combat ×2** (bouton et touche V, D15) ; compteur d'images dans les options. Remplace pour l'interface la palette « sombre dorée » d'ART_DIRECTION §6. | plan du vendredi (lot 5) |
+| D27 | 18/12/2026 | **Collection et apparence** (reportées du lot 2) : onglet Ensembles du Codex (16 pièces, notées dès la trouvaille comme les reliques ; les sauvegardes existantes sont rattrapées d'après le sac et l'équipement) ; apparence du héros (peau, cheveux, coiffure, barbe ; palettes de Marée Morte), purement visuelle. **U20** : les 3 premières identifications sont offertes par Isa (coût affiché « offert »). **U18** : le prochain coffre verrouillé apparaît en aperçu cadenassé au bout du carrousel, avec la façon de l'obtenir. Détail : GAME_DESIGN §4, §5.7. | plan du vendredi (lots 2 et 5) |
 
-## 7. Rapport de la mission « studio » (validation du 15/12/2026)
+### 8.6 Revue de fin du lot 5 — 18/12/2026 (cycle complet, skills `perfect-ui`, `loot-balance`, `game-review`)
 
-Légende : **installé** = présent et utilisé ; **configuré et testé** = mis en place ici et vérifié par une exécution
-réelle (preuve citée) ; **intervention manuelle** = impossible depuis la session, action humaine décrite.
+Livré : **Isa Main-de-Fer** à la forge (portrait, répliques selon l'onglet, réaction à l'identification, à l'échec et
+aux hauts niveaux d'amélioration) et **Bartholomé** dans la cave (il parle de ce qui presse : coffre de capitaine,
+gardien, fragments, défis) ; **défis de la semaine** (D25) et quêtes rattachées aux deux PNJ ; la cave raconte la
+partie : **trophées** des gardiens vaincus, **pavillons** des zones explorées, **vitrine** de la plus rare relique ;
+**interface en bois et parchemin** de Marée Morte, **police pixel** Pixelify Sans, **sons** de bois, de parchemin et
+de doublons, **vitesse ×2** en combat, **compteur d'images** (D26) ; **collection des ensembles**, **apparence du
+héros**, 3 identifications offertes (U20), aperçu cadenassé du prochain coffre (U18) (D27) ; U15, U16, U17, U21, U22.
 
-### Installé (vérifié présent et utilisé)
-- Claude Code (CLI, outils Agent / Skill / hooks), Playwright 1.63.0 + Chromium pré-installé (SwiftShader),
-  ffmpeg, Python PIL, Vitest 3 (+ vite-node transitif). Aucune dépendance ajoutée, aucun outil téléchargé.
+Preuves : `npm run check` 116/116 (`lot5.test` : répliques, semaines ISO, tirage déterministe, réclamation unique,
+nouvelle semaine, sauvegarde ; pièces d'ensemble, apparence validée à la lecture ; `lot24.test` : identifications
+offertes puis payantes) ; `test:smoke` 12/12 ; `test:visual` : les 12 références régénérées (bois, police, cave
+peuplée, « Identifier (offert) ») et relues (`artifacts/lot5/refs-a.png`, `refs-b.png`) ; `ui:audit --strict` sur
+hall, défis, aperçu verrouillé, forge, sac, donjons, héros, apparence, codex, ensembles, probabilités : **0 erreur**
+(restent des libellés secondaires de 10–12 px) ; `perf` lot5 contre lot4 : hall 120,7 contre 122,5 ms, combat 95,7
+contre 97,9, gardien 95,9 contre 96,7 (stables, GPU logiciel) ; `loot:report` conforme (écarts ≤ 4 σ, taux
+inchangés) ; planches `artifacts/lot5/planche-1600.png` et `planche-1280.png` (Inhabituel et Épique ; Commun, Rare,
+Légendaire, Mythique dans les références).
 
-### Configuré et testé
-| Élément | Preuve |
-|---|---|
-| Mémoire : `CLAUDE.md` + 5 documents (`docs/`) | relus ; décisions centralisées §6 (D1-D9), contradictions corrigées dans la même modification |
-| 7 sous-agents (`.claude/agents/`) | chacun chargé dans une session neuve (`claude -p --agent <nom>`) : rôle, zone et interdit restitués correctement ; `critic` sans Edit/Write (il garde Bash pour tests et captures : sa lecture seule repose sur ses consignes) |
-| 6 skills (`.claude/skills/`) | listées par une session neuve ; `loot-balance` invoquée par l'outil Skill, contenu restitué exactement |
-| Hook protection des fichiers | 15 cas en tube ; en direct : écriture de `.env.hooktest` refusée |
-| Hook vérification TS après édition | en direct : erreur de type renvoyée (fichier de test supprimé ensuite) ; 4 éditions OK journalisées |
-| Hook garde Bash + porte pré-commit | 27 cas en tube ; commit propre accepté ; clé factice, identifiant de modèle, erreur de type, test rouge → refus ; en direct : `git commit --dry-run` contrôlé |
-| Hook fin de tour | en tube : blocage sur test rouge, garde `stop_hook_active` ; en direct (session du projet) : « OK tsc + vitest » |
-| Régression visuelle (12 scènes, comparaison exacte) | 2 passes propres consécutives 12/12 ; contre-tests détectés : teinte du squelette 28 445 px, `--gold-hi` 894 px, `--gold-hi` à 1 niveau près 408 px ; sonde de stabilité 1 variante / 10 (TESTING_GUIDE §3) |
-| Parcours d'interaction (8) | 8/8 (2,5 min), relancés après le changement d'options Chromium |
-| Outils : capture, anim, ui-audit, perf, stability, loot:report | chacun exécuté au moins une fois ; ui-audit a trouvé U3-U5 ; loot:report « conforme » (pitié : série max 39, 276 promotions) ; perf : référence `studio` enregistrée (voir P1) ; stability : 1 variante sur 4 scènes |
-| Build de production + contrôles de la skill release-check | `npm run build` OK (JS 641 kB, 252 kB gzip) ; `__test` absent des fichiers exécutés ; aucun secret ; chemins relatifs |
-
-### Intervention manuelle requise
-- **Nouvelle session** : agents et skills de projet sont chargés au démarrage d'une session ; dans la session qui les
-  a créés, les outils Agent/Skill ne les listent pas (vérifié). Ils sont disponibles dès la session suivante.
-- **Confirmations « ask »** des hooks (git destructeur, `.claude/settings.json`) : par conception, un humain répond.
-- **Cloudflare** (Worker de signalisation + D1, phase 5) : compte, `wrangler login`, `wrangler secret put` sur la
-  machine du propriétaire — l'API Cloudflare n'est pas joignable depuis la session.
-- **GitHub Pages** : activer Pages (Settings › Pages › GitHub Actions ou branche) sur le dépôt.
-- **Assets tiers** : le téléchargement depuis des sites non autorisés par le proxy est refusé ; tout ajout passe par
-  une licence consignée (D7).
-
-### Limites connues de l'outillage
-- `perf` mesure un Chromium à WebGL logiciel : comparaisons avant/après seulement.
-- Références visuelles propres à la plateforme (`e2e/__screenshots__/linux/`) : un autre système d'exploitation doit
-  générer les siennes.
-- Les hooks n'exécutent pas Playwright (trop lent) : niveaux 3-4 du TESTING_GUIDE restent à lancer explicitement.
-
-## 8. Avancement de la refonte (D14) — reprise après coupure : repartir d'ici
-
-| Lot | Étape | État |
-|---|---|---|
-| Mise en route | fetch, run Actions vert (50037381722), D14-D19 au journal | fait 18/12 |
-| 0 Fondations | 0.1 inventaire ✓ · 0.2 moteur pixel et son ✓ · 0.3 renommage ✓ (loot:report identique hormis les noms de coffres) · 0.4 crédits ✓ · revue de fin de lot ✓ (§8.1) | **fini 18/12** |
-| 1 Premières impressions et coffres | 1.0 titre vivant + curseur ✓ · 1.1 cave ✓ · 1.2 carrousel ✓ · 1.3 coffre et socle ✓ · 1.4 frictions (×N, recyclage auto) ✓ · revue de fin de lot ✓ (§8.2) | **fini 18/12** |
-| 2 Objets et héros | 2.1 icônes · 2.2 héros · 2.3 ensembles · 2.4 artisanat, gemmes, scellés ; « Tout vendre », ×N retiré (D21) | fini 18/12 (§8.3) ; panneaux bois et parchemin, apparences et collection reportés au lot 5 |
-| 3 Combat au tour par tour | 3.1 tour par tour, intentions, faiblesses, HUD · 3.2 fragments de clé, bestiaire, victoire du gardien · 3.3 pouvoirs uniques en tours (D22) | fini 18/12 (§8.4) ; option de vitesse ×2 (D15) reportée au lot 5 |
-| 4 Zones 1-3 | 4.1 combat en pixel art (D24, reporté du lot 3), décors, lumière, météo, musique et sons par zone · 4.2 coffre d'expédition, malédictions, surprises, profondeurs sans fin (D23) | fini 18/12 (§8.5) ; échantillons sonores CC0 non trouvés (synthèse, D24) |
-| 5 Vie du jeu | 5.1 Isa (forge) et Bartholomé (cave) ✓ · 5.3 trophées, pavillons, vitrine ✓ · 5.2 défis de la semaine, quêtes d’Isa et de Bartholomé ✓ · 5.4 finitions UI | en cours |
-| 6 Zones 4-5 | Volcan, Ys | à faire |
-| 7 Duels fantômes | Worker + D1, rejeu | à faire |
-| Fin | release-check, crédits, README, clôture D13 | à faire |
-
-### 8.1 Revue de fin du lot 0 — 18/12/2026 (cycle complet, skill `game-review`)
-
-Preuves : `npm run check` 62/62 ; `test:smoke` 8/8 ; `test:visual` 12 scènes différentes (bandes de texte seulement :
-noms de coffre, d'ennemis, d'objets), références régénérées et relues (`hall`, `dungeon-combat`, `panel-inventory`) ;
-`perf` hall 120,0 ms / coffre 123,7 ms contre 119,7 / 123,9 avant la refonte (`artifacts/perf/refonte-base`, mesuré
-sur le commit c424b5c, même machine) : identique ; `ui:audit --strict` hall, forge, sac, taux : 0 erreur
-(avertissements anciens : en-têtes de 11 px du tableau des taux) ; `loot:report` identique hormis les noms de coffres ;
-build 3,3 Mo, audio enregistré 0 Mo ; rendu des sprites de Marée Morte vérifié dans Chromium (16 ennemis et boss,
-héros, police, icône ; 0 erreur console).
+Corrigé pendant la revue : bulle du coffre verrouillé à 1,3:1 pour l'audit (fond parchemin sans couleur de secours :
+la propriété raccourcie `background` l'écrasait) ; titre du bandeau de déblocage à 2,95:1 (dernier arrêt du dégradé
+éclairci) ; apparence d'abord placée en bas de la colonne des caractéristiques, invisible sans défiler → bouton
+« Apparence » sous la figurine, éditeur dans la carte de droite.
 
 | Axe | Note | Constats |
 |---|---|---|
-| Lisibilité | 8 | textes renommés lisibles ; titre coupé en deux lignes (« Les Coffres de la » / « Marée Morte ») |
-| Direction artistique | — | non évaluée : aucun dessin du jeu n'a encore changé (lot 1) |
-| UI/UX | 8 | conflit « Recycler les doublons » / monnaie « Doublons » trouvé à la revue et corrigé (« objets en double ») |
-| Cohérence documentaire | 9 | D14-D19, tables de correspondance (GAME_DESIGN §8, ART_DIRECTION §0), architecture §2 bis, crédits à source unique testée |
-| Robustesse technique | 9 | code de MM copié sans retouche, typé par `.d.ts` ; hasard du son isolé (`withRng`, test) ; perf identique |
-| Règles du projet | 9 | D1 (réseau de MM non copié), D6 (taux inchangés), D7/D19 (crédits) |
+| Lisibilité | 8 | panneaux sombres sur planches, texte clair ; bandeaux de parchemin à l'encre foncée ; 0 erreur d'audit |
+| Direction artistique | 9 | cadres, planches et parchemin de Marée Morte, police pixel, PNJ de Marée Morte : la cave et les menus parlent enfin la même langue que le jeu d'origine |
+| Animation | 8 | Bartholomé respire et tourne la tête ; bulles qui s'ouvrent du bon côté ; rien de nouveau dans les coffres |
+| Game feel | 8 | sons au thème, ×2 en combat, première Épique utilisable tout de suite, défis sans pression |
+| UI/UX | 8 | onglets Objectifs / Semaine, éditeur d'apparence, aperçu cadenassé qui dit quoi faire ; bandeaux de déblocage passagers sur la cave |
+| Cohérence documentaire | 8 | D25, D26, D27 ; GAME_DESIGN, ART_DIRECTION, TECHNICAL_ARCHITECTURE, README à jour |
+| Robustesse technique | 8 | tirage hebdomadaire déterministe, sauvegardes anciennes rattrapées, aucune valeur non validée à la lecture |
+| Règles du projet | 9 | aucune punition d'absence (D16), taux inchangés et mesurés (D6), police OFL créditée avec sa licence (D7), pas de coopération |
 
-Verdict : **VALIDÉ** pour un lot de fondations. Le son de Marée Morte ne peut pas être écouté dans la session :
-vérifié par le code et les tests ; écoute demandée au propriétaire.
-
-### 8.2 Revue de fin du lot 1 — 18/12/2026 (cycle complet, skills `perfect-ui`, `perfect-animation`, `game-review`)
-
-Livré : écran titre vivant (galion dans la tempête, pluie, éclairs ≤ 3/s bleutés, logo pixel, musique `sea`, ressac et
-vent) ; curseur sabre 32×32 (variante « main » sur les cliquables, repli système) ; hall = cave de La Sirène Borgne
-(lanternes, bougies, poussière dans le rai de lumière, gigue `day`, gouttes et craquements) ; carrousel à trois socles
-(voisins cliquables, ← →, rotation en arc 320 ms, compteur « xN », grisé à 0, bulle de parchemin avec taux et
-Protection du Destin) ; coffre et socle en pixels (6 styles, couvercle en 3D projetée, runes) ; « Ouvrir ×N » avec
-résumé en tuiles et recyclage automatique (jamais uniques ni verrouillés, testé).
-
-Preuves : `npm run check` 64/64 ; `test:smoke` 10/10 (nouveaux parcours : carrousel, Ouvrir ×N) ; `test:visual`
-12/12 après régénération (relues : `hall`, `reveal-legendary`, `reveal-mythic`, `panel-inventory`, `dungeon-combat`,
-`dungeon-map`), puis 12/12 à la relance (stable). Les scènes de donjon ont changé d'équipement : les torches du hall
-ne puisent plus dans `Math.random` (réservées à l'arène), la suite du préréglage est décalée, de façon déterministe.
-`perf` (`artifacts/perf/lot1`, `lot1-b`) : médianes hall 121,1 / coffre 125,0 / combat 125,1 / boss 120,2 ms contre
-119,7 / 123,9 / 120,8 / 119,1 (refonte-base) : ≤ +3,6 % ; p95 coffre +4 %, combat +8,7 % (premier passage +21 % :
-bruit, non reproduit). `ui:audit --strict` hall, sac, forge, taux : 0 erreur (avertissements anciens de 11 px).
-Captures : `artifacts/captures/lot1-1600/hall.png`, `lot1-1280/hall-fresh.png`, `lot1-r6/` (6 raretés) ; planches
-`artifacts/anim/carousel/sheet.png` (nouvelle scène `--scene carousel`) et `artifacts/anim/px-legend/`.
-Build : JS 907 kB (gzip 343 kB), `dist/` 3,7 Mo, audio enregistré 0 Mo (tout synthétisé) ; `__test` absent du build.
-
-| Axe | Note | Constats |
-|---|---|---|
-| Lisibilité | 8 | coffre central dominant, voisins plus petits et sombres ; nom du coffre voilé de sombre (il passait sur la pierre du socle en 1280×720 : corrigé) ; compteur « xN » au lieu d'un nombre nu |
-| Direction artistique | 8 | cave chaude et cohérente avec les sprites de MM ; dessous du couvercle ouvert trop plat (aplat ocre sous la lumière) : planches et joints ajoutés ; reste : HUD et panneaux encore au style sombre doré (lot 5 : bois et parchemin) |
-| Animation | 8 | rotation du carrousel en arc, sans saut entre images voisines ; ouverture en 10 étapes conservée (planche px-legend) |
-| Game feel | 8 | ×10 en un clic, résumé lisible, recyclage auto ; son vérifié par le code seulement |
-| UI/UX | 8 | 0 erreur d'audit ; résumé ×N d'abord en grandes cartes débordantes : refait en tuiles + fiche |
-| Cohérence documentaire | 8 | §8 à jour ; README (commandes) ; architecture des modules pixel à compléter au lot 2 |
-| Robustesse technique | 9 | tests verts, références stables, perf inchangée, 0 erreur console |
-| Règles du projet | 9 | D6 (×N = N tirages indépendants aux taux affichés, pitié identique, testé) ; aucun asset externe |
-
-Verdict : **VALIDÉ**. Défauts reportés : U17 HUD et panneaux au style du lot 5 ; U18 coffres verrouillés invisibles
-dans le carrousel (socle nu) — un aperçu grisé « à débloquer » serait plus motivant (lot 5). Le son (tempête, cave,
-gigue) est à écouter en ligne par le propriétaire.
-
-### 8.3 Revue de fin du lot 2 — 18/12/2026 (cycle complet, skills `loot-balance`, `perfect-ui`, `game-review`)
-
-Livré : icônes pixel de Marée Morte pour toutes les bases (variantes de matériaux, d'éléments et de teintes par
-rareté, halo Épique+) ; héros pirate de face à équipement visible (chapeau, vêtements, arme tenue) dans le panneau
-Héros ; 4 ensembles de 4 pièces, armes évolutives (25/100/300 ennemis), Chance de trouvaille plafonnée à 50 % et
-affichée dans les taux (D20) ; forge en trois onglets : identification des objets scellés (Épique+), 5 gemmes et
-châsses, transmutation 3 → 1 à rareté constante ; sons de forge par synthèse ; « Tout vendre » au sac ;
-« Ouvrir ×N » retiré à la demande du propriétaire (D21).
-
-Preuves : `npm run check` 84/84 ; `test:smoke` 10/10 (nouveau parcours « Tout vendre ») ; `test:visual` 12/12,
-références régénérées et relues (hall sans ×N, cartes scellées, forge) ; `loot:report` conforme, tables de base
-inchangées ; `ui:audit --strict` hall, sac, forge, taux, révélation légendaire : 0 erreur (bouton « Identifier »
-rendu non grisé : un clic sans doublons affiche ce qui manque) ; `perf` lot2 contre lot1 : médianes −1,8 % à +0,2 % ;
-captures `artifacts/captures/lot2-1280/` (6 raretés : `r6.png`) et `lot2-1600/`.
-
-| Axe | Note | Constats |
-|---|---|---|
-| Lisibilité | 8 | propriétés scellées en italique, note d'identification, châsses vides en losange pointillé ; carte lisible à 1280×720 |
-| Direction artistique | 8 | icônes pixel cohérentes avec le coffre et la cave ; panneaux encore au style sombre d'avant (U17, lot 5) |
-| Animation | 8 | éclair de forge et étincelles à l'identification ; pas de nouvelle séquence |
-| Game feel | 8 | le sceau ajoute une attente à chaque Épique+ ; sons vérifiés par le code seulement (à écouter en ligne) |
-| UI/UX | 8 | onglets de forge clairs, objets non compatibles grisés en transmutation, vente groupée en deux clics |
-| Cohérence documentaire | 8 | D20, D21, GAME_DESIGN §3–4, README à jour |
-| Robustesse technique | 9 | défaut de rechargement des objets transmutés trouvé par un test et corrigé avant publication |
-| Règles du projet | 9 | aucune rareté gagnée par l'artisanat ; Chance de trouvaille visible dans les taux (D6) ; pas de coopération |
-
-Défauts mineurs : U19 (textes hérités), U20 (coût d'identification en tout début de partie). Reportés au lot 5 :
-panneaux bois et parchemin, apparences et collection. Verdict : **VALIDÉ**.
-
-### 8.4 Revue de fin du lot 3 — 18/12/2026 (cycle complet, skills `perfect-ui`, `perfect-animation`, `game-review`)
-
-Livré : combat au tour par tour dans le donjon (3 PA ; Frapper, Garde, Briser, Tempête, Potion, fin du tour ; touches
-1-5 et Espace) ; intentions ennemies annoncées en couleurs réservées avec dégâts prévus et conseil (or Garde, rouge
-Briser, violet zone, bleu sans garde, cyan canalisation), intention colorée du gardien dans sa barre ; faiblesses et
-résistances élémentaires, bestiaire au Codex ; fragments de clé (élite 1, gardien 2, 3 = Clé rouillée) ; écran de
-victoire du gardien (bilan du combat, première victoire, zone débloquée) ; pouvoirs uniques réécrits en tours (D22).
-
-Preuves : `npm run check` 96/96 (dont `turn.test` : déterminisme, PA, garde, interruption, Regard, faiblesse,
-équilibrage par zone sur 40 graines, Pas du vent, Ressac ; `lot3.test` : fragments, bestiaire, sauvegarde) ;
-`test:smoke` 11/11 (nouveaux : tour complet au clavier, combat gagné au clavier avec récompense) ; `test:visual` 12/12,
-références régénérées et relues (combat, boss, sac) ; `ui:audit --strict` combat, boss, victoire du gardien, Codex,
-Bestiaire : 0 erreur ; `perf` lot3 contre lot2 : combat −7 %, boss −3 %, salle +0,5 % ; séquence
-`artifacts/anim/lot3-tour/sheet.png` (frappe 0,33 s, garde, frappe, fin de tour seule, tour ennemi ≈ 1,7 s, parade
-« PARFAIT », retour à 3 PA) ; captures `artifacts/captures/lot3-1600/`, `l31`, `l32`, `l34` (1280×720).
-
-| Axe | Note | Constats |
-|---|---|---|
-| Lisibilité | 8 | intention lisible d'un coup d'œil au-dessus de chaque ennemi (pastille colorée, dégâts, action conseillée) ; cible cerclée au sol ; U21 mineur |
-| Direction artistique | 8 | pastilles sombres et or dans la ligne du HUD ; couleurs réservées des télégraphes respectées |
-| Animation | 8 | frappe, parade et tir ennemi reprennent les animations existantes ; fin de tour sans temps mort |
-| Game feel | 8 | tour ennemi ≈ 1,7 s, « PARFAIT » à la parade, intentions qui donnent un vrai choix (garder, briser, frapper) |
-| UI/UX | 8 | barre d'action à coûts visibles (◆ par PA), PA en losanges, « Fin du tour » qui pulse à 0 PA ; astuces de la salle retirées au donjon |
-| Cohérence documentaire | 8 | D22, GAME_DESIGN §5 réécrit, README (commandes), U19 corrigé, U21-U22 ajoutés |
-| Robustesse technique | 9 | combat déterministe testé, journal des commandes (D3), sauvegarde du bestiaire validée et bornée |
-| Règles du projet | 9 | pas de coopération ; tables de butin inchangées (D6) ; fragments affichés dans la récompense |
-
-Défauts mineurs : U21, U22. Reporté au lot 5 : option de vitesse ×2 du combat (D15). Verdict : **VALIDÉ**.
-
-### 8.5 Revue de fin du lot 4 — 18/12/2026 (cycle complet, skills `perfect-ui`, `perfect-animation`, `loot-balance`, `game-review`)
-
-Livré : **vue de combat en pixel art** (oubliée au lot 3, faite ici, D24) : héros pirate et son arme, morts-vivants et
-gardiens de Marée Morte, attaques, coups, morts, tirs, garde, chiffres en police pixel ; décors reconnaissables sans
-lire de nom (cimetière : nuit bleue, lune, église, tombes, lanternes, brouillard bas ; mangrove : crépuscule turquoise,
-lagon qui ondule, palétuviers, lucioles ; marais : ciel gris-vert, gibets, arbres morts, pluie, corbeaux ; volcan :
-coulées, braises) ; lumière à la manière de Marée Morte ; musique de Marée Morte par zone et thème de combat du
-gardien ; bruits d'ambiance synthétisés par zone. **Coffre d'expédition**, malédictions volontaires, surprises
-(Mimique, Marchand, Autel, Capitaine Barbe-Cendre), **profondeurs sans fin** avec record (D23). Conseils des gardiens
-et légende des attaques réécrits pour le tour par tour.
-
-Preuves : `npm run check` 106/106 (`lot4.test` : paliers, contenu rapporté, meilleure route = Légendaire, seuils de
-survie 28/43/49/49/42 %, malédictions, taux des surprises observés sur 200 000 salles à ±0,3 point, rencontres et
-butin des surprises, prix du marchand, profondeurs et record sauvegardé) ; `test:smoke` 12/12 (nouveau : salle gagnée
-puis « Rentrer avec le coffre ») ; `test:visual` : 4 références du donjon régénérées et relues (panneau, carte,
-combat, gardien) ; `ui:audit --strict` panneau, carte, combat, gardien, choix après la salle, marchand : 0 erreur
-(restent des libellés secondaires de 10–11 px : noms des salles, niveaux, PA) ; `perf` lot4 contre lot3 : combat
-97,9 contre 115,6 ms (−15 %), gardien 96,7 contre 117,0 (−17 %), salle 122,5 contre 120,1 (+2 %, bruit) — mesuré sur
-la zone 1 (brouillard) ; la pluie du marais (120 gouttes de 1 pixel) n'a pas de scène de mesure dédiée ; séquence
-`artifacts/anim/l41-anim/sheet.png` (frappe, éclair blanc du coup, ennemi qui s'élance au contour de son intention,
-recul rouge du héros, retour au calme) ; captures `artifacts/captures/lot4-1600/planche.png` (1600×900) et `l41b`,
-`l41c`, `l42a`, `l42b` (1280×720). Coffres : non modifiés, les 6 révélations restent identiques au pixel près.
-
-Corrigé pendant la revue : trait blanc au bord de la berge de la mangrove (pixels transparents éclairés par la passe
-de lumière : berge remplie, canevas vidé à chaque image) ; rareté des objets du butin en 9 px (11 px) ; bouton
-verrouillé « Profondeurs sans fin » à 3,6:1 (4,5:1, cadre pointillé) ; astuce des coffres affichée en donjon.
-
-| Axe | Note | Constats |
-|---|---|---|
-| Lisibilité | 8 | trois zones distinctes au premier coup d'œil ; intentions au-dessus de chaque ennemi ; chiffres au-dessus des étiquettes ; U23 |
-| Direction artistique | 8 | pixel art de Marée Morte d'un bout à l'autre du donjon ; lumière ambiante par zone ; U24 |
-| Animation | 8 | élan, éclair blanc, recul, mort qui s'enfonce, mimique qui mâche ; héros petit en 1280×720 (×4) |
-| Game feel | 8 | « Rentrer ou continuer » donne un vrai pari (seuils ≈ 50 % aux paliers du milieu) ; surprises rares et annoncées |
-| UI/UX | 8 | pastille du coffre en combat, paliers détaillés sur la carte, choix en deux boutons ; 0 erreur d'audit |
-| Cohérence documentaire | 8 | D23, D24, GAME_DESIGN §5.6, ART_DIRECTION §3.1, README ; oubli du lot 3 consigné |
-| Robustesse technique | 9 | surprises fixées par la graine, record validé à la lecture, aucun `Math.random` dans le nouveau code de rendu |
-| Règles du projet | 9 | taux affichés = taux du code (D6), mesurés ; pas de coopération ; aucune garantie cachée |
-
-Défauts mineurs : U23, U24. Verdict : **VALIDÉ**.
+Défauts mineurs : aucun nouveau. Verdict : **VALIDÉ**.

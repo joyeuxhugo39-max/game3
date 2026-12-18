@@ -481,7 +481,7 @@
 }
 .banner.unlock .b-title {
   font-size: clamp(24px, 3.6vw, 40px);
-  background: linear-gradient(180deg, #e9f4ff 10%, #8fc2ff 55%, #2a5aa0 95%);
+  background: linear-gradient(180deg, #e9f4ff 10%, #8fc2ff 55%, #4a7cc4 95%);
   -webkit-background-clip: text;
   background-clip: text;
   filter: drop-shadow(0 0 18px rgba(80, 150, 255, 0.6));

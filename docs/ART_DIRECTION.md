@@ -50,9 +50,10 @@ Couche TypeScript strict qui les relie : déclarations `*.d.ts` à côté des co
 
 ### 0.3 Polices
 
-Logo et grands titres : police pixel de MM (`font.js`, dessinée par le code). Étiquettes : police pixel OFL
-(Google Fonts, candidate **Pixelify Sans**, hébergée dans le dépôt) si lisible en 1280×720 ; texte courant : police
-lisible conservée (Spectral) tant que l'audit ne prouve pas mieux.
+Logo et grands titres : police pixel de MM (`font.js`, dessinée par le code). Étiquettes, titres de fenêtres, onglets,
+monnaies, noms des PNJ, HUD de combat : **Pixelify Sans** (SIL OFL 1.1, `src/assets/fonts/pixelify-latin.woff2`,
+licence dans `public/licences/`), retenue au lot 5.4 après capture en 1280×720 (D26) ; texte courant : Spectral
+(lisible, l'audit ne prouve pas mieux) ; Cinzel reste en police de secours et pour les noms d'objets.
 
 ### 0.4 Manques à combler
 
@@ -234,8 +235,13 @@ Exigence : un personnage se reconnaît **à sa silhouette seule** (test : rempli
 
 ## 6. Interface
 
-- Typographie : **Cinzel** (titres, capitales espacées), **Spectral** (texte). Pas d'autres familles.
-- Cadres : anthracite + liseré or patiné fin ; coins ornés discrets ; ombres portées douces.
+- **Bois et parchemin** (lot 5.4, D26 ; remplace « anthracite et or ») : les panneaux sont des planches sombres de
+  `ui-art.js` (texture 64 × 32) sous un voile brun foncé, encadrées du cadre de Marée Morte (48 × 48, tranche 16,
+  `border-image`) ; l'en-tête des fenêtres est une bande de parchemin à l'encre brune ; HUD, bulles et notifications :
+  liseré fin de 3 px + filet laiton. Un pixel d'art = 2 px CSS. Bulles des PNJ et du coffre : parchemin clair, encre
+  #2a1a0c, toujours avec une couleur de fond de secours (l'audit et les lecteurs l'exigent).
+- Typographie : **Pixelify Sans** (titres de fenêtres, onglets, étiquettes, monnaies, HUD), **Spectral** (texte),
+  **Cinzel** (noms d'objets, secours). Pas d'autres familles.
 - Hiérarchie : 1 action principale par écran, visible en 1 seconde ; chiffres importants en or clair.
 - Lisibilité : contraste texte ≥ 4,5:1 ; cible cliquable ≥ 24 px ; lisible dès 1280×720 (pas de mobile, D10) ; rien ne masque le héros
   ni les télégraphes pendant un combat.

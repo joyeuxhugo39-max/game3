@@ -1346,6 +1346,7 @@ select {
   width: 250px;
   padding: 10px 12px 9px;
   background: linear-gradient(180deg, #efe0b8, #dcc596);
+  background-color: #e5d3a7;
   color: #2a1a0c;
   border: 2px solid #5a3a1c;
   border-radius: 3px;

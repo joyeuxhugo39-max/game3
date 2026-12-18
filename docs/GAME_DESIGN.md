@@ -60,7 +60,8 @@ légendaire (sceau légendaire, Rare minimum). Leurs tables sont visibles en jeu
 - **Armes évolutives** (D20) : chaque ennemi vaincu avec l'arme portée compte ; paliers 25 « Aguerrie », 100
   « Redoutée », 300 « Mythe des mers », +6 % de dégâts de base par palier (+18 % au plus). Le compteur est sauvegardé.
 - **Objets scellés** (D21) : un objet Épique ou plus trouvé (coffre, donjon) arrive scellé : propriétés cachées, ne
-  s'équipe pas. Briser le sceau (forge ou carte de l'objet) coûte 25 × (1 + ilvl/10) × (rareté − 2) doublons.
+  s'équipe pas. Briser le sceau (forge ou carte de l'objet) coûte 25 × (1 + ilvl/10) × (rareté − 2) doublons ;
+  **les 3 premières identifications sont offertes par Isa** (D27, U20 : une première Épique s'utilise tout de suite).
 - **Gemmes** (D21) : Rubis (+8 % dégâts physiques), Saphir (+6 % vie), Émeraude (+3 % critique), Améthyste (+8 %
   élémentaires), Ambre (+10 % doublons). Taille à prix fixe (120 doublons + 3 Sel de lune), sertissage gratuit,
   retrait 60 doublons. Châsses : 1 (Rare, Épique), 2 (Légendaire, Mythique). Vente ou recyclage : les gemmes reviennent.
@@ -116,6 +117,28 @@ légendaire (sceau légendaire, Rare minimum). Leurs tables sont visibles en jeu
 - **Profondeurs sans fin** (après le gardien de la zone) : chaque gardien vaincu ouvre une nouvelle carte 5 étages plus
   bas (difficulté +7 % par étage, sans plafond) ; un Coffre de capitaine par gardien ; record d'étages franchis par
   zone, sauvegardé.
+
+### 5.7 Vie du jeu : PNJ, défis de la semaine, collection (D25, D27)
+
+- **Isa Main-de-Fer** (forge) commente l'onglet choisi, réagit à l'identification (selon la rareté révélée), à l'échec
+  d'une amélioration et aux améliorations à +8 et plus ; clic ou Entrée : réplique suivante. **Bartholomé** (cave) parle
+  d'abord de ce qui presse (coffre de capitaine en attente, donjon pas encore ouvert, gardien, fragments de clé, défis,
+  coffre d'expédition, record sans fin), puis de ses répliques de Marée Morte.
+- **Quêtes** : les objectifs existants portent le portrait de qui les donne (Isa : forge et recyclage ; Bartholomé :
+  donjon, gardiens, coffres renforcés).
+- **Défis de la semaine** (D25) : 3 par semaine ISO UTC, tirés de façon déterministe parmi ceux que le joueur peut
+  accomplir. Réserve : ouvrir 40 coffres ; recycler 25 objets ; 8 améliorations ; vaincre 60 ennemis ; 6 élites ;
+  3 expéditions ; 2 gardiens ; 5 objets Rare ou mieux ; gagner 3 000 doublons. Récompenses en monnaies (doublons,
+  Ferraille, Sel de lune, Braise de rhum, Clé rouillée, Sceau maudit, Sceau royal pour les gardiens). Rien ne se perd
+  si l'on ne joue pas (D16).
+- **La cave raconte la partie** : un écu par gardien (sa tête s'il a été vaincu), un pavillon par zone explorée, la
+  relique la plus rare sous cloche (clic : Codex).
+- **Collection** (D27) : Codex › Ensembles, 16 pièces (une pièce compte dès sa trouvaille, même scellée) ;
+  **apparence** du héros (4 peaux, 7 couleurs de cheveux, 5 coiffures, 3 barbes), purement visuelle.
+- **Coffre verrouillé** (U18) : au bout du carrousel, le prochain coffre encore inaccessible s'affiche cadenassé ; son
+  survol dit comment l'obtenir.
+- **Vitesse de combat ×2** (D26) : bouton dans le HUD ou touche V ; les règles ne changent pas, seule l'animation
+  accélère.
 
 ## 6. Zones (cible D2) et bestiaire
 

@@ -21,7 +21,11 @@ Ouvrez des coffres, équipez-vous, forgez, descendez dans les catacombes et affr
 - **Objets** : 12 catégories, affixes, plus de 20 objets uniques à effet propre, codex de collection.
 - **Équipement, forge et recyclage** : améliorer, recycler en matériaux, comparer avant d'équiper.
 - **Donjons** : carte d'expédition, combats au tour par tour rapides et exigeants (intentions annoncées, garde, interruption, faiblesses), élites, boss à phases ; **coffre d'expédition** qui grossit à chaque salle (rentrer ou continuer ? il est perdu si vous tombez), malédictions volontaires, surprises (Mimique, marchand, autel, Capitaine Barbe-Cendre) et **profondeurs sans fin** avec record.
-- **Progression** : niveaux, fonctions qui se débloquent au fil du jeu, exploits.
+- **Personnages** : Isa Main-de-Fer tient la forge et brise les sceaux (les 3 premiers sont offerts) ; Bartholomé, le
+  tavernier, vous glisse ce qui presse. La cave garde les têtes des gardiens vaincus, les pavillons des zones
+  explorées et votre plus rare relique sous cloche.
+- **Progression** : niveaux, fonctions qui se débloquent au fil du jeu, exploits, quêtes d'Isa et de Bartholomé,
+  **3 défis par semaine** (rien n'est perdu si vous ne jouez pas), collection des ensembles, apparence du héros.
 - **Sauvegarde** locale et automatique dans le navigateur.
 - **Audio** entièrement procédural : ni fichier son ni musique téléchargés.
 
@@ -59,6 +63,7 @@ Le jeu se joue au clavier et à la souris.
 | `4` | tempête (2 PA) : frappe tous les ennemis, recharge 3 tours |
 | `5` | potion (1 PA) |
 | `Espace` ou `Entrée` | finir le tour |
+| `V` ou bouton ×1 / ×2 | vitesse des animations de combat (les règles ne changent pas) |
 | `Tab`, `←` `→` ou clic | changer de cible |
 
 Au-dessus de chaque ennemi s'affiche ce qu'il fera à son tour, avec les dégâts prévus :
