@@ -19,6 +19,7 @@ import { ANIM, ChestId, RARITIES, Rarity } from '../config/gameConfig';
 import { clamp01, dampedWave, inQuad, inOutSine, outBack, outCubic, outExpo, outQuad, seg, spring } from '../core/easing';
 import { fbm1, hexToRgb, lerp, mixRgb, RGB, rgbToHex } from '../core/math';
 import type { Item } from '../loot/LootEngine';
+import { PixelChest } from './pixel/PixelChest';
 import { ChestRenderer, CHEST_STYLES, ChestPose, ChestStyle, CHEST_W, defaultPose } from './ChestRenderer';
 import { PKind, PLayer } from './ParticleSystem';
 import type { Renderer } from './Renderer';
@@ -101,6 +102,11 @@ export class ChestAnimationController {
   style: ChestStyle = CHEST_STYLES.ordinary;
   readonly pose: ChestPose = defaultPose();
   private readonly chestRenderer = new ChestRenderer();
+  /** Coffre en pixel art (lot 1.3) ; l'ancien rendu reste disponible (`pixel = false`). */
+  private readonly pixelChest = new PixelChest(1);
+  pixel = true;
+  /** Unités virtuelles par pixel d'art (fourni par la scène à chaque image). */
+  vpp = 5;
   /** Position de base (virtuel). */
   baseX = 0;
   baseY = 170;
@@ -950,6 +956,11 @@ export class ChestAnimationController {
     const m = ctx.getTransform();
     const x = this.baseX + this.shakeX;
     const y = this.baseY - this.hop - this.lift + this.shakeY;
+    if (this.pixel) {
+      this.drawPixelChest(ctx, time, x, y);
+      ctx.setTransform(m);
+      return;
+    }
     // ombre portée
     ctx.save();
     const lift = this.hop + this.lift;
@@ -973,6 +984,39 @@ export class ChestAnimationController {
     this.chestRenderer.draw(ctx, this.style, this.pose, time);
     ctx.restore();
     ctx.setTransform(m);
+  }
+
+  /**
+   * Coffre pixel : position calée sur la grille des pixels d'art ; écrasement et étirement en pixels entiers
+   * (les variations infimes du repos sont ignorées : pas de scintillement) ; liseré clair au survol.
+   */
+  private drawPixelChest(ctx: CanvasRenderingContext2D, time: number, x: number, y: number): void {
+    const vpp = this.vpp;
+    const pc = this.pixelChest;
+    const cv = pc.render(this.style, this.pose, time, this.hovered && this.phase === 'idle');
+    const lift = this.hop + this.lift;
+    const shK = Math.max(0.25, 1 - lift / 400);
+    ctx.save();
+    ctx.fillStyle = '#000';
+    ctx.globalAlpha = 0.5 * this.alpha * shK;
+    const gx = Math.round(this.baseX / vpp), gy = Math.round(this.baseY / vpp);
+    const rw = Math.round(pc.geo.W * 0.56 * shK);
+    for (let i = -2; i <= 1; i++) {
+      const w = Math.round(rw * Math.sqrt(1 - (i / 2.6) ** 2));
+      ctx.fillRect((gx - w) * vpp, (gy + i) * vpp, 2 * w * vpp, vpp);
+    }
+    ctx.restore();
+    ctx.save();
+    ctx.globalAlpha = this.alpha;
+    ctx.imageSmoothingEnabled = false;
+    ctx.translate(Math.round(x / vpp) * vpp, Math.round(y / vpp) * vpp);
+    if (Math.abs(this.rot) > 0.01) ctx.rotate(this.rot);
+    const qx = Math.abs(this.sx - 1) < 0.02 ? 1 : this.sx;
+    const qy = Math.abs(this.sy - 1) < 0.02 ? 1 : this.sy;
+    const dw = Math.max(1, Math.round(pc.PW * qx)), dh = Math.max(1, Math.round(pc.PH * qy));
+    const dax = Math.round(pc.ax * qx), day = Math.round(pc.ay * qy);
+    ctx.drawImage(cv, -dax * vpp, -day * vpp, dw * vpp, dh * vpp);
+    ctx.restore();
   }
 
   /** Objet révélé et effets de premier plan. */

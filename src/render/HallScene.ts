@@ -9,6 +9,7 @@ import { CRYPT_TORCH, CryptDecor } from './CryptDecor';
 import type { Light } from './Compositor';
 import { PKind, PLayer } from './ParticleSystem';
 import { CellarScene } from './pixel/CellarScene';
+import { PixelPedestal } from './pixel/PixelPedestal';
 import type { Renderer } from './Renderer';
 import { glowSprite } from './sprites';
 
@@ -25,6 +26,7 @@ export class HallScene {
   private decor: CryptDecor | null = null;
   /** Salle des coffres en pixel art : la cave de La Sirène Borgne (lot 1.1). */
   private cellar: CellarScene;
+  private pedestal = new PixelPedestal(1);
   /** Réglages de post-traitement de l'arène, rétablis en quittant la cave (la cave n'a ni grain ni aberration). */
   private readonly arenaPost: { chroma: number; grain: number };
 
@@ -400,6 +402,7 @@ export class HallScene {
       const gc = ch.pose.glowColor;
       this.cellar.draw(ctx, time, ch.torchesLit * (1 - r.room.darkness), ch.torchColor, { x: ch.baseX, y: ch.baseY - 60, i: 0.18 * ch.pose.gem + ch.lightBoost, c: gc });
       ctx.setTransform(m);
+      ch.vpp = this.cellar.vpp;
     }
     r.particles.render(ctx, m, PLayer.Back, time);
     ctx.setTransform(m);
@@ -410,9 +413,12 @@ export class HallScene {
       ctx.setTransform(m);
       return;
     }
-    this.drawDais(ctx);
-    this.shadeDais(ctx);
-    this.chest.drawFloorCircle(ctx, time);
+    if (this.chest.pixel) this.pedestal.draw(ctx, this.chest.baseX, this.chest.baseY, this.chest.vpp, this.chest.circleColor, this.chest.circleGlow);
+    else {
+      this.drawDais(ctx);
+      this.shadeDais(ctx);
+      this.chest.drawFloorCircle(ctx, time);
+    }
     this.chest.drawBack(ctx, time);
     ctx.setTransform(m);
     this.chest.drawChest(ctx, time);
