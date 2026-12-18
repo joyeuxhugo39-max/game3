@@ -36,7 +36,7 @@
   align-items: center;
 }
 .player-plate {
-  cursor: pointer;
+  cursor: var(--cur-hand, pointer);
 }
 .xp-txt {
   display: block;
@@ -1016,7 +1016,7 @@ h3.sec {
   color: var(--ink-dim);
 }
 .forge-rules summary {
-  cursor: pointer;
+  cursor: var(--cur-hand, pointer);
   color: var(--gold);
   font-family: var(--font-title);
   font-size: 12px;

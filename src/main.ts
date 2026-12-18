@@ -12,6 +12,7 @@ import type { OpenResult } from './game/ChestSystem';
 import { ChestAnimationController } from './render/ChestAnimationController';
 import { HallScene } from './render/HallScene';
 import { TitleScene } from './render/pixel/TitleScene';
+import { installCursors } from './ui/cursor';
 import { renderIcon, specForItem } from './render/ItemIcons';
 import { Quality, Renderer } from './render/Renderer';
 import { h } from './ui/dom';
@@ -196,7 +197,7 @@ stage.addEventListener('pointermove', (e) => {
   const over = chest.phase === 'idle' && chest.hitTest(v.x, v.y);
   if (over && !chest.hovered) audio.uiHover();
   chest.hovered = over;
-  stage.style.cursor = over ? 'pointer' : '';
+  stage.style.cursor = over ? 'var(--cur-hand, pointer)' : '';
 });
 
 // ---------------------------------------------------------------------------
@@ -260,6 +261,7 @@ chest.phase = 'empty';
 // Tests visuels (?manual, dev uniquement) : pas de boucle temps réel, le temps
 // avance via __test.renderer.advance() — captures image par image déterministes.
 if (import.meta.env.DEV && params.has('manual')) renderer.manual = true;
+installCursors();
 renderer.start();
 void materialsReady.finally(boot);
 

@@ -112,7 +112,7 @@ button {
   background: none;
   border: 0;
   padding: 0;
-  cursor: pointer;
+  cursor: var(--cur-hand, pointer);
 }
 
 button:focus-visible,
@@ -1304,4 +1304,17 @@ button:focus-visible,
   margin-top: 30vh;
   color: #c9d6de;
   text-shadow: 0 1px 0 #04080c, 0 0 8px #04080c;
+}
+
+/* Curseur au thème (src/ui/cursor.ts) ; repli sur le curseur du système. */
+html {
+  cursor: var(--cur, auto);
+}
+
+button:not(:disabled),
+a[href],
+[role='button'],
+summary,
+select {
+  cursor: var(--cur-hand, pointer);
 }
