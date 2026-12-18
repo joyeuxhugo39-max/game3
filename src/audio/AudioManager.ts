@@ -327,10 +327,15 @@ export class AudioManager {
   // UI
   // =========================================================================
 
+  /** Clic d'interface : petit coup sur du bois sec (corps creux + attaque fine), au thème de la taverne. */
   uiClick(): void {
     if (!this.ok('ui', 0.03)) return;
-    this.noiseHit({ dur: 0.04, gain: 0.12, freq: 3200, q: 2 });
-    this.tone({ freq: 880, freqEnd: 660, dur: 0.06, gain: 0.05, type: 'triangle' });
+    const v = rnd();
+    // attaque : bois frappé, bruit bref et serré
+    this.noiseHit({ dur: 0.025, gain: 0.11, freq: 1900 + v * 400, q: 3.5 });
+    // corps : planche creuse qui résonne une fraction de seconde
+    this.tone({ freq: 240 + v * 30, freqEnd: 190, dur: 0.07, gain: 0.07, type: 'sine' });
+    this.tone({ freq: 610 + v * 60, freqEnd: 520, dur: 0.04, gain: 0.025, type: 'triangle', filter: { type: 'lowpass', freq: 1400 } });
   }
 
   uiHover(): void {
@@ -338,10 +343,19 @@ export class AudioManager {
     this.tone({ freq: 1400, dur: 0.03, gain: 0.015, type: 'sine' });
   }
 
+  /** Ouverture d'un panneau : parchemin qu'on déroule (froissements irréguliers) et cadre de bois posé. */
   uiOpenPanel(): void {
     if (!this.ok('panel', 0.1)) return;
-    this.noiseHit({ dur: 0.25, gain: 0.05, freq: 600, freqEnd: 2400, q: 0.8, type: 'bandpass' });
-    this.tone({ freq: 220, freqEnd: 330, dur: 0.18, gain: 0.04, type: 'triangle', filter: { type: 'lowpass', freq: 1200 } });
+    // froissements : 5 éclats de bruit aigu, espacés irrégulièrement, de plus en plus doux
+    let t = 0;
+    for (let i = 0; i < 5; i++) {
+      this.noiseHit({ t, dur: 0.04 + rnd() * 0.04, gain: 0.05 * (1 - i * 0.15), type: 'highpass', freq: 2600 + rnd() * 2400, q: 0.6, pan: (rnd() - 0.5) * 0.4 });
+      t += 0.025 + rnd() * 0.035;
+    }
+    // souffle du papier qui glisse
+    this.noiseHit({ dur: 0.22, gain: 0.03, type: 'bandpass', freq: 1800, freqEnd: 4200, q: 0.7, attack: 0.04 });
+    // le bois du cadre qui se pose
+    this.tone({ freq: 150, freqEnd: 110, t: 0.02, dur: 0.12, gain: 0.05, type: 'sine' });
   }
 
   uiError(): void {
@@ -585,15 +599,20 @@ export class AudioManager {
     this.noiseHit({ dur: 0.7, gain: 0.25, freq: 1200, freqEnd: 300, q: 0.6, attack: 0.03, reverb: 0.6 });
   }
 
-  /** Pièces d'or. */
+  /** Pièces d'or : doublons qui tintent (partiels inharmoniques du métal) puis bourse de cuir qui se pose. */
   coins(n = 4): void {
     if (this.quiet || !this.ok('coins', 0.08)) return;
+    let t = 0;
     for (let i = 0; i < n; i++) {
-      const t = i * 0.045 + rnd() * 0.03;
-      const f = 2800 + rnd() * 1800;
-      this.tone({ freq: f, t, dur: 0.12, gain: 0.04, type: 'triangle', pan: (rnd() - 0.5) * 0.6 });
-      this.tone({ freq: f * 1.52, t, dur: 0.08, gain: 0.025, type: 'sine' });
+      t += 0.035 + rnd() * 0.035;
+      const f = 2400 + rnd() * 1600;
+      const pan = (rnd() - 0.5) * 0.6;
+      this.tone({ freq: f, t, dur: 0.14, gain: 0.035, type: 'triangle', pan });
+      this.tone({ freq: f * 2.76, t, dur: 0.07, gain: 0.014, type: 'sine', pan });
+      this.tone({ freq: f * 5.4, t, dur: 0.035, gain: 0.007, type: 'sine', pan });
     }
+    // la bourse : bruit sourd, à la fin de la cascade
+    this.noiseHit({ t: t + 0.02, dur: 0.09, gain: 0.06, type: 'lowpass', freq: 500, q: 0.8 });
   }
 
   /** Absorption d'un objet dans l'inventaire. */

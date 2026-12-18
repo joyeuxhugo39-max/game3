@@ -489,6 +489,7 @@ export class UI {
                 onclick: () => {
                   if (this.game.claimWeekly(w.def.id)) {
                     audio.unlock2();
+                    audio.coins(6);
                     this.toast('Défi de la semaine accompli', 'good', w.def.title);
                   }
                 },
@@ -519,6 +520,7 @@ export class UI {
               const r = this.game.claim(o.def.id);
               if (r) {
                 audio.unlock2();
+                audio.coins(5);
                 this.toast('Objectif accompli', 'good', o.def.title);
               }
             },
