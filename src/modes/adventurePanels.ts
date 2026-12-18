@@ -23,7 +23,7 @@ export interface AdventureContext {
   dungeon: DungeonMode;
 }
 
-const ELEMENT_LABEL: Record<string, string> = { physical: 'Physique', fire: 'Feu', poison: 'Poison', void: 'Ombre' };
+const ELEMENT_LABEL: Record<string, string> = { physical: 'Physique', fire: 'Feu', poison: 'Poison', void: 'Malédiction' };
 let selectedAct = 0;
 
 export function renderDungeon(body: HTMLElement, ui: UI, ctx: AdventureContext): void {
@@ -51,16 +51,16 @@ export function renderDungeon(body: HTMLElement, ui: UI, ctx: AdventureContext):
             ui.refresh();
           },
         },
-        h('div', { class: 'ac-tier' }, `Acte ${a.id} · ${a.tier}`),
+        h('div', { class: 'ac-tier' }, `Zone ${a.id} · ${a.tier}`),
         h('div', { class: 'ac-name' }, a.name),
-        h('div', { class: 'ac-sub' }, unlocked ? a.subtitle : `Vainquez le gardien de l’acte ${a.id - 1} pour ouvrir cette zone.`),
+        h('div', { class: 'ac-sub' }, unlocked ? a.subtitle : `Vainquez le boss de la zone ${a.id - 1} pour ouvrir celle-ci.`),
         h(
           'div',
           { class: 'ac-meta' },
           h('span', null, 'Puissance conseillée ', h('b', { class: ratio >= 1 ? 'ok' : ratio >= 0.8 ? 'mid' : 'low' }, formatNumber(rec))),
-          h('span', null, 'Gardien : ', h('b', null, boss.name)),
+          h('span', null, 'Boss : ', h('b', null, boss.name)),
           h('span', null, 'Élément : ', h('b', null, ELEMENT_LABEL[boss.boss!.element])),
-          h('span', null, defeated ? '✔ Gardien vaincu' : best > 0 ? `Meilleure progression : étage ${best + 1}/5` : 'Jamais exploré'),
+          h('span', null, defeated ? '✔ Boss vaincu' : best > 0 ? `Meilleure progression : étage ${best + 1}/5` : 'Jamais exploré'),
         ),
       ),
     );

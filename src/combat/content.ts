@@ -139,35 +139,35 @@ const volley = (o: Partial<AttackPattern> = {}): AttackPattern => ({ id: 'volley
 
 const E: EnemyDef[] = [
   // ===== ACTE 1 — Crypte des Oubliés (physique, apprentissage) =====
-  { id: 'a1_skel', name: 'Squelette', look: 'skeleton', hp: 1, dmg: 1, tempo: 2.2, accent: '#7fd3ff', tint: '#d8d0bc', size: 1, patterns: [strike({ weight: 4 }), strike({ id: 'double', name: 'Double taille', hits: 2, gap: 0.45, mult: 0.7, cd: 5, weight: 1.5 })] },
-  { id: 'a1_archer', name: 'Archer squelette', look: 'archer', hp: 0.75, dmg: 1, tempo: 2.6, accent: '#7fd3ff', tint: '#cfc6b0', size: 0.95, patterns: [shot(), volley({ weight: 1 })] },
-  { id: 'a1_brute', name: 'Brute d’ossuaire', look: 'brute', hp: 2.4, dmg: 1.15, tempo: 2.8, accent: '#ffb347', tint: '#bfb39a', size: 1.35, patterns: [strike({ windup: 1, mult: 1.2, weight: 2 }), heavy({ weight: 2.5 })] },
+  { id: 'a1_skel', name: 'Squelette légionnaire', look: 'skeleton', hp: 1, dmg: 1, tempo: 2.2, accent: '#7fd3ff', tint: '#d8d0bc', size: 1, patterns: [strike({ weight: 4 }), strike({ id: 'double', name: 'Double taille', hits: 2, gap: 0.45, mult: 0.7, cd: 5, weight: 1.5 })] },
+  { id: 'a1_archer', name: 'Arquebusier squelette', look: 'archer', hp: 0.75, dmg: 1, tempo: 2.6, accent: '#7fd3ff', tint: '#cfc6b0', size: 0.95, patterns: [shot(), volley({ weight: 1 })] },
+  { id: 'a1_brute', name: 'Bourreau', look: 'brute', hp: 2.4, dmg: 1.15, tempo: 2.8, accent: '#ffb347', tint: '#bfb39a', size: 1.35, patterns: [strike({ windup: 1, mult: 1.2, weight: 2 }), heavy({ weight: 2.5 })] },
   {
-    id: 'a1_necro', name: 'Nécromancien', look: 'caster', hp: 0.9, dmg: 0.9, tempo: 2.8, accent: '#9d7bff', tint: '#2a2433', size: 1.05,
+    id: 'a1_necro', name: 'Sorcière du cimetière', look: 'caster', hp: 0.9, dmg: 0.9, tempo: 2.8, accent: '#9d7bff', tint: '#2a2433', size: 1.05,
     patterns: [strike({ id: 'bolt', name: 'Trait d’ombre', type: 'void', ranged: true, windup: 1, mult: 1.1 }), { id: 'raise', name: 'Rappel des morts', windup: 3, mult: 0, type: 'void', lanes: 'target', parry: false, cd: 14, weight: 2, channel: 'summon' }],
   },
   // ===== ACTE 2 — Forêt Cendrée (poison, zones) =====
-  { id: 'a2_ghoul', name: 'Goule des cendres', look: 'skeleton', hp: 1, dmg: 1, tempo: 2.0, accent: '#c9ff6a', tint: '#6b6a55', size: 1, patterns: [strike({ weight: 4 }), strike({ id: 'rake', name: 'Griffes', hits: 3, gap: 0.35, mult: 0.5, cd: 5, weight: 1.5, type: 'poison', dot: { dur: 3, frac: 0.15 } })] },
-  { id: 'a2_thorn', name: 'Épineux', look: 'archer', hp: 0.8, dmg: 1, tempo: 2.4, accent: '#c9ff6a', tint: '#4b5a34', size: 0.95, patterns: [shot({ type: 'poison', dot: { dur: 4, frac: 0.12 } }), volley({ type: 'poison', weight: 1.2 })] },
-  { id: 'a2_sylvan', name: 'Sylvain corrompu', look: 'brute', hp: 2.5, dmg: 1.15, tempo: 2.7, accent: '#d4ff4a', tint: '#3d3a2a', size: 1.4, patterns: [heavy({ weight: 2.5 }), heavy({ id: 'stomp', name: 'Piétinement', lanes: 'adjacent', mult: 1.9, windup: 1.5, cd: 6, weight: 1.5, hazard: { dur: 5, dps: 0.35, type: 'poison' } })] },
+  { id: 'a2_ghoul', name: 'Goule', look: 'skeleton', hp: 1, dmg: 1, tempo: 2.0, accent: '#c9ff6a', tint: '#6b6a55', size: 1, patterns: [strike({ weight: 4 }), strike({ id: 'rake', name: 'Griffes', hits: 3, gap: 0.35, mult: 0.5, cd: 5, weight: 1.5, type: 'poison', dot: { dur: 3, frac: 0.15 } })] },
+  { id: 'a2_thorn', name: 'Contrebandier mort', look: 'archer', hp: 0.8, dmg: 1, tempo: 2.4, accent: '#c9ff6a', tint: '#4b5a34', size: 0.95, patterns: [shot({ type: 'poison', dot: { dur: 4, frac: 0.12 } }), volley({ type: 'poison', weight: 1.2 })] },
+  { id: 'a2_sylvan', name: 'Goule alpha', look: 'brute', hp: 2.5, dmg: 1.15, tempo: 2.7, accent: '#d4ff4a', tint: '#3d3a2a', size: 1.4, patterns: [heavy({ weight: 2.5 }), heavy({ id: 'stomp', name: 'Piétinement', lanes: 'adjacent', mult: 1.9, windup: 1.5, cd: 6, weight: 1.5, hazard: { dur: 5, dps: 0.35, type: 'poison' } })] },
   {
-    id: 'a2_druid', name: 'Druidesse cendrée', look: 'caster', hp: 0.9, dmg: 1, tempo: 2.6, accent: '#a6ff3d', tint: '#2a3020', size: 1.05,
+    id: 'a2_druid', name: 'Sirène de mangrove', look: 'caster', hp: 0.9, dmg: 1, tempo: 2.6, accent: '#a6ff3d', tint: '#2a3020', size: 1.05,
     patterns: [strike({ id: 'spore', name: 'Spore', type: 'poison', ranged: true, windup: 1, dot: { dur: 4, frac: 0.15 } }), { id: 'bloom', name: 'Floraison toxique', windup: 1.4, mult: 0.6, type: 'poison', lanes: 'target', parry: false, cd: 7, weight: 2, ranged: true, hazard: { dur: 6, dps: 0.45, type: 'poison' } }, { id: 'mend', name: 'Sève régénératrice', windup: 3, mult: 0, type: 'poison', lanes: 'target', parry: false, cd: 12, weight: 1.5, channel: 'heal' }],
   },
   // ===== ACTE 3 — Citadelle Engloutie (feu froid, balayages) =====
-  { id: 'a3_drowned', name: 'Noyé', look: 'skeleton', hp: 1, dmg: 1, tempo: 1.9, accent: '#4fd2ff', tint: '#55707a', size: 1, patterns: [strike({ weight: 4, windup: 0.75 }), strike({ id: 'lunge', name: 'Ruée', lanes: 'adjacent', parry: false, mult: 1.3, windup: 1.1, cd: 5, weight: 1.5 })] },
-  { id: 'a3_xbow', name: 'Arbalétrier noyé', look: 'archer', hp: 0.8, dmg: 1.05, tempo: 2.4, accent: '#4fd2ff', tint: '#3e5660', size: 0.95, patterns: [shot({ windup: 0.9, mult: 1 }), volley({ type: 'fire', weight: 1.4 })] },
-  { id: 'a3_colossus', name: 'Colosse de corail', look: 'brute', hp: 2.6, dmg: 1.2, tempo: 2.6, accent: '#66e0ff', tint: '#5a4a48', size: 1.45, patterns: [heavy({ weight: 2 }), heavy({ id: 'sweep', name: 'Balayage', lanes: 'allButOne', mult: 1.6, windup: 1.4, cd: 6, weight: 2 })] },
+  { id: 'a3_drowned', name: 'Pendu', look: 'skeleton', hp: 1, dmg: 1, tempo: 1.9, accent: '#4fd2ff', tint: '#55707a', size: 1, patterns: [strike({ weight: 4, windup: 0.75 }), strike({ id: 'lunge', name: 'Ruée', lanes: 'adjacent', parry: false, mult: 1.3, windup: 1.1, cd: 5, weight: 1.5 })] },
+  { id: 'a3_xbow', name: 'Arquebusier damné', look: 'archer', hp: 0.8, dmg: 1.05, tempo: 2.4, accent: '#4fd2ff', tint: '#3e5660', size: 0.95, patterns: [shot({ windup: 0.9, mult: 1 }), volley({ type: 'fire', weight: 1.4 })] },
+  { id: 'a3_colossus', name: 'Molosse damné', look: 'brute', hp: 2.6, dmg: 1.2, tempo: 2.6, accent: '#66e0ff', tint: '#5a4a48', size: 1.45, patterns: [heavy({ weight: 2 }), heavy({ id: 'sweep', name: 'Balayage', lanes: 'allButOne', mult: 1.6, windup: 1.4, cd: 6, weight: 2 })] },
   {
-    id: 'a3_priest', name: 'Prêtre de la flamme froide', look: 'caster', hp: 0.95, dmg: 1, tempo: 2.4, accent: '#5fe8ff', tint: '#1d2a33', size: 1.05,
+    id: 'a3_priest', name: 'Médecin de peste', look: 'caster', hp: 0.95, dmg: 1, tempo: 2.4, accent: '#5fe8ff', tint: '#1d2a33', size: 1.05,
     patterns: [strike({ id: 'coldfire', name: 'Flamme froide', type: 'fire', ranged: true, windup: 0.95, mult: 1.15 }), { id: 'ward', name: 'Égide glacée', windup: 3, mult: 0, type: 'fire', lanes: 'target', parry: false, cd: 13, weight: 1.5, channel: 'shield' }, { id: 'pyre', name: 'Bûcher froid', windup: 1.3, mult: 0.7, type: 'fire', lanes: 'adjacent', parry: false, cd: 8, weight: 1.5, ranged: true, hazard: { dur: 5, dps: 0.4, type: 'fire' } }],
   },
   // ===== ACTE 4 — Abîme du Néant (ombre, tout combiné) =====
-  { id: 'a4_spawn', name: 'Rejeton du Néant', look: 'shade', hp: 1, dmg: 1, tempo: 1.8, accent: '#ff2d55', tint: '#1a1020', size: 1, patterns: [strike({ weight: 4, windup: 0.7, type: 'void' }), strike({ id: 'flurry', name: 'Frénésie', hits: 3, gap: 0.3, mult: 0.55, cd: 5, weight: 1.5 })] },
-  { id: 'a4_eye', name: 'Œil errant', look: 'archer', hp: 0.8, dmg: 1.05, tempo: 2.3, accent: '#ff4d7a', tint: '#2b1730', size: 0.95, patterns: [shot({ type: 'void' }), { id: 'gaze', name: 'Regard', windup: 1.1, mult: 1.3, type: 'void', lanes: 'target', parry: false, punishParry: true, cd: 6, weight: 2, ranged: true }] },
-  { id: 'a4_devourer', name: 'Dévoreur', look: 'brute', hp: 2.7, dmg: 1.2, tempo: 2.5, accent: '#ff2d55', tint: '#24141f', size: 1.5, patterns: [heavy({ weight: 2, type: 'void' }), heavy({ id: 'maw', name: 'Gueule béante', lanes: 'allButOne', mult: 1.7, windup: 1.35, cd: 6, weight: 2, type: 'void', hazard: { dur: 6, dps: 0.4, type: 'void' } })] },
+  { id: 'a4_spawn', name: 'Calciné', look: 'shade', hp: 1, dmg: 1, tempo: 1.8, accent: '#ff2d55', tint: '#1a1020', size: 1, patterns: [strike({ weight: 4, windup: 0.7, type: 'void' }), strike({ id: 'flurry', name: 'Frénésie', hits: 3, gap: 0.3, mult: 0.55, cd: 5, weight: 1.5 })] },
+  { id: 'a4_eye', name: 'Flibustier calciné', look: 'archer', hp: 0.8, dmg: 1.05, tempo: 2.3, accent: '#ff4d7a', tint: '#2b1730', size: 0.95, patterns: [shot({ type: 'void' }), { id: 'gaze', name: 'Regard', windup: 1.1, mult: 1.3, type: 'void', lanes: 'target', parry: false, punishParry: true, cd: 6, weight: 2, ranged: true }] },
+  { id: 'a4_devourer', name: 'Brasier', look: 'brute', hp: 2.7, dmg: 1.2, tempo: 2.5, accent: '#ff2d55', tint: '#24141f', size: 1.5, patterns: [heavy({ weight: 2, type: 'void' }), heavy({ id: 'maw', name: 'Gueule béante', lanes: 'allButOne', mult: 1.7, windup: 1.35, cd: 6, weight: 2, type: 'void', hazard: { dur: 6, dps: 0.4, type: 'void' } })] },
   {
-    id: 'a4_voice', name: 'Voix du Néant', look: 'caster', hp: 1, dmg: 1.05, tempo: 2.3, accent: '#ff3d6e', tint: '#150b18', size: 1.1,
+    id: 'a4_voice', name: 'Damné', look: 'caster', hp: 1, dmg: 1.05, tempo: 2.3, accent: '#ff3d6e', tint: '#150b18', size: 1.1,
     patterns: [strike({ id: 'whisper', name: 'Murmure', type: 'void', ranged: true, windup: 0.9, mult: 1.15 }), { id: 'chorus', name: 'Chœur', windup: 1.2, mult: 1, type: 'void', lanes: 'all', parry: true, cd: 7, weight: 1.5, ranged: true }, { id: 'call', name: 'Appel du vide', windup: 3, mult: 0, type: 'void', lanes: 'target', parry: false, cd: 13, weight: 1.5, channel: 'summon' }],
   },
 ];
@@ -178,7 +178,7 @@ const E: EnemyDef[] = [
 
 const BOSSES: EnemyDef[] = [
   {
-    id: 'warden', name: 'Le Gardien des Ossuaires', look: 'warden', hp: 12, dmg: 1.1, tempo: 1.55, accent: '#7fd3ff', tint: '#cfc6b0', size: 1.56,
+    id: 'warden', name: 'Le Roi squelette', look: 'warden', hp: 12, dmg: 1.1, tempo: 1.55, accent: '#7fd3ff', tint: '#cfc6b0', size: 1.56,
     patterns: [
       strike({ name: 'Taille', mult: 1.3, windup: 0.9, weight: 3 }),
       strike({ id: 'combo', name: 'Double taille', hits: 2, gap: 0.5, mult: 1, cd: 5, weight: 2 }),
@@ -186,18 +186,18 @@ const BOSSES: EnemyDef[] = [
       heavy({ id: 'quake', name: 'Fracas des tombes', lanes: 'allButOne', mult: 2, windup: 1.7, cd: 9, weight: 2, minPhase: 1 }),
     ],
     boss: {
-      title: 'Gardien de la Crypte',
-      intro: 'Les os se lèvent pour défendre ce qui n’est plus.',
+      title: 'Seigneur du cimetière',
+      intro: 'Sous sa couronne, les os du port se lèvent pour lui.',
       hint: 'Parez ses tailles (or), esquivez le Couperet (rouge).',
       element: 'physical',
       phases: [
-        { at: 0.6, text: 'Le Gardien appelle ses serviteurs !', summon: { id: 'a1_skel', count: 2 }, cast: 'quake' },
-        { at: 0.25, text: 'La fureur du Gardien s’éveille.', haste: 0.82 },
+        { at: 0.6, text: 'Le Roi squelette appelle ses légionnaires !', summon: { id: 'a1_skel', count: 2 }, cast: 'quake' },
+        { at: 0.25, text: 'La fureur du Roi squelette s’éveille.', haste: 0.82 },
       ],
     },
   },
   {
-    id: 'briarmother', name: 'La Mère-Ronce', look: 'briarmother', hp: 12.5, dmg: 1.1, tempo: 1.5, accent: '#c9ff6a', tint: '#3d3a2a', size: 2.2,
+    id: 'briarmother', name: 'La Reine de la mangrove', look: 'briarmother', hp: 12.5, dmg: 1.1, tempo: 1.5, accent: '#c9ff6a', tint: '#3d3a2a', size: 2.2,
     patterns: [
       strike({ name: 'Fouet de ronces', type: 'poison', mult: 1.1, dot: { dur: 4, frac: 0.15 }, weight: 3 }),
       volley({ id: 'spores', name: 'Nuée de spores', type: 'poison', mult: 1, dot: { dur: 4, frac: 0.2 }, cd: 6, weight: 2 }),
@@ -206,53 +206,53 @@ const BOSSES: EnemyDef[] = [
       { id: 'thicket', name: 'Fourré vénéneux', windup: 1.5, mult: 0.5, type: 'poison', lanes: 'target', parry: false, cd: 8, weight: 2, hazard: { dur: 7, dps: 0.5, type: 'poison' } },
     ],
     boss: {
-      title: 'Cœur de la Forêt Cendrée',
-      intro: 'Chaque racine de cette forêt lui obéit.',
+      title: 'Cœur de la Mangrove',
+      intro: 'Chaque racine de la mangrove lui obéit.',
       hint: 'Résistance au poison recommandée. Les Racines vous immobilisent : brisez-les avec la Frappe puissante.',
       element: 'poison',
       phases: [
-        { at: 0.5, text: 'La forêt répond à son appel !', summon: { id: 'a2_thorn', count: 2 }, cast: 'roots' },
-        { at: 0.2, text: 'La Mère-Ronce se déchaîne.', haste: 0.8 },
+        { at: 0.5, text: 'La mangrove répond à son appel !', summon: { id: 'a2_thorn', count: 2 }, cast: 'roots' },
+        { at: 0.2, text: 'La Reine de la mangrove se déchaîne.', haste: 0.8 },
       ],
     },
   },
   {
-    id: 'drownedking', name: 'Le Roi Noyé', look: 'drownedking', hp: 13, dmg: 1.3, tempo: 1.35, accent: '#5fe8ff', tint: '#55707a', size: 2.2,
+    id: 'drownedking', name: 'Le Docteur Corbeau', look: 'drownedking', hp: 13, dmg: 1.3, tempo: 1.35, accent: '#5fe8ff', tint: '#55707a', size: 2.2,
     patterns: [
       strike({ name: 'Trident', mult: 1.25, windup: 0.85, weight: 3 }),
       heavy({ id: 'tide', name: 'Marée', lanes: 'allButOne', mult: 2.2, windup: 1.4, cd: 5, weight: 2.5 }),
       strike({ id: 'coldflame', name: 'Flamme froide', type: 'fire', ranged: true, mult: 1.2, windup: 0.9, weight: 2, cd: 3 }),
-      { id: 'crown', name: 'Couronne de flamme froide', windup: 8, mult: 0, type: 'fire', lanes: 'all', parry: false, cd: 99, weight: 0, channel: 'shield' },
+      { id: 'crown', name: 'Masque de flamme froide', windup: 8, mult: 0, type: 'fire', lanes: 'all', parry: false, cd: 99, weight: 0, channel: 'shield' },
       { id: 'deluge', name: 'Déferlante', windup: 0.6, mult: 7, type: 'fire', lanes: 'all', parry: false, cd: 99, weight: 0 },
     ],
     boss: {
-      title: 'Souverain des Profondeurs',
-      intro: 'Sa couronne brûle d’une flamme qui ne réchauffe pas.',
+      title: 'Maître du Marais des pendus',
+      intro: 'Son masque de corbeau cache une flamme qui ne réchauffe pas.',
       hint: 'Résistance au feu recommandée. Brisez la Couronne (bouclier) avant la Déferlante : la Frappe puissante inflige ×3 aux boucliers.',
       element: 'fire',
       phases: [
-        { at: 0.66, text: 'La couronne s’embrase de froid…', cast: 'crown' },
-        { at: 0.33, text: 'La couronne s’embrase de nouveau !', cast: 'crown', haste: 0.85 },
+        { at: 0.66, text: 'Le masque s’embrase de froid…', cast: 'crown' },
+        { at: 0.33, text: 'Le masque s’embrase de nouveau !', cast: 'crown', haste: 0.85 },
       ],
     },
   },
   {
-    id: 'velzhar', name: 'Vel’Zhar, Avatar du Néant', look: 'velzhar', hp: 13.5, dmg: 1.1, tempo: 1.35, accent: '#ff2d55', tint: '#150b18', size: 2.4,
+    id: 'velzhar', name: 'Le Golem de lave', look: 'velzhar', hp: 13.5, dmg: 1.1, tempo: 1.35, accent: '#ff2d55', tint: '#150b18', size: 2.4,
     patterns: [
-      { id: 'blade', name: 'Lame du Néant', windup: 1.0, mult: 1.5, type: 'void', lanes: 'all', parry: true, cd: 4, weight: 2.5 },
-      { id: 'gaze', name: 'Regard de Vel’Zhar', windup: 1.1, mult: 2, type: 'void', lanes: 'target', parry: false, punishParry: true, cd: 4, weight: 2.5, ranged: true },
+      { id: 'blade', name: 'Poing de lave', windup: 1.0, mult: 1.5, type: 'void', lanes: 'all', parry: true, cd: 4, weight: 2.5 },
+      { id: 'gaze', name: 'Regard du Golem', windup: 1.1, mult: 2, type: 'void', lanes: 'target', parry: false, punishParry: true, cd: 4, weight: 2.5, ranged: true },
       strike({ name: 'Griffe', type: 'void', mult: 1.2, windup: 0.75, weight: 2 }),
       { id: 'rift', name: 'Faille', windup: 1.4, mult: 0.8, type: 'void', lanes: 'target', parry: false, cd: 9, weight: 2, hazard: { dur: 8, dps: 0.5, type: 'void' } },
       heavy({ id: 'collapse', name: 'Effondrement', lanes: 'allButOne', type: 'void', mult: 2.4, windup: 1.3, cd: 6, weight: 3, minPhase: 2 }),
     ],
     boss: {
-      title: 'Ce qui attend au fond',
-      intro: 'La lumière renonce. Il ne reste que lui.',
-      hint: 'Résistance à l’ombre recommandée. Parez la Lame (violet), mais ne parez JAMAIS le Regard (bleu nuit) : esquivez-le.',
+      title: 'Cœur du Volcan',
+      intro: 'La montagne s’est levée. Il ne reste que lui.',
+      hint: 'Résistance aux malédictions recommandée. Parez la Lame (violet), mais ne parez JAMAIS le Regard (bleu nuit) : esquivez-le.',
       element: 'void',
       phases: [
-        { at: 0.5, text: 'L’Abîme engloutit la lumière.', darken: true, summon: { id: 'a4_spawn', count: 2 } },
-        { at: 0.2, text: 'Vel’Zhar s’effondre sur le monde !', haste: 0.8, cast: 'collapse' },
+        { at: 0.5, text: 'La fumée du Volcan engloutit la lumière.', darken: true, summon: { id: 'a4_spawn', count: 2 } },
+        { at: 0.2, text: 'Le Golem de lave s’effondre sur vous !', haste: 0.8, cast: 'collapse' },
       ],
     },
   },

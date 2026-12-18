@@ -38,7 +38,7 @@ export const NODE_INFO: Record<NodeKind, { name: string; text: string; icon: str
   shrine: { name: 'Sanctuaire', text: 'Choisissez une bénédiction… ou un pacte.', icon: 'magic-swirl', color: '#9d7bff' },
   treasure: { name: 'Trésor', text: 'Un butin sans combat : or, matériaux et un objet.', icon: 'locked-chest', color: '#f2c14e' },
   rest: { name: 'Feu de camp', text: 'Soigner 50 % des PV, ou préparer une potion.', icon: 'heart-bottle', color: '#ff9a3c' },
-  boss: { name: 'Gardien', text: 'Le maître des lieux. Un Coffre de boss vous attend.', icon: 'crowned-skull', color: '#ff2d55' },
+  boss: { name: 'Boss', text: 'Le maître des lieux. Un Coffre de capitaine vous attend.', icon: 'crowned-skull', color: '#ff2d55' },
 };
 
 /** Structure des étages : types possibles par colonne. */

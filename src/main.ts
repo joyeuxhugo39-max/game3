@@ -1,5 +1,5 @@
 /**
- * LOOT RUSH — point d'entrée. Assemble le rendu (scène + animation du coffre),
+ * Les Coffres de la Marée Morte (anciennement LOOT RUSH) — point d'entrée. Assemble le rendu (scène + animation du coffre),
  * la logique (Game), l'audio et l'interface.
  */
 import './ui/styles.css';
@@ -218,7 +218,7 @@ function boot(): void {
     h(
       'div',
       null,
-      h('div', { class: 'logo' }, 'Loot Rush'),
+      h('div', { class: 'logo' }, h('span', { class: 'l1' }, 'Les Coffres de la '), h('span', { class: 'l2' }, 'Marée Morte')),
       h('div', { class: 'tag-line' }, 'Les coffres des morts ne restent jamais fermés.'),
       h('div', { class: 'menu' }, h('button', { class: 'btn primary', onclick: enter }, isNew ? 'Commencer' : 'Continuer'), h('div', { class: 'small faint' }, isNew ? 'Une sauvegarde locale sera créée automatiquement.' : `Niveau ${profile().level} · ${profile().stats.opened} coffres ouverts`)),
     ),

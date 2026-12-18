@@ -1184,15 +1184,26 @@ button:focus-visible,
 .boot .logo {
   font-family: var(--font-title);
   font-weight: 900;
-  font-size: clamp(42px, 9vw, 120px);
-  letter-spacing: 0.22em;
-  text-indent: 0.22em;
+  font-size: clamp(34px, 5.2vw, 84px);
+  letter-spacing: 0.08em;
+  text-indent: 0.08em;
+  max-width: 92vw;
+  line-height: 1.1;
   background: linear-gradient(180deg, #fff3cc 0%, #ffc24a 45%, #8a4c0c 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
   filter: drop-shadow(0 0 30px rgba(255, 160, 40, 0.45)) drop-shadow(0 6px 0 #2a1204);
   text-align: center;
+}
+
+.boot .logo span {
+  display: block;
+}
+
+.boot .logo .l1 {
+  font-size: 0.55em;
+  letter-spacing: 0.14em;
 }
 
 .boot .tag-line {

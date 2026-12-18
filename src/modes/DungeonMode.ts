@@ -432,7 +432,7 @@ export class DungeonMode {
     const body: (HTMLElement | string | null)[] = [];
     if (victory) {
       body.push(h('p', { class: 'gold' }, `${bossOf(run.act).name} est vaincu. Un Coffre de boss vous attend dans la salle des coffres.`));
-      if (firstKill && run.act < ACTS.length) body.push(h('p', null, `Nouvel acte débloqué : ${ACTS[run.act].name} (${ACTS[run.act].tier}).`));
+      if (firstKill && run.act < ACTS.length) body.push(h('p', null, `Nouvelle zone débloquée : ${ACTS[run.act].name} (${ACTS[run.act].tier}).`));
       body.push(lootView(cur as never, xp, items, recycled, (it) => this.inspect(it)));
     } else {
       body.push(h('p', null, 'Vous êtes tombé. Le butin obtenu pendant l’expédition est conservé.'));

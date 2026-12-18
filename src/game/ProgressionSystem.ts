@@ -47,7 +47,7 @@ export const FEATURES: FeatureDef[] = [
   { id: 'achievements', name: 'Hauts faits', hint: 'Vos exploits sont consignés.', when: (p) => p.level >= 3, requirement: 'Niveau 3' },
   { id: 'forge', name: 'Forge', hint: 'Améliorez vos objets avec le fer et l’essence.', when: (p) => p.level >= 4, requirement: 'Niveau 4' },
   { id: 'chests', name: 'Coffres', hint: 'De nouveaux coffres, de meilleures chances.', when: (p) => p.level >= 5, requirement: 'Niveau 5' },
-  { id: 'dungeon', name: 'Donjons', hint: 'Affrontez les gardiens de la crypte.', when: (p) => p.level >= 6, requirement: 'Niveau 6' },
+  { id: 'dungeon', name: 'Donjons', hint: 'Affrontez les morts de Port-Lanterne.', when: (p) => p.level >= 6, requirement: 'Niveau 6' },
 ];
 
 /** Débloque les fonctionnalités dont la condition est remplie ; renvoie les nouvelles. */
@@ -150,12 +150,12 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'rare', name: 'Éclat d’azur', desc: 'Obtenir un objet Rare.', check: (p) => p.stats.best >= Rarity.Rare },
   { id: 'epic', name: 'Pourpre royal', desc: 'Obtenir un objet Épique.', check: (p) => p.stats.best >= Rarity.Epic },
   { id: 'legendary', name: 'Or des rois morts', desc: 'Obtenir un objet Légendaire.', check: (p) => p.stats.best >= Rarity.Legendary },
-  { id: 'mythic', name: 'Témoin du Néant', desc: 'Obtenir un objet Mythique.', check: (p) => p.stats.best >= Rarity.Mythic, secret: true },
+  { id: 'mythic', name: 'Témoin de la Marée Morte', desc: 'Obtenir un objet Mythique.', check: (p) => p.stats.best >= Rarity.Mythic, secret: true },
   { id: 'arsenal', name: 'Arsenal complet', desc: 'Découvrir les 12 catégories d’objets.', check: (p) => CATEGORY_ORDER.every((c) => Object.keys(p.codexBases).some((b) => b.startsWith(c === 'helmet' ? 'helm' : c))) },
   { id: 'smith', name: 'Main de forgeron', desc: 'Amener un objet à +10.', check: (p) => [...p.inventory, ...Object.values(p.equipped)].some((i) => i && i.upgrade >= 10) },
   { id: 'recycler', name: 'Rien ne se perd', desc: 'Recycler 100 objets.', check: (p) => p.stats.salvaged >= 100 },
   { id: 'slayer', name: 'Tueur de gardiens', desc: 'Vaincre un boss.', check: (p) => p.stats.bosses >= 1 },
-  { id: 'abyss', name: 'Celui qui revint', desc: 'Vaincre le seigneur de l’Abîme.', check: (p) => p.bossesDefeated.includes(ACTS[3].bossId), secret: true },
+  { id: 'abyss', name: 'Celui qui revint', desc: 'Vaincre le Golem de lave.', check: (p) => p.bossesDefeated.includes(ACTS[3].bossId), secret: true },
   { id: 'collector', name: 'Conservateur', desc: 'Découvrir 10 objets uniques différents.', check: (p) => Object.keys(p.codexUniques).length >= 10 },
   { id: 'allUniques', name: 'Musée des reliques', desc: `Découvrir les ${UNIQUES.length} objets uniques.`, check: (p) => Object.keys(p.codexUniques).length >= UNIQUES.length, secret: true },
   { id: 'level30', name: 'Vétéran', desc: 'Atteindre le niveau 30.', check: (p) => p.level >= 30 },

@@ -1,5 +1,5 @@
 /**
- * CONFIGURATION CENTRALE DE LOOT RUSH
+ * CONFIGURATION CENTRALE DES COFFRES DE LA MARÉE MORTE (anciennement LOOT RUSH)
  * ===================================
  * Toutes les probabilités, tables de loot et règles d'équilibrage sont ici.
  * Modifier ce fichier suffit pour rééquilibrer le jeu : aucune valeur de
@@ -85,7 +85,7 @@ export interface ChestDef {
 export const CHESTS: Record<ChestId, ChestDef> = {
   ordinary: {
     id: 'ordinary',
-    name: 'Coffre ordinaire',
+    name: 'Coffre de matelot',
     description: 'Un vieux coffre de bois cerclé de fer. Il en apparaît toujours un nouveau.',
     weights: BASE_RARITY_WEIGHTS,
     ilvlBonus: 0,
@@ -95,7 +95,7 @@ export const CHESTS: Record<ChestId, ChestDef> = {
   },
   reinforced: {
     id: 'reinforced',
-    name: 'Coffre renforcé',
+    name: 'Coffre cerclé de fer',
     description: 'Plaques d’acier et rivets lourds. Objets de meilleur niveau et fer garanti.',
     weights: [60, 25, 11, 3, 0.98, 0.02],
     ilvlBonus: 2,
@@ -105,7 +105,7 @@ export const CHESTS: Record<ChestId, ChestDef> = {
   },
   rare: {
     id: 'rare',
-    name: 'Coffre rare',
+    name: 'Coffre du quartier-maître',
     description: 'Scellé par une clé d’ombre. Jamais d’objet commun.',
     weights: [0, 62, 30, 6, 1.95, 0.05],
     ilvlBonus: 3,
@@ -126,7 +126,7 @@ export const CHESTS: Record<ChestId, ChestDef> = {
   },
   boss: {
     id: 'boss',
-    name: 'Coffre de boss',
+    name: 'Coffre de capitaine',
     description: 'Arraché à un gardien vaincu. Peut contenir ses reliques exclusives.',
     weights: [0, 35, 45, 15, 4.85, 0.15],
     ilvlBonus: 4,
@@ -137,7 +137,7 @@ export const CHESTS: Record<ChestId, ChestDef> = {
   },
   legendary: {
     id: 'legendary',
-    name: 'Coffre légendaire',
+    name: 'Coffre royal',
     description: 'Forgé dans l’or des rois morts. Ne s’ouvre qu’avec un Sceau légendaire.',
     weights: [0, 0, 55, 35, 9.7, 0.3],
     ilvlBonus: 5,
@@ -175,14 +175,14 @@ export interface CurrencyDef {
 }
 
 export const CURRENCIES: Record<CurrencyId, CurrencyDef> = {
-  gold: { id: 'gold', name: 'Or', short: 'Or', color: '#f2c14e', icon: 'coins', description: 'Vente d’objets, coffres, combats.' },
-  iron: { id: 'iron', name: 'Fer brut', short: 'Fer', color: '#a7a9ad', icon: 'anvil', description: 'Recyclage d’objets Communs et Inhabituels. Améliorations de base.' },
-  essence: { id: 'essence', name: 'Essence arcanique', short: 'Essence', color: '#5aa2ff', icon: 'crystal-growth', description: 'Recyclage d’objets Rares et Épiques. Améliorations avancées.' },
-  ember: { id: 'ember', name: 'Braise d’âme', short: 'Braise', color: '#ff9a2e', icon: 'burning-embers', description: 'Recyclage d’objets Légendaires, boss. Améliorations légendaires.' },
-  voidshard: { id: 'voidshard', name: 'Fragment du Néant', short: 'Néant', color: '#ff2d55', icon: 'cursed-star', description: 'Recyclage d’objets Mythiques, boss de l’Abîme.' },
-  shadowKey: { id: 'shadowKey', name: 'Clé d’ombre', short: 'Clé', color: '#8f7bff', icon: 'skeleton-key', description: 'Butin des élites de donjon. Ouvre le Coffre rare.' },
+  gold: { id: 'gold', name: 'Doublons', short: 'Doublons', color: '#f2c14e', icon: 'coins', description: 'Vente d’objets, coffres, combats.' },
+  iron: { id: 'iron', name: 'Ferraille', short: 'Ferraille', color: '#a7a9ad', icon: 'anvil', description: 'Recyclage d’objets Communs et Inhabituels. Améliorations de base.' },
+  essence: { id: 'essence', name: 'Sel de lune', short: 'Sel', color: '#5aa2ff', icon: 'crystal-growth', description: 'Recyclage d’objets Rares et Épiques. Améliorations avancées.' },
+  ember: { id: 'ember', name: 'Braise de rhum', short: 'Braise', color: '#ff9a2e', icon: 'burning-embers', description: 'Recyclage d’objets Légendaires, boss. Améliorations légendaires.' },
+  voidshard: { id: 'voidshard', name: 'Perle noire', short: 'Perle', color: '#ff2d55', icon: 'cursed-star', description: 'Recyclage d’objets Mythiques, boss de l’Abîme.' },
+  shadowKey: { id: 'shadowKey', name: 'Clé rouillée', short: 'Clé', color: '#8f7bff', icon: 'skeleton-key', description: 'Butin des élites de donjon. Ouvre le Coffre du quartier-maître.' },
   cursedSigil: { id: 'cursedSigil', name: 'Sceau maudit', short: 'Sceau maudit', color: '#9dff5c', icon: 'rune-stone', description: 'Butin des ennemis maudits. Ouvre le Coffre maudit.' },
-  legendSeal: { id: 'legendSeal', name: 'Sceau légendaire', short: 'Sceau', color: '#ffcf5a', icon: 'crown-coin', description: 'Récompense des boss d’acte. Ouvre le Coffre légendaire.' },
+  legendSeal: { id: 'legendSeal', name: 'Sceau royal', short: 'Sceau', color: '#ffcf5a', icon: 'crown-coin', description: 'Récompense des boss de zone. Ouvre le Coffre royal.' },
 };
 
 // ---------------------------------------------------------------------------
@@ -204,10 +204,10 @@ export interface ActDef {
 }
 
 export const ACTS: readonly ActDef[] = [
-  { id: 1, name: 'Crypte des Oubliés', subtitle: 'Les morts y gardent encore leurs trésors.', tier: 'Début', ilvl: [1, 12], enemyLevel: 4, bossId: 'warden', ambient: '#1a2233', torch: '#ff9a3c' },
-  { id: 2, name: 'Forêt Cendrée', subtitle: 'Les arbres y respirent du poison.', tier: 'Intermédiaire', ilvl: [12, 26], enemyLevel: 16, bossId: 'briarmother', ambient: '#16241a', torch: '#c9ff6a' },
-  { id: 3, name: 'Citadelle Engloutie', subtitle: 'Un roi noyé y brûle d’une flamme froide.', tier: 'Avancé', ilvl: [26, 42], enemyLevel: 31, bossId: 'drownedking', ambient: '#0f2430', torch: '#4fd2ff' },
-  { id: 4, name: 'Abîme du Néant', subtitle: 'Là où la lumière renonce.', tier: 'Endgame', ilvl: [42, 60], enemyLevel: 46, bossId: 'velzhar', ambient: '#1c0f24', torch: '#ff2d55' },
+  { id: 1, name: 'Cimetière de Port-Lanterne', subtitle: 'Les morts du port y gardent encore leurs trésors.', tier: 'Début', ilvl: [1, 12], enemyLevel: 4, bossId: 'warden', ambient: '#1a2233', torch: '#ff9a3c' },
+  { id: 2, name: 'Mangrove', subtitle: 'Les racines y boivent une eau empoisonnée.', tier: 'Intermédiaire', ilvl: [12, 26], enemyLevel: 16, bossId: 'briarmother', ambient: '#16241a', torch: '#c9ff6a' },
+  { id: 3, name: 'Marais des pendus', subtitle: 'Un médecin au masque de corbeau y soigne les morts.', tier: 'Avancé', ilvl: [26, 42], enemyLevel: 31, bossId: 'drownedking', ambient: '#0f2430', torch: '#4fd2ff' },
+  { id: 4, name: 'Volcan', subtitle: 'La lave y garde les trésors des naufrageurs.', tier: 'Endgame', ilvl: [42, 60], enemyLevel: 46, bossId: 'velzhar', ambient: '#1c0f24', torch: '#ff2d55' },
 ];
 
 export const MAX_ILVL = 75;

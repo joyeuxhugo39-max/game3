@@ -223,11 +223,11 @@ export function renderCharacter(body: HTMLElement, ui: UI): void {
     ]),
     group('Défense', [
       ['Points de vie', formatNumber(s.hpMax)],
-      ['Défense', `${formatNumber(s.defense)} · −${dr.toFixed(0)} % (ennemis niv. ${act.enemyLevel})`, 'Réduction contre les ennemis de l’acte courant'],
+      ['Défense', `${formatNumber(s.defense)} · −${dr.toFixed(0)} % (ennemis niv. ${act.enemyLevel})`, 'Réduction contre les ennemis de la zone courant'],
       ['Blocage', pct(s.block), 'Un coup bloqué inflige 60 % de dégâts en moins. Plafond : 60 %'],
       ['Résistance au feu', pct(s.fireRes), 'Plafond : 75 %'],
       ['Résistance au poison', pct(s.poisonRes), 'Plafond : 75 %'],
-      ['Résistance à l’ombre', pct(s.voidRes), 'Plafond : 75 %. Indispensable dans l’Abîme.'],
+      ['Résistance aux malédictions', pct(s.voidRes), 'Plafond : 75 %. Indispensable au Volcan.'],
       ['Régénération', `${s.regen.toFixed(1).replace('.', ',')} PV/s`],
       ...(s.thorns ? ([['Épines', formatNumber(s.thorns)]] as [string, string][]) : []),
       ...(s.dmgTaken ? ([['Dégâts subis', `+${pct(s.dmgTaken)}`]] as [string, string][]) : []),
@@ -399,7 +399,7 @@ export function renderForge(body: HTMLElement, ui: UI): void {
     h('summary', null, 'Règles de la forge'),
     h('p', null, `Chaque niveau augmente les statistiques de base de ${UPGRADE.baseGainPerLevel * 100} % et les affixes de ${UPGRADE.affixGainPerLevel * 100} %.`),
     h('p', null, `+1 à +5 : réussite garantie. +6 : 90 %, +7 : 80 %, +8 : 65 % — un échec ne coûte que les matériaux. +9 : 50 %, +10 : 35 % — un échec fait aussi perdre un niveau.`),
-    h('p', null, 'Matériaux selon la rareté : Fer (Commun, Inhabituel), Fer + Essence (Rare, Épique), Essence + Braise (Légendaire), Braise + Fragment du Néant (Mythique). Recyclez les objets inutiles pour les obtenir.'),
+    h('p', null, 'Matériaux selon la rareté : Ferraille (Commun, Inhabituel), Ferraille + Sel de lune (Rare, Épique), Sel de lune + Braise de rhum (Légendaire), Braise de rhum + Perle noire (Mythique). Recyclez les objets inutiles pour les obtenir.'),
   );
   layout.append(list, h('div', { class: 'forge-right' }, main, rules));
   body.append(layout);

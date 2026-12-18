@@ -15,7 +15,7 @@ test('démarrage : écran titre, WebGL, aucune erreur', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/');
-  await expect(page.locator('.boot .logo')).toHaveText(/Loot Rush/i);
+  await expect(page.locator('.boot .logo')).toHaveText(/Coffres de la Marée Morte/i);
   await page.locator('.boot .btn.primary').click();
   await expect(page.locator('.boot')).toHaveCount(0, { timeout: 5000 });
   const gl = await page.evaluate(() => !!document.querySelector('#stage canvas'));
