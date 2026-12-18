@@ -1514,3 +1514,65 @@ h3.sec {
 .tm-cat .sel {
   margin-left: 6px;
 }
+
+/* ---------- Codex › Bestiaire (D22) ---------- */
+.bestiary {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.bst-head {
+  margin-bottom: 8px;
+  font-family: var(--font-title);
+  font-size: 15px;
+  letter-spacing: 0.1em;
+  color: var(--gold-hi);
+}
+.bst-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+}
+.bst-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid rgba(214, 164, 76, 0.28);
+  background: linear-gradient(180deg, #15110f, #0a0809);
+}
+.bst-card.boss {
+  border-color: rgba(246, 220, 152, 0.55);
+}
+.bst-card.locked {
+  border-style: dashed;
+  border-color: rgba(214, 164, 76, 0.18);
+}
+.bst-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-title);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.bst-card.locked .bst-name {
+  color: var(--ink-dim);
+}
+.bst-kills {
+  font-size: 13px;
+  color: var(--ink-dim);
+}
+.bst-aff {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 13px;
+}
+.bst-aff .weak {
+  color: #9fdcff;
+}
+.bst-aff .res {
+  color: #e8b7a8;
+}

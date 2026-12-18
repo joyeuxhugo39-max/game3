@@ -191,6 +191,8 @@ export interface NodeReward {
   items: { seed: number; rarity: Rarity; ilvl: number }[];
   bossChest: boolean;
   firstKill: boolean;
+  /** Fragments de clé (D22) : 3 forment une Clé rouillée. */
+  shards: number;
 }
 
 export interface RewardContext {
@@ -216,7 +218,7 @@ export function computeReward(c: RewardContext): NodeReward {
   const gm = ACT_GOLD_MULT[c.act - 1];
   const lm = c.lootMult;
   const lvl = ACTS[c.act - 1].enemyLevel;
-  const r: NodeReward = { currencies: {}, xp: 0, items: [], bossChest: false, firstKill: false };
+  const r: NodeReward = { currencies: {}, xp: 0, items: [], bossChest: false, firstKill: false, shards: 0 };
   const add = (k: CurrencyId, v: number) => {
     if (v > 0) r.currencies[k] = (r.currencies[k] ?? 0) + Math.round(v);
   };
@@ -239,7 +241,7 @@ export function computeReward(c: RewardContext): NodeReward {
       r.xp = 40 + lvl * 5;
       add('iron', (4 + c.act) * lm);
       add('essence', (c.act >= 2 ? 2 : 1) * lm);
-      add('shadowKey', 1);
+      r.shards = 1;
       if (c.cursedElite) add('cursedSigil', 1);
       if (chance(0.65)) rollItem(CHESTS.reinforced.weights, 2);
       break;
@@ -259,6 +261,7 @@ export function computeReward(c: RewardContext): NodeReward {
       if (c.act >= 4) add('voidshard', 2);
       // Sceau légendaire : garanti au premier boss vaincu de l'acte, sinon 20 %.
       if (c.firstKill || chance(0.2)) add('legendSeal', 1);
+      r.shards = 2;
       r.bossChest = true;
       r.firstKill = c.firstKill;
       break;

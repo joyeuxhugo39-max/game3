@@ -248,6 +248,14 @@ export const SCENES: Record<string, (page: Page) => Promise<void>> = {
   'panel-character': async (page) => (await applyPreset(page, 'midgame'), openPanel(page, 'character')),
   'panel-forge': async (page) => (await applyPreset(page, 'midgame'), openPanel(page, 'forge')),
   'panel-codex': async (page) => (await applyPreset(page, 'midgame'), openPanel(page, 'codex')),
+  // outil (hors régression) : Codex › Bestiaire avec quelques ennemis vaincus et faiblesses connues
+  'panel-bestiary': async (page) => {
+    await applyPreset(page, 'midgame');
+    await page.evaluate(() => (window as any).__test.game.recordBestiary(['a1_skel', 'a1_skel', 'a1_archer', 'a1_brute', 'warden', 'a2_ghoul'], ['a1_skel', 'a1_archer', 'warden']));
+    await openPanel(page, 'codex');
+    await page.locator('.tabs .tab', { hasText: 'Bestiaire' }).click();
+    await advance(page, 0.5);
+  },
   'panel-rates': async (page) => (await applyPreset(page, 'midgame'), openPanel(page, 'rates')),
   'panel-dungeon': async (page) => (await applyPreset(page, 'midgame'), openPanel(page, 'dungeon')),
   'dungeon-map': async (page) => {
@@ -268,6 +276,20 @@ export const SCENES: Record<string, (page: Page) => Promise<void>> = {
     await startFirstFight(page);
     await stageFight(page, ACT1_ROSTER);
     await advance(page, 1.2);
+  },
+  // outil (hors régression) : écran de victoire du gardien (combat conclu d'office)
+  'dungeon-bosswin': async (page) => {
+    await applyPreset(page, 'veteran');
+    await enterDungeon(page, 1);
+    await jumpToBoss(page);
+    await advanceUntilPlayerTurn(page);
+    await page.evaluate(() => {
+      const sim = (window as any).__test.dungeon.sim;
+      for (const e of sim.enemies) (e.hp = 0), (e.alive = false);
+      sim.outcome = 'victory';
+    });
+    await advanceUntil(page, () => (window as any).__test.dungeon.phase === 'modal', 10, 'écran de victoire');
+    await advance(page, 1.5);
   },
   'dungeon-boss': async (page) => {
     await applyPreset(page, 'veteran');

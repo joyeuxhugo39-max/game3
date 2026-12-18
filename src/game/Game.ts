@@ -16,8 +16,12 @@ import { SaveSystem } from './SaveSystem';
 import { newProfile, Profile, Settings } from './state';
 import { purify, upgrade, UpgradeOutcome } from './UpgradeSystem';
 import { cutGem, identify, socketGem, transmute, unsocketGem } from './CraftSystem';
+
 import type { GemId } from '../loot/gems';
 import type { Category } from '../loot/itemData';
+
+/** Fragments de clé nécessaires pour une Clé rouillée (D22). */
+export const KEY_SHARDS = 3;
 
 export interface GameEvents {
   change: void;
@@ -308,6 +312,17 @@ export class Game {
     for (const id of killed) b[id] = (b[id] ?? 0) + 1;
     for (const id of revealed) if (!this.profile.weakKnown.includes(id)) this.profile.weakKnown.push(id);
     this.touch();
+  }
+
+  /** Fragments de clé (D22) : 3 fragments forment une Clé rouillée. Rend les clés formées et le reste. */
+  addKeyShards(n: number): { keys: number; shards: number } {
+    const p = this.profile;
+    const total = p.keyShards + Math.max(0, Math.floor(n));
+    const keys = Math.floor(total / KEY_SHARDS);
+    p.keyShards = total % KEY_SHARDS;
+    if (keys) p.currencies.shadowKey += keys;
+    this.touch();
+    return { keys, shards: p.keyShards };
   }
 
   firstBossKill(act: number): boolean {

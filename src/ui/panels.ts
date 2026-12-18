@@ -1,5 +1,7 @@
 /** Panneaux modaux : inventaire, personnage, forge, codex, exploits, taux, options. */
 import { CREDITS } from '../config/credits';
+import { ACT_ROSTER, AFFINITY, ELEMENT_LABEL, ENEMIES } from '../combat/content';
+import { bossOf } from '../combat/DungeonRun';
 import { audio } from '../audio/AudioManager';
 import { ACTS, CHEST_ORDER, CHESTS, CurrencyId, CURRENCIES, PITY, RARITIES, Rarity, UPGRADE } from '../config/gameConfig';
 import { formatNumber } from '../core/math';
@@ -630,7 +632,7 @@ export function renderForge(body: HTMLElement, ui: UI): void {
 // CODEX
 // ---------------------------------------------------------------------------
 
-const codexState: { tab: 'uniques' | 'bases' } = { tab: 'uniques' };
+const codexState: { tab: 'uniques' | 'bases' | 'bestiary' } = { tab: 'uniques' };
 
 export function renderCodex(body: HTMLElement, ui: UI): void {
   const p = ui.game.profile;
@@ -641,8 +643,13 @@ export function renderCodex(body: HTMLElement, ui: UI): void {
     { class: 'tabs' },
     h('button', { class: `tab${codexState.tab === 'uniques' ? ' on' : ''}`, onclick: () => ((codexState.tab = 'uniques'), ui.refresh()) }, `Reliques uniques (${foundU}/${UNIQUES.length})`),
     h('button', { class: `tab${codexState.tab === 'bases' ? ' on' : ''}`, onclick: () => ((codexState.tab = 'bases'), ui.refresh()) }, `Armurerie (${foundB}/${ITEM_BASES.length})`),
+    h('button', { class: `tab${codexState.tab === 'bestiary' ? ' on' : ''}`, onclick: () => ((codexState.tab = 'bestiary'), ui.refresh()) }, `Bestiaire (${bestiaryIds().filter((id) => p.bestiary[id]).length}/${bestiaryIds().length})`),
   );
   body.append(tabs);
+  if (codexState.tab === 'bestiary') {
+    renderBestiary(body, ui);
+    return;
+  }
   if (codexState.tab === 'uniques') {
     const grid = h('div', { class: 'codex-grid' });
     for (const u of UNIQUES) {
@@ -692,6 +699,49 @@ export function renderCodex(body: HTMLElement, ui: UI): void {
     }
     body.append(wrap);
   }
+}
+
+/** Ennemis du bestiaire : effectif de chaque acte puis son gardien. */
+function bestiaryIds(): string[] {
+  return ACT_ROSTER.flatMap((r, i) => [...r, bossOf(i + 1).id]).filter((id, i, a) => ENEMIES[id] && a.indexOf(id) === i);
+}
+
+/** Bestiaire (D22) : ennemis vaincus, faiblesse et résistance découvertes en combat. */
+function renderBestiary(body: HTMLElement, ui: UI): void {
+  const p = ui.game.profile;
+  body.append(h('p', { class: 'small muted' }, 'Une faiblesse inflige ×1,5 de dégâts de cet élément, une résistance ×0,6. Elles se découvrent en touchant l’ennemi avec le bon élément, ou en le vainquant.'));
+  const wrap = h('div', { class: 'bestiary' });
+  ACT_ROSTER.forEach((roster, i) => {
+    const act = i + 1;
+    const unlocked = p.act >= act;
+    const row = h('div', { class: 'bst-act' }, h('div', { class: 'bst-head' }, unlocked ? ACTS[i].name : `Acte ${act} — zone inconnue`));
+    const grid = h('div', { class: 'bst-grid' });
+    for (const id of [...roster, bossOf(act).id]) {
+      const def = ENEMIES[id];
+      if (!def) continue;
+      const kills = p.bestiary[id] ?? 0;
+      const known = p.weakKnown.includes(id);
+      const aff = AFFINITY[id];
+      const boss = !!def.boss;
+      grid.append(
+        h(
+          'div',
+          { class: `bst-card${kills ? '' : ' locked'}${boss ? ' boss' : ''}` },
+          h('div', { class: 'bst-name' }, kills ? def.name : '? ? ?', boss ? h('span', { class: 'tag' }, 'Gardien') : null),
+          h('div', { class: 'bst-kills' }, kills ? `Vaincu ×${formatNumber(kills)}` : 'Jamais vaincu'),
+          h(
+            'div',
+            { class: 'bst-aff' },
+            h('span', { class: 'weak' }, `Faible : ${known && aff?.weak ? ELEMENT_LABEL[aff.weak] : '?'}`),
+            h('span', { class: 'res' }, `Résiste : ${known ? (aff?.resist ? ELEMENT_LABEL[aff.resist] : 'rien') : '?'}`),
+          ),
+        ),
+      );
+    }
+    row.append(grid);
+    wrap.append(row);
+  });
+  body.append(wrap);
 }
 
 // ---------------------------------------------------------------------------

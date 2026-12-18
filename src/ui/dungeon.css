@@ -1426,3 +1426,91 @@ body:has(.dg-combat:not(.idle)) #ui .toasts {
 .dg-combat:has(.dg-boss:not(.hidden)) .dg-callouts {
   top: calc(170px + var(--safe-top));
 }
+
+/* ---------- Victoire sur un gardien et fragments de clé (D22) ---------- */
+.dg-modal.boss-win {
+  border-color: rgba(246, 220, 152, 0.55);
+  box-shadow:
+    0 0 0 1px #000,
+    0 0 60px rgba(214, 164, 76, 0.22),
+    0 24px 60px rgba(0, 0, 0, 0.7);
+}
+
+.bw-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.bw-kicker {
+  font-family: var(--font-title);
+  font-size: 13px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+.bw-name {
+  font-family: var(--font-title);
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--gold-hi);
+  text-shadow: 0 0 18px rgba(246, 220, 152, 0.35);
+}
+
+.bw-first {
+  padding: 2px 12px;
+  border: 1px solid rgba(246, 220, 152, 0.6);
+  border-radius: 999px;
+  font-family: var(--font-title);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #f6dc98;
+  background: rgba(214, 164, 76, 0.12);
+}
+
+.bw-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.bw-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 6px;
+  border: 1px solid rgba(214, 164, 76, 0.22);
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.bw-stat b {
+  font-family: var(--font-title);
+  font-size: 20px;
+  color: var(--ink);
+}
+
+.bw-stat span {
+  font-size: 13px;
+  color: var(--ink-dim);
+}
+
+.bw-unlock {
+  margin: 0;
+  font-weight: 600;
+  color: #9fdcff;
+}
+
+.dg-shard {
+  margin: 0;
+  font-size: 14px;
+  color: #c9bcff;
+}
+
+.dg-shard.done {
+  font-weight: 700;
+  color: #ddd2ff;
+}

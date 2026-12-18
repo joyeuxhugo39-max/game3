@@ -10,7 +10,7 @@ import { ACT_COMBAT } from '../combat/content';
 import { CombatEvent, CombatView, HeroInit, WeaponStyle } from '../combat/CombatSim';
 import { TurnCombat, type TurnAction, type TurnCommand, type TurnView } from '../combat/TurnCombat';
 import { applyBlessing, BLESSINGS, bossOf, computeReward, depthScale, encounterFor, newRun, RunNode, RunState, rewardItems } from '../combat/DungeonRun';
-import type { Game } from '../game/Game';
+import { KEY_SHARDS, type Game } from '../game/Game';
 import type { Item } from '../loot/LootEngine';
 import { ArenaRenderer, TELE } from '../render/ArenaRenderer';
 import type { HallScene } from '../render/HallScene';
@@ -427,25 +427,58 @@ export class DungeonMode {
     const res = g.grantLoot(r.currencies, r.xp, items);
     this.track(r.currencies, r.xp, res.kept);
     this.celebrate(items);
+    const shard = r.shards ? shardLine(r.shards, g.addKeyShards(r.shards)) : null;
     if (node.kind === 'boss') {
       run.bossDown = true;
       run.over = true;
       g.bossDefeated(run.act, false);
-      this.showSummary(true, r.currencies, r.xp, res.kept, res.recycled, firstKill);
+      this.showSummary(true, r.currencies, r.xp, res.kept, res.recycled, firstKill, sum, shard);
       return;
     }
     const stats = h('p', { class: 'small muted' }, `${sum.turns} tour${sum.turns > 1 ? 's' : ''} · Coups parés : ${sum.perfects} · Interruptions : ${sum.interrupts} · PV restants : ${Math.round(sum.hpFrac * 100)} %`);
-    this.setOverlay(dgModal(node.kind === 'elite' ? 'Élite vaincue' : 'Victoire', [lootView(r.currencies, r.xp, res.kept, res.recycled, (it) => this.inspect(it)), stats], [{ label: 'Continuer', primary: true, onClick: () => this.showMap() }], 'loot'));
+    this.setOverlay(dgModal(node.kind === 'elite' ? 'Élite vaincue' : 'Victoire', [lootView(r.currencies, r.xp, res.kept, res.recycled, (it) => this.inspect(it)), shard, stats], [{ label: 'Continuer', primary: true, onClick: () => this.showMap() }], 'loot'));
   }
 
-  private showSummary(victory: boolean, cur: Partial<Record<string, number>> = {}, xp = 0, items: Item[] = [], recycled: Item[] = [], firstKill = false): void {
+  private showSummary(
+    victory: boolean,
+    cur: Partial<Record<string, number>> = {},
+    xp = 0,
+    items: Item[] = [],
+    recycled: Item[] = [],
+    firstKill = false,
+    sum?: ReturnType<TurnCombat['summary']>[number],
+    shard: HTMLElement | null = null,
+  ): void {
     const run = this.run!;
     const act = ACTS[run.act - 1];
     const body: (HTMLElement | string | null)[] = [];
     if (victory) {
-      body.push(h('p', { class: 'gold' }, `${bossOf(run.act).name} est vaincu. Un Coffre de boss vous attend dans la salle des coffres.`));
-      if (firstKill && run.act < ACTS.length) body.push(h('p', null, `Nouvelle zone débloquée : ${ACTS[run.act].name} (${ACTS[run.act].tier}).`));
+      // écran de victoire du gardien (D22) : nom, première victoire, bilan du combat, zone débloquée, butin
+      const boss = bossOf(run.act);
+      body.push(
+        h('div', { class: 'bw-head' },
+          h('span', { class: 'bw-kicker' }, 'Gardien vaincu'),
+          h('strong', { class: 'bw-name' }, boss.name),
+          firstKill ? h('span', { class: 'bw-first' }, 'Première victoire') : null,
+        ),
+      );
+      if (sum) {
+        const cell = (v: string, l: string) => h('div', { class: 'bw-stat' }, h('b', null, v), h('span', null, l));
+        body.push(
+          h('div', { class: 'bw-stats' },
+            cell(String(sum.turns), sum.turns > 1 ? 'tours' : 'tour'),
+            cell(fmtNum(sum.dealt), 'dégâts infligés'),
+            cell(fmtNum(sum.taken), 'dégâts subis'),
+            cell(String(sum.perfects), 'coups parés'),
+            cell(String(sum.interrupts), 'interruptions'),
+            cell(String(sum.weakHits), 'coups sur faiblesse'),
+          ),
+        );
+      }
+      if (firstKill && run.act < ACTS.length) body.push(h('p', { class: 'bw-unlock' }, `Nouvelle zone débloquée : ${ACTS[run.act].name} (${ACTS[run.act].tier}).`));
       body.push(lootView(cur as never, xp, items, recycled, (it) => this.inspect(it)));
+      body.push(shard);
+      body.push(h('p', { class: 'gold small' }, 'Un Coffre de boss vous attend dans la salle des coffres.'));
     } else {
       body.push(h('p', null, 'Vous êtes tombé. Le butin obtenu pendant l’expédition est conservé.'));
       body.push(h('p', { class: 'small muted' }, conseil(this.game, run.act)));
@@ -463,7 +496,7 @@ export class DungeonMode {
             void this.leave();
           },
         },
-      ], victory ? 'loot victory' : 'defeat'),
+      ], victory ? 'loot victory boss-win' : 'defeat'),
     );
   }
 
@@ -573,3 +606,15 @@ function conseil(game: Game, act: number): string {
 }
 
 const ACT_POWER = (act: number) => ACT_COMBAT[act - 1].power;
+
+/** Ligne « fragment de clé » d'une récompense (D22). */
+function shardLine(n: number, res: { keys: number; shards: number }): HTMLElement {
+  const txt = res.keys
+    ? `+${n} fragment${n > 1 ? 's' : ''} de clé : ${res.keys > 1 ? `${res.keys} Clés rouillées forgées` : 'une Clé rouillée est forgée'} !`
+    : `+${n} fragment${n > 1 ? 's' : ''} de clé (${res.shards}/${KEY_SHARDS} pour une Clé rouillée)`;
+  return h('p', { class: `dg-shard${res.keys ? ' done' : ''}` }, txt);
+}
+
+function fmtNum(n: number): string {
+  return Math.round(n).toLocaleString('fr-FR');
+}
