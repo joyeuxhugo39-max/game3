@@ -1,4 +1,4 @@
-# LOOT RUSH — Architecture technique
+# Les Coffres de la Marée Morte (anciennement LOOT RUSH) — Architecture technique
 
 > Propriétaires : `gameplay-dev` (client), `network-engineer` (réseau, Worker, D1). Décisions : `PROJECT_STATUS.md` §6.
 
@@ -56,6 +56,27 @@ worker/                   (prévu) Cloudflare Worker + D1 — phase 5
 docs/                     mémoire du projet (media/ : captures du README)
 README.md                 présentation publique, commandes, crédits
 ```
+
+### 2 bis. Code de Marée Morte (D13, D17 ; lot 0.2, 18/12/2026)
+
+- `src/render/mm/` et `src/audio/mm/` : fichiers de Marée Morte (commit `72807c1`) **copiés tels quels**, sous
+  leurs chemins d'origine (`client/render/…`, `client/…`, `shared/rng.js`) pour que leurs `import` marchent sans
+  retouche. Liste et rôle : ART_DIRECTION §0.1. Seul fichier écrit pour le jeu : `src/render/mm/shared/data/items.js`
+  (table vide). Jamais copiés : `peernet`, `roomnet`, `net` (D1), serveur, scripts.
+- **Typage sans `allowJs`** : chaque copie a sa déclaration `*.d.ts` à côté (TypeScript la préfère au `.js`) ;
+  `tsc` ne vérifie pas le JavaScript copié, Vite et Vitest le chargent tel quel. L'exception au TypeScript strict
+  reste donc limitée à ces dossiers, sans option de compilation globale.
+- Dessin : `src/render/pixel/pixel.ts` réexporte ce dont le jeu se sert et pose les images en pixels de l'appareil,
+  à **échelle entière**, lissage coupé (`integerScale`, `blitPixel`, `drawCharFrame`). Le compositeur WebGL lit le
+  canevas de scène à sa taille exacte : pas de flou ajouté.
+- Son : `src/audio/mmBridge.ts` fait jouer `Composer` (musique générative) et `Sfx` (bruitages) de Marée Morte
+  dans l'AudioContext du jeu, sur ses bus musique et effets (volumes et sourdine du jeu). `Sfx.init()` n'est pas
+  appelé (il créerait un second AudioContext). Les copies appellent `Math.random` : chaque appel passe par
+  `withRng`, qui leur prête le générateur propre à l'audio puis rend `Math.random` (leçon T3 ; test
+  `tests/mmBridge.test.ts`).
+- Sons enregistrés (D19) : `src/audio/SampleBank.ts`, fichiers servis depuis `public/audio/` ; rien n'est chargé
+  au démarrage, un son pas encore prêt ou absent joue sa version synthétisée (`AudioManager.sample(fichier, opts,
+  repli)`).
 
 ## 3. Correspondance avec les modules demandés (D8)
 

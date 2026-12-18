@@ -730,7 +730,7 @@ réelle (preuve citée) ; **intervention manuelle** = impossible depuis la sessi
 | Lot | Étape | État |
 |---|---|---|
 | Mise en route | fetch, run Actions vert (50037381722), D14-D19 au journal | fait 18/12 |
-| 0 Fondations | 0.1 inventaire · 0.2 moteur pixel et son · 0.3 renommage · 0.4 crédits | en cours |
+| 0 Fondations | 0.1 inventaire ✓ · 0.2 moteur pixel et son ✓ · 0.3 renommage · 0.4 crédits | en cours |
 | 1 Premières impressions et coffres | 1.0 titre vivant + curseur · 1.1 cave · 1.2 carrousel · 1.3 coffre et socle · 1.4 frictions | à faire |
 | 2 Objets et héros | 2.1 icônes · 2.2 héros · 2.3 ensembles · 2.4 artisanat, gemmes, scellés | à faire |
 | 3 Combat au tour par tour | conception, vue, intentions, faiblesses, clés, victoire de boss | à faire |

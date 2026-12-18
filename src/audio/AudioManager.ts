@@ -1,5 +1,8 @@
 /**
- * AudioManager — audio entièrement procédural (WebAudio).
+ * AudioManager — son du jeu (WebAudio).
+ *
+ * Musique : générative, celle de Marée Morte (`mmBridge`, D17). Bruitages : synthétisés (ici et dans Marée Morte)
+ * ou enregistrés (`SampleBank`, D19 : chargés à la demande, repli sur la synthèse).
  *
  * Bus : master → compresseur → sortie ; sfx, musique/ambiance, réverbération
  * (réponse impulsionnelle générée). Chaque rareté possède sa signature
@@ -7,6 +10,8 @@
  */
 import { Rarity } from '../config/gameConfig';
 import { Rng } from '../core/rng';
+import { MmAudio, type MmTheme } from './mmBridge';
+import { SampleBank, type SampleOpts } from './SampleBank';
 
 export interface AudioSettings {
   master: number;
@@ -43,6 +48,11 @@ export class AudioManager {
   /** Atténue les sons secondaires (avance rapide d'animation). */
   quiet = false;
   private lastPlay = new Map<string, number>();
+  /** Son de Marée Morte (musique générative, bruitages) ; null avant le premier geste du joueur. */
+  mm: MmAudio | null = null;
+  /** Sons enregistrés (`public/audio/`), chargés à la demande. */
+  samples: SampleBank | null = null;
+  private wantTheme: MmTheme = '';
 
   /** À appeler lors d'un geste utilisateur (politique d'autoplay). */
   unlock(): void {
@@ -74,7 +84,30 @@ export class AudioManager {
     this.reverbSend.gain.value = 0.9;
     this.reverbSend.connect(this.reverb).connect(this.master);
     this.noise = this.makeNoise(2);
+    this.mm = new MmAudio(ctx, this.sfxBus, this.musicBus, rnd);
+    this.mm.setTheme(this.wantTheme);
+    this.samples = new SampleBank(ctx, this.sfxBus, import.meta.env.BASE_URL + 'audio/');
     this.applySettings();
+  }
+
+  /** Thème musical de Marée Morte ('' = silence). Retenu s'il est demandé avant le premier geste du joueur. */
+  music(theme: MmTheme, fade: number | null = null): void {
+    this.wantTheme = theme;
+    this.mm?.setTheme(theme, fade);
+  }
+
+  /** Bruitage synthétisé de Marée Morte (`SFX_NAMES`). */
+  mmPlay(name: string, vol = 1, minGap = 0.03): void {
+    if (!this.ok('mm:' + name, minGap)) return;
+    this.mm?.play(name, vol);
+  }
+
+  /** Joue un son enregistré s'il est prêt ; sinon `fallback` (synthèse). Renvoie vrai si l'enregistrement a joué. */
+  sample(file: string, o: SampleOpts = {}, fallback?: () => void): boolean {
+    if (!this.ok()) return false;
+    const node = this.samples?.play(file, o) ?? null;
+    if (!node) fallback?.();
+    return !!node;
   }
 
   applySettings(s?: Partial<AudioSettings>): void {
@@ -689,100 +722,10 @@ export class AudioManager {
   // AMBIANCE
   // =========================================================================
 
+  /** Musique d'un lieu : thème de Marée Morte (le détail par zone arrive aux lots 1, 4 et 6). */
   startAmbience(mood: 'hall' | 'dungeon' | 'abyss' = 'hall'): void {
-    if (!this.ctx) return;
     this.stopAmbience();
-    const ctx = this.ctx;
-    const t0 = this.now;
-    const nodes: AudioNode[] = [];
-    // drone grave
-    const root = mood === 'abyss' ? NOTE(33) : NOTE(38);
-    for (const [f, det] of [
-      [root, -7],
-      [root, 7],
-      [root * 1.5, 3],
-      [root * 2, -4],
-    ]) {
-      const o = ctx.createOscillator();
-      o.type = 'sawtooth';
-      o.frequency.value = f;
-      o.detune.value = det;
-      const filt = ctx.createBiquadFilter();
-      filt.type = 'lowpass';
-      filt.frequency.value = 260;
-      filt.Q.value = 1.2;
-      const lfo = ctx.createOscillator();
-      lfo.frequency.value = 0.05 + rnd() * 0.06;
-      const lg = ctx.createGain();
-      lg.gain.value = 120;
-      lfo.connect(lg).connect(filt.frequency);
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0.0001, t0);
-      g.gain.linearRampToValueAtTime(0.05, t0 + 4);
-      o.connect(filt).connect(g).connect(this.musicBus);
-      o.start();
-      lfo.start();
-      nodes.push(o, lfo, g);
-    }
-    // vent
-    const src = ctx.createBufferSource();
-    src.buffer = this.noise;
-    src.loop = true;
-    const wf = ctx.createBiquadFilter();
-    wf.type = 'bandpass';
-    wf.frequency.value = 500;
-    wf.Q.value = 0.8;
-    const wl = ctx.createOscillator();
-    wl.frequency.value = 0.07;
-    const wlg = ctx.createGain();
-    wlg.gain.value = 300;
-    wl.connect(wlg).connect(wf.frequency);
-    const wg = ctx.createGain();
-    wg.gain.setValueAtTime(0.0001, t0);
-    wg.gain.linearRampToValueAtTime(0.05, t0 + 5);
-    src.connect(wf).connect(wg).connect(this.musicBus);
-    src.start();
-    wl.start();
-    nodes.push(src, wl, wg);
-    this.ambienceNodes = nodes;
-    // événements épars : gouttes, crépitements, notes de cloche lointaines
-    const scale = [50, 53, 55, 57, 60, 62, 65, 67, 69, 72];
-    const tick = () => {
-      if (!this.ctx) return;
-      const r = rnd();
-      if (!this.settings.muted && this.settings.music > 0) {
-        if (r < 0.35) {
-          // goutte
-          const f = 1200 + rnd() * 1400;
-          this.toneMusic(f, f * 0.6, 0.15, 0.03, 0.9);
-        } else if (r < 0.7) {
-          const n = scale[Math.floor(rnd() * scale.length)];
-          this.toneMusic(NOTE(n), NOTE(n), 3.2, 0.025, 1);
-          if (rnd() < 0.4) this.toneMusic(NOTE(n + 7), NOTE(n + 7), 3, 0.015, 1, 0.3);
-        }
-      }
-      this.ambienceTimer = window.setTimeout(tick, 1400 + rnd() * 2600);
-    };
-    this.ambienceTimer = window.setTimeout(tick, 2000);
-  }
-
-  private toneMusic(f0: number, f1: number, dur: number, gain: number, reverb: number, delay = 0): void {
-    const ctx = this.ctx!;
-    const t0 = this.now + delay;
-    const o = ctx.createOscillator();
-    o.type = 'sine';
-    o.frequency.setValueAtTime(f0, t0);
-    o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(gain, t0 + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g).connect(this.musicBus);
-    const s = ctx.createGain();
-    s.gain.value = reverb;
-    g.connect(s).connect(this.reverbSend);
-    o.start(t0);
-    o.stop(t0 + dur + 0.05);
+    this.music(mood === 'hall' ? 'day' : mood === 'abyss' ? 'epic' : 'naval');
   }
 
   stopAmbience(): void {
