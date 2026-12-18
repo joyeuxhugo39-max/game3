@@ -1,4 +1,4 @@
-# LOOT RUSH — Game Design
+# Les Coffres de la Marée Morte (anciennement LOOT RUSH) — Game Design
 
 > Propriétaire : agent `game-designer`. Les valeurs chiffrées vivent dans `src/config/gameConfig.ts`
 > et `src/combat/content.ts` : ce document en donne l'intention et les règles, le code fait foi pour les nombres.
@@ -77,3 +77,83 @@ tactique clair (mêlée, distance, lourd, lanceur, invocateur…), 2–3 attaque
 - **Matchmaking** : fourchette de MMR qui s'élargit avec l'attente ; normalisation de puissance en classé (à définir en phase 5).
 - Anti-triche : le serveur rejoue le duel ; le client n'écrit jamais victoire, MMR ou rang.
 - **Exclu** : coop, loot partagé, échanges, guildes, raids, monde ouvert.
+
+## 8. Refonte au thème de Marée Morte — correspondances (D17, D18 ; inventaire du lot 0.1, 18/12/2026)
+
+Les **identifiants** (`sword`, `a1_skel`, `warden`, clés de sauvegarde…) ne changent pas : seuls les noms affichés
+et l'apparence changent. Les chiffres (poids, taux, dégâts) restent identiques tant qu'un lot ne les modifie pas
+(contrôle : `loot:report` identique avant/après le renommage). Source : MM = Marée Morte (même auteur, code copié
+tel quel, D13) ; « à dessiner » = dessiné dans le style de MM avec `pixel.js` ; ressource libre = D19.
+
+### 8.1 Catégories d'objets
+
+| Id | Avant | Après | Dessin (lot 2) |
+|---|---|---|---|
+| sword | Épée | Sabre | MM `weapons.js` (lames à garde) |
+| dagger | Dague | Coutelas | MM `weapons.js` |
+| axe | Hache | Hache d'abordage | MM `weapons.js` (hache) |
+| bow | Arc | Pistolet | MM `weapons.js` (armes à feu) |
+| staff | Bâton | Bâton vaudou | MM `weapons.js` (bâton) |
+| helmet | Casque | Tricorne | MM `sprites-items.js` / chapeaux de `sprites-chars.js` |
+| armor | Armure | Manteau | MM hauts (`manteau`, `capitaine`, `vareuse`…) |
+| gloves | Gants | Gants | à dessiner (MM n'en a pas) |
+| boots | Bottes | Bottes | MM |
+| ring | Anneau | Bague | MM icônes de bijoux |
+| amulet | Amulette | Talisman | MM icônes (`trinket`) |
+| shield | Bouclier | Targe | à dessiner |
+
+Éléments (ids inchangés) : physique ; feu ; `frost` → **Marée** ; poison ; `void` → **Malédiction**.
+
+### 8.2 Zones et boss (remplace la liste de D2)
+
+| Acte (id) | Avant | Après | Boss (id inchangé → apparence MM `MOB_LOOKS`) | Lot |
+|---|---|---|---|---|
+| 1 | Crypte des Oubliés | **Cimetière de Port-Lanterne** | `warden` → **Roi squelette** (`roi_squelette`) | 4 |
+| 2 | Forêt Cendrée | **Mangrove** | `briarmother` → **Reine de la mangrove** (`reine_mangrove`) | 4 |
+| 3 | Citadelle Engloutie | **Marais des pendus** | `drownedking` → **Docteur Corbeau** (`docteur_corbeau`) | 4 |
+| 4 | Abîme du Néant | **Volcan** | `velzhar` → **Golem de lave** (`golem_lave`) | 6 |
+| 5 | (nouvelle) | **Ys la Noyée** | **Roi d'Ys** (`roi_ys`) | 6 |
+
+Boss rare (≈ 1 %, lot 4) : Capitaine Barbe-Cendre (`boss`). Élites, boss rares et donjon infini : Amiral englouti,
+Reine des sirènes, Général des os, Capitaine noyé, Comte Vespère, Bourreau, Frère Fer / Frère Rouille.
+
+### 8.3 Bestiaire (rôle conservé : mêlée, tireur, brute, lanceur)
+
+| Id | Avant | Après | Apparence MM |
+|---|---|---|---|
+| a1_skel | Squelette | Squelette légionnaire | `legionnaire` |
+| a1_archer | Archer squelette | Arquebusier squelette | `skelgun` |
+| a1_brute | Brute d'ossuaire | Bourreau | `bourreau` |
+| a1_necro | Nécromancien | Sorcière du cimetière | `sorciere` |
+| a2_ghoul | Goule des cendres | Goule | `ghoul` |
+| a2_thorn | Épineux | Contrebandier mort | `contrebandier` |
+| a2_sylvan | Sylvain corrompu | Goule alpha | `goule_alpha` |
+| a2_druid | Druidesse cendrée | Sirène de mangrove | `sirene` |
+| a3_drowned | Noyé | Pendu | `pendu` |
+| a3_xbow | Arbalétrier noyé | Arquebusier damné | `arquebusier_damne` |
+| a3_colossus | Colosse de corail | Molosse damné | `molosse_damne` |
+| a3_priest | Prêtre de la flamme froide | Médecin de peste | `medecin_peste` |
+| a4_spawn | Rejeton du Néant | Calciné | `calcine` |
+| a4_eye | Œil errant | Flibustier calciné | `flibustier` |
+| a4_devourer | Dévoreur | Brasier | `brasier` |
+| a4_voice | Voix du Néant | Damné | `damne` |
+| (lot 6) | — | Noyé, Garde maudit, Crabe de corail, Capitaine noyé | `drowned`, `garde_maudit`, `crabe_corail`, `capitaine_noye` |
+
+Total visé : ≥ 15 types distincts (16 dès le lot 0, 20 au lot 6).
+
+### 8.4 Coffres, monnaies, lieux, PNJ
+
+| Id | Avant | Après |
+|---|---|---|
+| ordinary | Coffre ordinaire | Coffre de matelot |
+| reinforced | Coffre renforcé | Coffre cerclé de fer |
+| rare | Coffre rare | Coffre du quartier-maître |
+| cursed | Coffre maudit | Coffre maudit |
+| boss | Coffre de boss | Coffre de capitaine |
+| legendary | Coffre légendaire | Coffre royal |
+| gold / iron / essence / ember / voidshard | Or / Fer brut / Essence arcanique / Braise d'âme / Fragment du Néant | Doublons / Ferraille / Sel de lune / Braise de rhum / Perle noire |
+| shadowKey / cursedSigil / legendSeal | Clé d'ombre / Sceau maudit / Sceau légendaire | Clé rouillée / Sceau maudit / Sceau royal |
+
+Lieux : salle des coffres = **cave de La Sirène Borgne** (Port-Lanterne) ; forge d'Isa ; taverne de Bartholomé.
+PNJ (MM `townsfolk.js`, `townsfolk-lines.js`, lot 5) : Capitaine Morgane, Isa la forgeronne (forge, identification
+des objets scellés), Bartholomé le tavernier, le vieux Gaspard, Léon le mousse, Coco le perroquet (`parrotSheet`).

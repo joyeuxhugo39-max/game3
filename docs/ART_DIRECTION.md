@@ -1,7 +1,69 @@
-# LOOT RUSH — Direction artistique
+# Les Coffres de la Marée Morte — Direction artistique
 
 > Propriétaire : agent `art-director`. Toute image produite se juge contre ce document, **sur capture réelle**.
 > Style : **Dark Fantasy cinématographique stylisé** — lisible comme un jeu d'action, riche comme une illustration.
+
+> **D17 (18/12/2026) : la direction Dark Fantasy ci-dessous (§1 à §5, critères A*) est remplacée par le style de
+> Marée Morte (§0).** Elle reste lisible ici et dans l'historique git. Restent valables : §2 (couleurs de rareté et de
+> télégraphes réservées), les principes de lisibilité de §6 et les critères d'animation de §7. ART_DIRECTION sera
+> réécrite au fil des lots ; en cas de doute, §0 et le journal font foi.
+
+## 0. Style Marée Morte (D17) — sources de chaque élément (inventaire du lot 0.1)
+
+Pixel art dessiné par le code (`pixel.js` : `PB`, rampes, contours automatiques, lumière en haut à gauche),
+personnages de 20×28 px, affichés à **échelle entière** sans lissage (`imageSmoothingEnabled = false`).
+
+### 0.1 Fichiers de Marée Morte copiés tels quels (D13)
+
+| Fichier MM | Dans le jeu | Sert à |
+|---|---|---|
+| `client/render/pixel.js` | `src/render/mm/client/render/` | moteur de dessin pixel |
+| `sprites-chars.js` | idem | héros pirate (`humanSheet`), ennemis et boss (`MOB_LOOKS`, `mobSheet`), perroquet, portraits |
+| `weapons.js` | idem | armes (familles × matériaux) : icônes et armes tenues |
+| `sprites-items.js`, `sprites-mounts.js` | idem | icônes d'objets (tenues, bijoux, chapeaux) |
+| `sprites-env.js` | idem | palettes `STONE/WOOD/IRON/GOLD/BONE/LEAF`, coffres, mobilier, bâtiments |
+| `ui-art.js`, `font.js` | idem | cadres, parchemin, planches, police pixel du logo |
+| `ships.js`, `lighting.js`, `sprites-port.js`, `sprites-volcan.js` | au lot qui s'en sert (1.0, 4, 6) | navire de l'écran titre, lumière colorée, port, volcan |
+| `client/music.js`, `client/audio.js` | `src/audio/mm/client/` | musique générative, bruitages synthétisés |
+| `shared/rng.js` | `src/render/mm/shared/`, `src/audio/mm/shared/` | hasard déterministe dont dépendent les fichiers ci-dessus |
+| `townsfolk-lines.js` | lot 5 | répliques des PNJ |
+
+Jamais copiés : `peernet.js`, `roomnet.js`, `net.js` (D1), le serveur, les scripts de MM.
+Couche TypeScript strict qui les relie : déclarations `*.d.ts` à côté des copies, `src/render/pixel/` (dessin),
+`src/audio/AudioManager.ts` (son).
+
+### 0.2 Son et musique
+
+| Moment | Source |
+|---|---|
+| Musique : titre / mer | MM `music.js`, thèmes `sea`, `naval` |
+| Musique : cave et taverne | MM `music.js`, thèmes `day`, `fete` |
+| Musique : combat / boss | MM `music.js`, thèmes `naval`, `epic`, `boss` |
+| Musique : zones | MM `night`, `swamp` (ambiances) ; thèmes par zone au lot 4 |
+| Bruitages de base | MM `audio.js` : `slash hit crit shot musket boom coin creak chest unlock forge victory roar splash…` |
+| Coffre : serrure, couvercle, pièces, cloche de bord | enregistrements CC0 (Kenney *RPG Audio*, *Casino Audio*, *Impact Sounds* ; OpenGameArt CC0) ; repli MM |
+| Forge : enclume, braise, soufflet | enregistrements CC0 (Kenney *RPG Audio*, OpenGameArt) ; repli MM `forge` |
+| Combat : sabre, pistolet, os | enregistrements CC0 (Kenney *Impact Sounds*, OpenGameArt) ; repli MM |
+| Ambiances : vagues, vent, pluie, eau, insectes, lave | enregistrements CC0 (OpenGameArt) ; repli MM (bruit filtré, `rain`, `thunder`) |
+| Interface : bois, parchemin, pièces | Kenney *Interface Sounds* / *RPG Audio* (CC0) ; repli MM `click`, `paper`, `coin` |
+
+### 0.3 Polices
+
+Logo et grands titres : police pixel de MM (`font.js`, dessinée par le code). Étiquettes : police pixel OFL
+(Google Fonts, candidate **Pixelify Sans**, hébergée dans le dépôt) si lisible en 1280×720 ; texte courant : police
+lisible conservée (Spectral) tant que l'audit ne prouve pas mieux.
+
+### 0.4 Manques à combler
+
+| Manque | Solution | Licence |
+|---|---|---|
+| Gants, targe | dessinés dans le style (`pixel.js`) | — (code du projet) |
+| Socle de coffre sculpté, runes | dessiné dans le style | — |
+| Curseur crochet / sabre | dessiné dans le style | — |
+| Bruitages enregistrés (coffre, forge, combat, interface) | Kenney, OpenGameArt | CC0 (CC BY crédité si besoin) |
+| Ambiances enregistrées | OpenGameArt | CC0 / CC BY |
+| Police d'étiquettes | Google Fonts | OFL |
+| Particules | dessinées par le code (`ParticleSystem` existant, sprites `pixel.js`) | — |
 
 ## 1. Palette maîtresse
 
